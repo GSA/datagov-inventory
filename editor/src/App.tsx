@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { GovBanner, Header, Title } from '@trussworks/react-uswds'
+import { GovBanner, Header, SiteAlert, Title } from '@trussworks/react-uswds'
 import {
   createRootRoute,
   createRoute,
@@ -27,6 +27,7 @@ import { ValidationProvider } from './validation/ValidationContext'
 import ImportPage from './ImportPage'
 import Editor from './Editor'
 import CatalogsPage from './CatalogsPage'
+import Help from './Help'
 import { IndexedDbCatalogRepository } from './storage/IndexedDbCatalogRepository'
 import { useUnsavedChangesWarning } from './useUnsavedChangesWarning'
 
@@ -55,6 +56,15 @@ function Layout() {
   return (
     <>
       <GovBanner />
+      {/* Every page says this is an alpha, and where to read its limits and give feedback (#32). */}
+      <SiteAlert variant="info" slim aria-label="Alpha">
+        <p className="usa-alert__text">
+          <strong>Alpha:</strong> an early test version.{' '}
+          <Link to="/help" className="usa-link" onClick={close}>
+            Limits and feedback
+          </Link>
+        </p>
+      </SiteAlert>
       <Header basic>
         <div className="usa-nav-container">
           <div className="usa-navbar">
@@ -98,6 +108,7 @@ const routeTree = root.addChildren([
     path: 'editor/$',
     component: Editor,
   }),
+  createRoute({ getParentRoute: () => root, path: 'help', component: Help }),
 ])
 
 const router = createRouter({ routeTree })

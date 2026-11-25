@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import StorageNotice from './StorageNotice'
 
 /** First-run content: what the editor is for and how to add the first catalog. */
 export default function StartPage() {
@@ -9,6 +10,7 @@ export default function StartPage() {
         Open your organization&apos;s catalog, review its datasets, and download a file ready for Data.gov to harvest.
       </p>
       <Link to="/import" className="usa-button margin-y-3">Add a catalog</Link>
+      <StorageNotice />
       <ol className="usa-process-list">
         <li className="usa-process-list__item">
           <h2 className="usa-process-list__heading">Import your catalog</h2>
@@ -29,9 +31,6 @@ export default function StartPage() {
           <p>Download the edited file and give it to your IT team to host where Data.gov harvests it.</p>
         </li>
       </ol>
-      <p className="margin-top-4 text-base">
-        Your catalog stays in this browser. Nothing is uploaded or sent anywhere.
-      </p>
     </>
   )
 }

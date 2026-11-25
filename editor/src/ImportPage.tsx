@@ -18,6 +18,7 @@ import { identifyGraph } from './catalog/identify'
 import { createUuid } from './catalog/id'
 import { catalogPath } from './objectRoute'
 import { WaitingForAnotherTabNotice } from './WaitingForAnotherTabNotice'
+import StorageNotice from './StorageNotice'
 
 /** The smallest document that decomposes: one Catalog for the user to fill in. */
 const BLANK_CATALOG = '{"@type": "Catalog"}'
@@ -94,8 +95,7 @@ export default function ImportPage() {
       </Link>
       <h1 tabIndex={-1}>Import a catalog</h1>
       <p className="usa-intro">
-        Choose your organization&apos;s DCAT-US 3.0 catalog: one JSON file with all its datasets, even thousands. It is
-        read in this browser. Nothing is uploaded.
+        Choose your organization&apos;s DCAT-US 3.0 catalog: one JSON file with all its datasets, even thousands.
       </p>
       <div className="tablet:grid-col-8 margin-top-4">
         <Label htmlFor="catalog-file" className="text-bold">
@@ -118,6 +118,7 @@ export default function ImportPage() {
           }}
         />
       </div>
+      <StorageNotice />
 
       <div id="loading" className={loading ? 'margin-top-4' : undefined}>
         {/* Always rendered, so screen readers announce the text when it appears. */}
