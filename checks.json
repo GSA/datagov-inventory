@@ -1,0 +1,164 @@
+[
+  {
+    "state": "first-visit",
+    "width": 320,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "return-empty",
+    "width": 320,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "import",
+    "width": 320,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "editor",
+    "width": 320,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "saved-one",
+    "width": 320,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "row-delete",
+    "width": 320,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "saved-two",
+    "width": 320,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "delete-all",
+    "width": 320,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "storage-error",
+    "width": 320,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "first-visit",
+    "width": 375,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "return-empty",
+    "width": 375,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "import",
+    "width": 375,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "editor",
+    "width": 375,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "saved-one",
+    "width": 375,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "row-delete",
+    "width": 375,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "saved-two",
+    "width": 375,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "delete-all",
+    "width": 375,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "storage-error",
+    "width": 375,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "first-visit",
+    "width": 1440,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "return-empty",
+    "width": 1440,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "import",
+    "width": 1440,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "editor",
+    "width": 1440,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "saved-one",
+    "width": 1440,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "row-delete",
+    "width": 1440,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "saved-two",
+    "width": 1440,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "delete-all",
+    "width": 1440,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "state": "storage-error",
+    "width": 1440,
+    "overflow": false,
+    "axe": []
+  }
+]
