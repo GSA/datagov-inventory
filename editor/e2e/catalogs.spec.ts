@@ -216,11 +216,12 @@ test('storage-error guidance reflows at 320px without a retry button', async ({ 
   await expectNoAxeViolations(page)
 })
 
-test('delete-all confirmation uses singular wording for one catalog', async ({ page }) => {
+test('delete-all is hidden when only one catalog is saved', async ({ page }) => {
   await saveNamedCatalog(page, 'Only catalog')
   await page.goto('/')
-  await page.getByRole('button', { name: 'Delete all catalogs', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 2, name: 'Delete this catalog?', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Only catalog', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Delete all catalogs', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Delete Only catalog', exact: true })).toBeVisible()
 })
 
 test('row delete icon has a 44px touch target on mobile', async ({ page }) => {

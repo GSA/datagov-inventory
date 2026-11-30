@@ -47,8 +47,8 @@ export function CatalogSummary({ catalog, compact, confirming, deleting, onReque
         {onRequestDelete && !confirming && (
           <Button
             type="button"
-            secondary
-            className="saved-catalog__action"
+            outline
+            className="saved-catalog__action catalog-delete-outline"
             title={`Delete ${catalog.title}`}
             aria-label={`Delete ${catalog.title}`}
             onClick={onRequestDelete}
@@ -79,9 +79,9 @@ export function CatalogSummary({ catalog, compact, confirming, deleting, onReque
 
 function StorageNotice() {
   return (
-    <p className="usa-intro margin-top-1 margin-bottom-2">
-      Catalogs are saved in this browser on this device. Browser storage may be removed if site data
-      is cleared or the browser needs storage space. Export catalogs you need to keep.
+    <p className="usa-intro margin-top-1 margin-bottom-1">
+      Saved only in this browser on this device. Clearing site data or browser storage cleanup can remove catalogs.
+      Export catalogs you need to keep.
     </p>
   )
 }
@@ -162,7 +162,7 @@ export default function CatalogsPage() {
             <div className="catalog-list-toolbar">
               <span className="catalog-list-toolbar__count text-bold font-sans-md">{count(state.catalogs.length, 'catalog')}</span>
               <div className="catalog-list-toolbar__summary">
-                {!confirm && <Button type="button" secondary onClick={() => setConfirm({ type: 'all' })}>Delete all catalogs</Button>}
+                {!confirm && state.catalogs.length > 1 && <Button type="button" outline className="catalog-delete-outline" onClick={() => setConfirm({ type: 'all' })}>Delete all catalogs</Button>}
               </div>
             </div>
             {confirm?.type === 'all' && (
