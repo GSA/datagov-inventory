@@ -201,3 +201,17 @@ test('row deletion confirmation wraps a long unbroken title at 320px', async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   await expectNoAxeViolations(page)
 })
+
+test('storage-error guidance reflows at 320px without a retry button', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 812 })
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'indexedDB', { value: undefined, configurable: true })
+  })
+  await page.goto('/')
+  const alert = page.getByRole('alert')
+  await expect(alert).toContainText('Reload the page to try again.')
+  await expect(alert.getByRole('button')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Add a catalog', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  await expectNoAxeViolations(page)
+})

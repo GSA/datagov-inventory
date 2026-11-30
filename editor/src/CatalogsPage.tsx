@@ -153,8 +153,7 @@ export default function CatalogsPage() {
       {state.status === 'error' && (
         <Alert type="error" role="alert">
           <AlertHeading level="h2">Saved catalogs are unavailable</AlertHeading>
-          <AlertText>The editor could not read browser storage. {state.error.message}</AlertText>
-          <Button type="button" outline onClick={load}>Try again</Button>
+          <AlertText>The editor could not read browser storage. Reload the page to try again.</AlertText>
         </Alert>
       )}
       {state.status === 'ready' && state.catalogs.length > 0 && (
