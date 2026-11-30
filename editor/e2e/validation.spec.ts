@@ -379,8 +379,8 @@ test("the list stays the check's own after an object is fixed and checked on its
 test('the check stays with its catalog when the user leaves the editor and comes back', async ({ page }) => {
   await openDataset(page)
   await validateCatalog(page, 'Validation finished: no errors found.')
-  await page.getByRole('link', { name: 'Import' }).click()
-  await page.getByRole('link', { name: 'Back to the editor' }).click()
+  await page.getByRole('link', { name: 'All catalogs' }).click()
+  await page.getByRole('link', { name: 'Example Agency Catalog' }).click()
   await expect(checkText(page)).toContainText('✓ No errors found')
 
   // Another catalog starts with no check.

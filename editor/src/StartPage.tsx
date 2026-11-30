@@ -8,7 +8,6 @@ export default function StartPage() {
       <p className="usa-intro">
         Open your organization&apos;s catalog, review its datasets, and download a file ready for Data.gov to harvest.
       </p>
-      <p>No catalogs are saved in this browser.</p>
       <Link to="/import" className="usa-button margin-y-3">Add a catalog</Link>
       <ol className="usa-process-list">
         <li className="usa-process-list__item">

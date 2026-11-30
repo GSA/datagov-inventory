@@ -1,13 +1,5 @@
 import { test, expect } from './fixtures'
 import AxeBuilder from '@axe-core/playwright'
-import type { Page } from '@playwright/test'
-
-async function importSample(page: Page, name: string) {
-  await page.goto('/import')
-  await page.getByLabel('Sample catalog').selectOption(name)
-  await page.getByRole('button', { name: 'Load sample' }).click()
-  await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
-}
 
 test.describe('App page frame', () => {
   test('has title', async ({ page }) => {
@@ -43,7 +35,7 @@ test.describe('App page frame', () => {
     await expect(heading).toContainText('Edit your DCAT-US 3.0 catalog in this browser')
   })
 
-  test('uses contextual navigation between catalogs, import, and editor', async ({ page }) => {
+  test('navigates from the empty launcher to import and back', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('main').getByRole('link', { name: 'Add a catalog' }).click()
     await expect(page).toHaveURL('/import')
@@ -54,24 +46,13 @@ test.describe('App page frame', () => {
     await expect(page).toHaveURL('/')
   })
 
-  test('serves every route from its address, as a bookmark would', async ({ page }) => {
+  test('shows appropriate errors for missing catalogs and invalid routes', async ({ page }) => {
     await page.goto('/editor/byND73XUQ6eHsUP6ks4Kog')
     await expect(page.getByRole('heading', { level: 1, name: 'Catalog not found in this browser' })).toBeVisible()
     await page.goto('/editor/not-a-catalog-token')
     await expect(page.getByRole('heading', { level: 1, name: 'Invalid editor address' })).toBeVisible()
     await page.goto('/no-such-page')
     await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
-  })
-
-  test('returns from the editor to its catalog in the listing', async ({ page }) => {
-    await importSample(page, 'dataset-with-distributions.json')
-    const catalogUrl = page.url()
-
-    await page.getByRole('link', { name: 'All catalogs' }).click()
-    await page.getByRole('link', { name: 'Example Agency Catalog' }).click()
-
-    await expect(page).toHaveURL(catalogUrl)
-    await expect(page.getByRole('heading', { level: 1, name: 'Example Agency Catalog' })).toBeVisible()
   })
 
   test('should not have automatically detectable accessibility issues', async ({ page }) => {

@@ -101,6 +101,10 @@ heading) and the tab title changes.
 When saved catalogs exist, the start page lists them and supports confirmed deletion of one catalog or all browser-local
 catalogs.
 
+First-run guidance appears only when no catalogs are saved and this is the tab's first visit to `/`. Subsequent empty
+visits show the Saved catalogs heading and an Add a catalog action. A sessionStorage visit flag survives tab reloads;
+if storage is unavailable, visit history falls back to memory for the current application lifetime.
+
 `src/loadCatalog.ts` is the one way imported JSON loads (a file, pasted JSON, a sample, or a blank catalog). It checks
 a file's size before reading it, then parses and decomposes in a
 worker (`src/catalog/parse.worker.ts`, a same-origin file, which the CSP's `script-src 'self'` allows). The worker

@@ -168,7 +168,7 @@ test('loads a catalog with schema errors', async ({ page }) => {
   await expect(tree(page).getByRole('treeitem', { name: 'Untitled Dataset Dataset' })).toBeVisible()
 })
 
-test('adds another catalog without replacing the saved one', async ({ page }) => {
+test('importing another catalog preserves previously saved catalogs', async ({ page }) => {
   await loadSample(page, 'minimal-catalog.json')
   await toImport(page)
   await page.getByRole('button', { name: 'Start a blank catalog' }).click()
@@ -204,7 +204,7 @@ test('leaving the import page cancels a load in progress', async ({ page }) => {
   const release = await holdWorker(page)
   await page.getByRole('button', { name: 'Start a blank catalog' }).click()
   await expect(page.getByText('Loading Blank catalog…')).toBeVisible()
-  await page.getByRole('link', { name: 'Back to catalogs' }).click()
+  await page.getByRole('link', { name: 'All catalogs' }).click()
   release()
   await page.waitForTimeout(500)
   await expect(page.getByRole('heading', { level: 1, name: 'Edit your DCAT-US 3.0 catalog in this browser' })).toBeVisible()
@@ -220,7 +220,10 @@ test('a load that ends while "Cancel loading" has focus moves focus to the load 
 })
 
 test('refuses bad input with an alert and keeps the loaded catalog', async ({ page }) => {
-  // Counts file reads. The good load at the end proves the count sees the app's reads.
+  await loadSample(page, 'minimal-catalog.json')
+  await toImport(page)
+
+  // Counts file reads on this page. The good load at the end proves the count sees the app's reads.
   await page.evaluate(() => {
     const counted = window as unknown as { fileReads: number }
     counted.fileReads = 0
@@ -234,8 +237,7 @@ test('refuses bad input with an alert and keeps the loaded catalog', async ({ pa
     }
   })
   const fileReads = () => page.evaluate(() => (window as unknown as { fileReads: number }).fileReads)
-  await loadSample(page, 'minimal-catalog.json')
-  await toImport(page)
+
   const alert = page.getByRole('alert')
 
   await paste(page, '{"@type": "Catalog", "dataset": [')

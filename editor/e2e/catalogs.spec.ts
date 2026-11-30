@@ -1,4 +1,5 @@
-import { expect, expectNoAxeViolations, test } from './fixtures'
+import type { Page } from '@playwright/test'
+import { expect, expectCatalogSaved, expectNoAxeViolations, test } from './fixtures'
 
 async function saveSample(page: import('@playwright/test').Page, sample = 'minimal-catalog.json') {
   await page.goto('/import')
@@ -7,31 +8,149 @@ async function saveSample(page: import('@playwright/test').Page, sample = 'minim
   await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
 }
 
+async function saveNamedCatalog(page: Page, title: string) {
+  await page.goto('/import')
+  await page.getByLabel('Paste JSON').fill(JSON.stringify({ '@type': 'Catalog', title, dataset: [] }))
+  await page.getByRole('button', { name: 'Load pasted JSON' }).click()
+  await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
+  await expectCatalogSaved(page)
+  return page.url()
+}
+
+async function saveTwoCatalogs(page: Page) {
+  const firstUrl = await saveNamedCatalog(page, 'First catalog')
+  const secondUrl = await saveNamedCatalog(page, 'Second catalog')
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
+  await expect(page.getByText('2 catalogs', { exact: true })).toBeVisible()
+  return { firstUrl, secondUrl }
+}
+
+const catalogLinks = (page: Page) => page.getByRole('region', { name: 'Saved catalogs', exact: true })
+  .locator('h2 a')
+
+test('lists two catalogs by most recent save and reorders after an edit', async ({ page }) => {
+  const { firstUrl } = await saveTwoCatalogs(page)
+  await expect(catalogLinks(page)).toHaveText(['Second catalog', 'First catalog'])
+
+  await page.getByRole('link', { name: 'First catalog', exact: true }).click()
+  await expect(page).toHaveURL(firstUrl)
+  const title = page.getByRole('form').getByRole('textbox', { name: /^Title/ })
+  await title.fill('First catalog updated')
+  await title.blur()
+  await expectCatalogSaved(page)
+  await page.getByRole('link', { name: 'All catalogs', exact: true }).click()
+  await expect(catalogLinks(page)).toHaveText(['First catalog updated', 'Second catalog'])
+
+  await page.reload()
+  await expect(catalogLinks(page)).toHaveText(['First catalog updated', 'Second catalog'])
+})
+
+test('canceling delete-all preserves both saved catalogs after reload', async ({ page }) => {
+  await saveTwoCatalogs(page)
+  await page.getByRole('button', { name: 'Delete all catalogs', exact: true }).click()
+  const confirmation = page.getByRole('heading', { level: 2, name: 'Delete all 2 catalogs?' })
+  await expect(confirmation).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Keep catalogs', exact: true })).toBeFocused()
+  await page.getByRole('button', { name: 'Keep catalogs', exact: true }).click()
+  await expect(confirmation).toHaveCount(0)
+  await expect(catalogLinks(page)).toHaveText(['Second catalog', 'First catalog'])
+
+  await page.reload()
+  await expect(catalogLinks(page)).toHaveText(['Second catalog', 'First catalog'])
+  await expect(page.getByText('2 catalogs', { exact: true })).toBeVisible()
+})
+
+test('accepting delete-all removes both saved catalogs after reload', async ({ page }) => {
+  const { firstUrl, secondUrl } = await saveTwoCatalogs(page)
+  await page.getByRole('button', { name: 'Delete all catalogs', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Delete all 2 catalogs?' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Keep catalogs', exact: true })).toBeFocused()
+  await page.getByRole('button', { name: 'Delete all catalogs', exact: true }).click()
+  await expect(
+    page.getByRole('status').filter({
+      hasText: '2 catalogs were deleted from this browser.',
+    }),
+  ).toBeVisible()
+  await expect(page.getByText('No catalogs are saved in this browser.')).toBeVisible()
+
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
+  for (const url of [firstUrl, secondUrl]) {
+    await page.goto(url)
+    await expect(page.getByRole('heading', { level: 1, name: 'Catalog not found in this browser' })).toBeVisible()
+  }
+})
+
+test('canceling deletion of one catalog preserves both catalogs after reload', async ({ page }) => {
+  await saveTwoCatalogs(page)
+  await page.getByRole('button', { name: 'Delete First catalog', exact: true }).click()
+  const confirmation = page.getByRole('heading', { level: 3, name: 'Delete First catalog?' })
+  await expect(confirmation).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Keep catalog', exact: true })).toBeFocused()
+  await page.getByRole('button', { name: 'Keep catalog', exact: true }).click()
+  await expect(confirmation).toHaveCount(0)
+  await expect(catalogLinks(page)).toHaveText(['Second catalog', 'First catalog'])
+
+  await page.reload()
+  await expect(catalogLinks(page)).toHaveText(['Second catalog', 'First catalog'])
+  await expect(page.getByText('2 catalogs', { exact: true })).toBeVisible()
+})
+
+test('accepting deletion of one catalog preserves the other after reload', async ({ page }) => {
+  const { firstUrl, secondUrl } = await saveTwoCatalogs(page)
+  await page.getByRole('button', { name: 'Delete First catalog', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 3, name: 'Delete First catalog?' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Keep catalog', exact: true })).toBeFocused()
+  await page.getByRole('button', { name: 'Delete catalog', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('1 catalog was deleted from this browser.')
+  await expect(catalogLinks(page)).toHaveText(['Second catalog'])
+
+  await page.reload()
+  await expect(catalogLinks(page)).toHaveText(['Second catalog'])
+  await expect(page.getByText('1 catalog', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Second catalog', exact: true }).click()
+  await expect(page).toHaveURL(secondUrl)
+  await expect(page.getByRole('heading', { level: 1, name: 'Second catalog' })).toBeVisible()
+  await page.goto(firstUrl)
+  await expect(page.getByRole('heading', { level: 1, name: 'Catalog not found in this browser' })).toBeVisible()
+})
+
 test('the empty catalog launcher shows first-run content', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: 'Edit your DCAT-US 3.0 catalog in this browser' })).toBeVisible()
-  await expect(page.getByText('No catalogs are saved in this browser.')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Add a catalog' })).toHaveAttribute('href', '/import')
 })
 
-test('the start page offers saved catalogs and opens one', async ({ page }) => {
-  await saveSample(page)
+test('an empty launcher shows concise content on later visits in the same tab', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit your DCAT-US 3.0 catalog in this browser' })).toBeVisible()
+  await page.getByRole('link', { name: 'Add a catalog', exact: true }).click()
+  await page.getByRole('link', { name: 'All catalogs', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
+  await expect(page.getByText('No catalogs are saved in this browser.')).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Add a catalog', exact: true })).toBeVisible()
+})
+
+test('returns to saved catalogs and reopens the same catalog', async ({ page }) => {
+  await saveSample(page, 'dataset-with-distributions.json')
   const editorUrl = page.url()
 
-  await page.goto('/')
+  await page.getByRole('link', { name: 'All catalogs', exact: true }).click()
 
   await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Add a catalog' })).toHaveAttribute('href', '/import')
-  await expect(page.getByText(/not backed up and will be lost if site data is cleared/)).toBeVisible()
-  await expect(page.getByText(/Created .* · Last saved/)).toBeVisible()
-  await page.getByRole('link', { name: 'minimal-catalog' }).click()
+  await page.getByRole('link', { name: 'Example Agency Catalog', exact: true }).click()
   await expect(page).toHaveURL(editorUrl)
+  await expect(page.getByRole('heading', { level: 1, name: 'Example Agency Catalog' })).toBeVisible()
 })
 
 test('the import page links back when a catalog has been saved', async ({ page }) => {
   await saveSample(page)
   await page.goto('/import')
-  await expect(page.getByRole('link', { name: 'Back to catalogs' })).toHaveAttribute('href', '/')
+  await expect(page.getByRole('link', { name: 'All catalogs' })).toHaveAttribute('href', '/')
 })
 
 test('canonical catalog addresses restore after reload', async ({ page }) => {
@@ -48,21 +167,17 @@ test('deletes one catalog from the listing after inline confirmation', async ({ 
 
   await page.getByRole('button', { name: /Delete minimal-catalog/ }).click()
   const confirmation = page.getByRole('heading', { level: 3, name: /Delete minimal-catalog/ })
-  await expect(confirmation).toBeFocused()
+  await expect(confirmation).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Keep catalog', exact: true })).toBeFocused()
   await page.getByRole('button', { name: 'Delete catalog' }).last().click()
 
-  await expect(page.getByRole('status')).toContainText('1 catalog was deleted from this browser.')
+  await expect(
+    page.getByRole('status').filter({
+      hasText: '1 catalog was deleted from this browser.',
+    }),
+  ).toBeVisible()
   await expect(page.getByText('No catalogs are saved in this browser.')).toBeVisible()
-})
-
-test('deletes the current catalog from the editor', async ({ page }) => {
-  await saveSample(page)
-  await page.getByRole('button', { name: 'Delete catalog' }).click()
-  const confirmation = page.getByRole('heading', { level: 2, name: /Delete minimal-catalog/ })
-  await expect(confirmation).toBeFocused()
-  await page.getByRole('button', { name: 'Delete catalog' }).last().click()
-  await expect(page).toHaveURL('/')
-  await expect(page.getByText('No catalogs are saved in this browser.')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
 })
 
 test('catalog management reflows and passes automated accessibility checks', async ({ page }) => {
@@ -71,8 +186,6 @@ test('catalog management reflows and passes automated accessibility checks', asy
   await page.goto('/')
 
   await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
-  await expect(page.getByText('Using a private or incognito window?')).toBeVisible()
-  await expect(page.getByText(/deleted when that session closes/)).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   await expectNoAxeViolations(page)
 })

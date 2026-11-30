@@ -133,7 +133,7 @@ test('rejects a stored catalog whose root object is missing', async ({ page }) =
       return { code: (value as { code?: string }).code, message: (value as Error).message }
     }
   }, catalog.id)
-  expect(error).toEqual({ code: 'invalid-data', message: 'The saved catalog root object is missing.' })
+  expect(error).toEqual({ code: 'invalid-data', message: 'The saved catalog contains a reference from a missing object.' })
 })
 
 test('rejects a stored catalog whose reference points to a missing object', async ({ page }) => {

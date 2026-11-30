@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, AlertHeading, AlertText, Button, ButtonGroup, Icon } from '@trussworks/react-uswds'
 import { Link } from '@tanstack/react-router'
 import { useCatalog, usePageTitle } from './session'
 import { catalogPath } from './objectRoute'
 import type { SavedCatalogSummary } from './storage/CatalogRepository'
 import StartPage from './StartPage'
+import { readUiSession, updateUiSession } from './storage/uiSession'
 
 type CatalogsState =
   | { status: 'loading' }
@@ -13,7 +14,7 @@ type CatalogsState =
 
 const count = (value: number, noun: string) => `${value.toLocaleString('en-US')} ${value === 1 ? noun : `${noun}s`}`
 
-export function CatalogSummary({ catalog, compact, confirming, deleting, onRequestDelete, onCancelDelete, onConfirmDelete, confirmationHeading }: {
+export function CatalogSummary({ catalog, compact, confirming, deleting, onRequestDelete, onCancelDelete, onConfirmDelete }: {
   catalog: SavedCatalogSummary
   compact?: boolean
   confirming?: boolean
@@ -21,8 +22,11 @@ export function CatalogSummary({ catalog, compact, confirming, deleting, onReque
   onRequestDelete?: () => void
   onCancelDelete?: () => void
   onConfirmDelete?: () => void
-  confirmationHeading?: RefObject<HTMLHeadingElement | null>
 }) {
+  const keepCatalogButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (confirming) keepCatalogButton.current?.focus()
+  }, [confirming])
   return (
     <li className={`saved-catalog ${compact ? 'saved-catalog--compact' : ''} padding-y-2 border-top-1px border-base-lighter`}>
       <div className="saved-catalog__row">
@@ -55,13 +59,13 @@ export function CatalogSummary({ catalog, compact, confirming, deleting, onReque
       </div>
       {confirming && (
             <Alert type="warning" className="margin-top-2">
-              <h3 ref={confirmationHeading} tabIndex={-1} className="usa-alert__heading">
+              <h3 id={`delete-catalog-heading-${catalog.id}`} className="usa-alert__heading">
                 Delete <bdi>{catalog.title}</bdi>?
               </h3>
               <AlertText>This removes the working data from this browser. This cannot be undone.</AlertText>
               <ButtonGroup className="catalog-actions margin-top-2">
                 {[
-                  <Button key="keep" type="button" outline onClick={onCancelDelete}>Keep catalog</Button>,
+                  <Button key="keep" ref={keepCatalogButton} type="button" outline aria-describedby={`delete-catalog-heading-${catalog.id}`} onClick={onCancelDelete}>Keep catalog</Button>,
                   <Button key="delete" type="button" secondary aria-disabled={deleting || undefined} onClick={() => { if (!deleting) onConfirmDelete?.() }}>
                     {deleting ? 'Deleting…' : 'Delete catalog'}
                   </Button>,
@@ -86,11 +90,12 @@ export default function CatalogsPage() {
   usePageTitle('Saved catalogs')
   const { listCatalogs, deleteCatalogs, deleteAllCatalogs } = useCatalog()
   const [state, setState] = useState<CatalogsState>({ status: 'loading' })
+  const [firstRootVisit] = useState(() => !readUiSession().hasVisitedRoot)
   const [confirm, setConfirm] = useState<{ type: 'catalog'; id: string } | { type: 'all' }>()
   const [result, setResult] = useState<string>()
   const [actionError, setActionError] = useState<Error>()
   const [deleting, setDeleting] = useState(false)
-  const confirmationHeading = useRef<HTMLHeadingElement>(null)
+  const keepCatalogsButton = useRef<HTMLButtonElement>(null)
 
   const load = useCallback(() => {
      setState({ status: 'loading' })
@@ -101,8 +106,11 @@ export default function CatalogsPage() {
   }, [listCatalogs])
 
   useEffect(load, [load])
+  useEffect(() => updateUiSession((current) => ({ ...current, hasVisitedRoot: true })), [])
 
-  useEffect(() => confirmationHeading.current?.focus(), [confirm])
+  useEffect(() => {
+    if (confirm?.type === 'all') keepCatalogsButton.current?.focus()
+  }, [confirm])
 
   const remove = async () => {
     const ids = confirm?.type === 'all' && state.status === 'ready'
@@ -126,7 +134,7 @@ export default function CatalogsPage() {
 
   return (
     <>
-      {state.status === 'ready' && state.catalogs.length === 0 ? <StartPage /> : (
+      {firstRootVisit && !result && state.status === 'ready' && state.catalogs.length === 0 ? <StartPage /> : (
         <>
           <div className="catalog-page-heading">
             <h1 tabIndex={-1} className="margin-y-0">Saved catalogs</h1>
@@ -137,6 +145,9 @@ export default function CatalogsPage() {
       )}
       {result && <Alert type="success" slim role="status"><AlertText>{result}</AlertText></Alert>}
       {actionError && <Alert type="error" slim role="alert"><AlertText>Catalogs could not be deleted. {actionError.message}</AlertText></Alert>}
+      {state.status === 'ready' && state.catalogs.length === 0 && (!firstRootVisit || result) && (
+        <p>No catalogs are saved in this browser.</p>
+      )}
 
       {state.status === 'loading' && <p role="status">Checking this browser for saved catalogs…</p>}
       {state.status === 'error' && (
@@ -157,13 +168,13 @@ export default function CatalogsPage() {
             </div>
             {confirm?.type === 'all' && (
               <Alert type="warning" className="margin-y-2">
-                <h2 ref={confirmationHeading} tabIndex={-1} className="usa-alert__heading">
+                <h2 id="delete-all-catalogs-heading" className="usa-alert__heading">
                   Delete all {state.catalogs.length} catalogs?
                 </h2>
                 <AlertText>This removes the working data from this browser. This cannot be undone.</AlertText>
                 <ButtonGroup className="catalog-actions margin-top-2">
                   {[
-                    <Button key="keep" type="button" outline onClick={() => setConfirm(undefined)}>Keep catalogs</Button>,
+                    <Button key="keep" ref={keepCatalogsButton} type="button" outline aria-describedby="delete-all-catalogs-heading" onClick={() => setConfirm(undefined)}>Keep catalogs</Button>,
                     <Button key="delete" type="button" secondary aria-disabled={deleting || undefined} onClick={() => { if (!deleting) void remove() }}>
                       {deleting ? 'Deleting…' : 'Delete all catalogs'}
                     </Button>,
@@ -179,7 +190,6 @@ export default function CatalogsPage() {
                   compact
                   confirming={confirm?.type === 'catalog' && confirm.id === catalog.id}
                   deleting={deleting}
-                  confirmationHeading={confirmationHeading}
                   onRequestDelete={() => setConfirm({ type: 'catalog', id: catalog.id })}
                   onCancelDelete={() => setConfirm(undefined)}
                   onConfirmDelete={() => void remove()}
