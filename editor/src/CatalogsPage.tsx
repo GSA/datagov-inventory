@@ -59,7 +59,7 @@ export function CatalogSummary({ catalog, compact, confirming, deleting, onReque
       </div>
       {confirming && (
             <Alert type="warning" className="margin-top-2">
-              <h3 id={`delete-catalog-heading-${catalog.id}`} className="usa-alert__heading">
+              <h3 id={`delete-catalog-heading-${catalog.id}`} className="usa-alert__heading text-break">
                 Delete <bdi>{catalog.title}</bdi>?
               </h3>
               <AlertText>This removes the working data from this browser. This cannot be undone.</AlertText>

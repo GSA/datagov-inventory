@@ -189,3 +189,15 @@ test('catalog management reflows and passes automated accessibility checks', asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   await expectNoAxeViolations(page)
 })
+
+test('row deletion confirmation wraps a long unbroken title at 320px', async ({ page }) => {
+  const title = 'LongUnbrokenTitle'.repeat(10)
+  await saveNamedCatalog(page, title)
+  await page.setViewportSize({ width: 320, height: 812 })
+  await page.goto('/')
+  await page.getByRole('button', { name: `Delete ${title}`, exact: true }).click()
+  await expect(page.getByRole('heading', { level: 3, name: `Delete ${title}?`, exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Keep catalog', exact: true })).toBeFocused()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  await expectNoAxeViolations(page)
+})
