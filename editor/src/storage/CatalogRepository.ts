@@ -30,12 +30,11 @@ export interface CatalogRepository {
 
   /**
    * Reconstructs one complete working copy by stable catalog identity. Returns `undefined`
-   * when no matching catalog exists, and rejects when storage is unavailable or its records
-   * do not form a valid graph.
+   * when no matching catalog exists, and rejects when storage is unavailable or invalid.
    */
   loadCatalog(id: string): Promise<CatalogWorkspace | undefined>
 
-  /** Transactionally removes the identified working copies and all of their scoped records. */
+  /** Transactionally removes identified working copies; IDs already absent are ignored. */
   deleteCatalogs(ids: readonly string[]): Promise<void>
 
   /** Transactionally removes every working copy managed by this repository. */
@@ -49,9 +48,10 @@ export interface CatalogRepository {
  * - `blocked`: another open connection prevents opening or upgrading the database.
  * - `quota`: the browser rejected a write because storage is full.
  * - `failed`: an otherwise unclassified IndexedDB request or transaction failed.
+ * - `not-found`: a catalog being updated does not exist in browser storage.
  * - `invalid-data`: stored records do not form a complete, valid catalog graph.
  */
-export type CatalogStorageErrorCode = 'unavailable' | 'blocked' | 'quota' | 'failed' | 'invalid-data'
+export type CatalogStorageErrorCode = 'unavailable' | 'blocked' | 'quota' | 'failed' | 'not-found' | 'invalid-data'
 
 export class CatalogStorageError extends Error {
   name = 'CatalogStorageError'

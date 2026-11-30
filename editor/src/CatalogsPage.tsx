@@ -75,8 +75,8 @@ export function CatalogSummary({ catalog, compact, confirming, deleting, onReque
 
 function StorageNotice() {
   return (
-    <p className="margin-top-1 margin-bottom-2 text-base-dark">
-      Catalogs are saved in this browser on this device. Browser storage is not a backup and may be removed if site data
+    <p className="usa-intro margin-top-1 margin-bottom-2">
+      Catalogs are saved in this browser on this device. Browser storage may be removed if site data
       is cleared or the browser needs storage space. Export catalogs you need to keep.
     </p>
   )
@@ -130,9 +130,7 @@ export default function CatalogsPage() {
         <>
           <div className="catalog-page-heading">
             <h1 tabIndex={-1} className="margin-y-0">Saved catalogs</h1>
-            {state.status === 'ready' && state.catalogs.length > 0 && (
-              <Link to="/import" className="usa-button margin-0">Add a catalog</Link>
-            )}
+            <Link to="/import" className="usa-button margin-0">Add a catalog</Link>
           </div>
           <StorageNotice />
         </>

@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test'
 const harnessPort = Number(process.env.STORAGE_TEST_PORT ?? 4174)
 const harness = `http://127.0.0.1:${harnessPort}/integration/storage/index.html`
 
+// Playwright creates a fresh browser context for each test, so each page starts with an empty IndexedDB even though
+// every test uses the same harness origin and database name.
 test.beforeEach(async ({ page }) => {
   await page.goto(harness)
 })
@@ -53,10 +55,26 @@ test('IndexedDbCatalogRepository saves edits and loads the edited catalog using 
   expect(restoredDataset.links.relation).toEqual([])
 })
 
-test('IndexedDbCatalogRepository returns undefined for an unknown catalog', async ({ page }) => {
-  const loaded = await page.evaluate(() => catalogRepository.load('00000000-0000-4000-8000-000000000000'))
+test('loading an unknown catalog returns undefined', async ({ page }) => {
+  expect(await page.evaluate(() => catalogRepository.load('00000000-0000-4000-8000-000000000000'))).toBeUndefined()
+})
 
-  expect(loaded).toBeUndefined()
+test('saving an unknown catalog rejects with not-found and writes no records', async ({ page }) => {
+  const catalog = await page.evaluate(() => catalogRepository.fixture())
+  const code = await page.evaluate(async (value) => {
+    try {
+      await catalogRepository.save(value)
+    } catch (error) {
+      return (error as { code?: string }).code
+    }
+  }, catalog)
+
+  expect(code).toBe('not-found')
+  expect(await page.evaluate(() => catalogRepository.storedRecordCounts())).toEqual({
+    catalogs: 0,
+    objects: 0,
+    references: 0,
+  })
 })
 
 test('IndexedDbCatalogRepository saves a new object and reference', async ({ page }) => {
@@ -100,6 +118,45 @@ test('IndexedDbCatalogRepository deletes objects and references during save', as
   expect(restored!.objects.find((object) => object.id === dataset.id)!.links.distribution).toHaveLength(1)
 })
 
+test('rejects a stored catalog whose root object is missing', async ({ page }) => {
+  const catalog = await page.evaluate(() => catalogRepository.fixture())
+  await page.evaluate((value) => catalogRepository.create(value), catalog)
+  await page.evaluate(
+    ({ catalogId, objectId }) => catalogRepository.deleteStoredObject(catalogId, objectId),
+    { catalogId: catalog.id, objectId: catalog.rootId },
+  )
+
+  const error = await page.evaluate(async (id) => {
+    try {
+      await catalogRepository.load(id)
+    } catch (value) {
+      return { code: (value as { code?: string }).code, message: (value as Error).message }
+    }
+  }, catalog.id)
+  expect(error).toEqual({ code: 'invalid-data', message: 'The saved catalog root object is missing.' })
+})
+
+test('rejects a stored catalog whose reference points to a missing object', async ({ page }) => {
+  const catalog = await page.evaluate(() => catalogRepository.fixture())
+  const root = catalog.objects.find((object) => object.id === catalog.rootId)!
+  const referencedId = Object.values(root.links).flat()[0]
+  expect(referencedId).toBeTruthy()
+  await page.evaluate((value) => catalogRepository.create(value), catalog)
+  await page.evaluate(
+    ({ catalogId, objectId }) => catalogRepository.deleteStoredObject(catalogId, objectId),
+    { catalogId: catalog.id, objectId: referencedId },
+  )
+
+  const error = await page.evaluate(async (id) => {
+    try {
+      await catalogRepository.load(id)
+    } catch (value) {
+      return { code: (value as { code?: string }).code, message: (value as Error).message }
+    }
+  }, catalog.id)
+  expect(error).toEqual({ code: 'invalid-data', message: 'The saved catalog contains a reference to a missing object.' })
+})
+
 test('lists saved catalogs by most recent save without loading their graphs', async ({ page }) => {
   const first = await page.evaluate(() => catalogRepository.fixture())
   const second = structuredClone(first)
@@ -123,9 +180,21 @@ test('deletes selected catalogs and all of their scoped records', async ({ page 
   const second = structuredClone(first)
   second.id = '00000000-0000-4000-8000-999999999997'
   await page.evaluate((values) => Promise.all(values.map((value) => catalogRepository.create(value))), [first, second])
+  const firstBefore = await page.evaluate((id) => catalogRepository.storedRecordCounts(id), first.id)
+  const secondBefore = await page.evaluate((id) => catalogRepository.storedRecordCounts(id), second.id)
+  expect(firstBefore).toEqual(secondBefore)
+  expect(firstBefore.catalogs).toBe(1)
+  expect(firstBefore.objects).toBeGreaterThan(0)
+  expect(firstBefore.references).toBeGreaterThan(0)
 
   await page.evaluate((id) => catalogRepository.delete([id]), first.id)
 
+  expect(await page.evaluate((id) => catalogRepository.storedRecordCounts(id), first.id)).toEqual({
+    catalogs: 0,
+    objects: 0,
+    references: 0,
+  })
+  expect(await page.evaluate((id) => catalogRepository.storedRecordCounts(id), second.id)).toEqual(secondBefore)
   expect(await page.evaluate((id) => catalogRepository.load(id), first.id)).toBeUndefined()
   expect(await page.evaluate((id) => catalogRepository.load(id), second.id)).toEqual(second)
   expect(await page.evaluate(() => catalogRepository.list())).toHaveLength(1)
@@ -136,9 +205,32 @@ test('deletes every saved catalog', async ({ page }) => {
   const second = structuredClone(first)
   second.id = '00000000-0000-4000-8000-999999999997'
   await page.evaluate((values) => Promise.all(values.map((value) => catalogRepository.create(value))), [first, second])
+  const before = await page.evaluate(() => catalogRepository.storedRecordCounts())
+  expect(before.catalogs).toBe(2)
+  expect(before.objects).toBeGreaterThan(0)
+  expect(before.references).toBeGreaterThan(0)
 
   await page.evaluate(() => catalogRepository.deleteAll())
+  expect(await page.evaluate(() => catalogRepository.storedRecordCounts())).toEqual({
+    catalogs: 0,
+    objects: 0,
+    references: 0,
+  })
   expect(await page.evaluate(() => catalogRepository.list())).toEqual([])
-  expect(await page.evaluate((id) => catalogRepository.load(id), first.id)).toBeUndefined()
-  expect(await page.evaluate((id) => catalogRepository.load(id), second.id)).toBeUndefined()
+  for (const id of [first.id, second.id]) {
+    expect(await page.evaluate((catalogId) => catalogRepository.load(catalogId), id)).toBeUndefined()
+  }
+})
+
+test('deleting an unknown catalog is harmless', async ({ page }) => {
+  await expect(page.evaluate(() => catalogRepository.delete(['00000000-0000-4000-8000-000000000000']))).resolves.toBeUndefined()
+  expect(await page.evaluate(() => catalogRepository.storedRecordCounts())).toEqual({ catalogs: 0, objects: 0, references: 0 })
+})
+
+test('deleting existing and unknown ids deletes the existing catalog and ignores the missing one', async ({ page }) => {
+  const catalog = await page.evaluate(() => catalogRepository.fixture())
+  await page.evaluate((value) => catalogRepository.create(value), catalog)
+  await page.evaluate((id) => catalogRepository.delete([id, '00000000-0000-4000-8000-000000000000']), catalog.id)
+  expect(await page.evaluate(() => catalogRepository.storedRecordCounts())).toEqual({ catalogs: 0, objects: 0, references: 0 })
+  expect(await page.evaluate((id) => catalogRepository.load(id), catalog.id)).toBeUndefined()
 })

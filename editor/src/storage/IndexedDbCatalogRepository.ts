@@ -120,8 +120,9 @@ export class IndexedDbCatalogRepository implements CatalogRepository {
         objects.index(CATALOG_ID).getAll(catalog.id),
         references.index(CATALOG_ID).getAll(catalog.id),
       ])
+      if (!storedCatalog) throw notFound(catalog.id)
       const now = Date.now()
-      await catalogs.put(catalogRecord(catalog, storedCatalog?.createdAt ?? now, now))
+      await catalogs.put(catalogRecord(catalog, storedCatalog.createdAt, now))
       await Promise.all([
         updateObjects(objects, catalog, storedObjects),
         updateReferences(references, catalog, storedReferences),
@@ -179,15 +180,18 @@ export class IndexedDbCatalogRepository implements CatalogRepository {
     if (ids.length === 0) return
     await withStorageErrors(async () => {
       const database = await this.databaseConnection()
-      const records = await Promise.all([...new Set(ids)].map(async (id) => ({
-        id,
-        objects: await database.getAllKeysFromIndex(OBJECTS, CATALOG_ID, id),
-        references: await database.getAllKeysFromIndex(REFERENCES, CATALOG_ID, id),
-      })))
+      const uniqueIds = [...new Set(ids)]
       const transaction = database.transaction([CATALOGS, OBJECTS, REFERENCES], 'readwrite')
       const catalogs = transaction.objectStore(CATALOGS)
       const objects = transaction.objectStore(OBJECTS)
       const references = transaction.objectStore(REFERENCES)
+      const records = await Promise.all(uniqueIds.map(async (id) => {
+        const [storedObjects, storedReferences] = await Promise.all([
+          objects.index(CATALOG_ID).getAllKeys(id),
+          references.index(CATALOG_ID).getAllKeys(id),
+        ])
+        return { id, objects: storedObjects, references: storedReferences }
+      }))
       await Promise.all(records.flatMap(({ id, objects: storedObjects, references: storedReferences }) => [
         catalogs.delete(id),
         ...storedObjects.map((key) => objects.delete(key)),
@@ -355,6 +359,7 @@ const referenceKey = ({ catalogId, parentId, property, ordinal }: ReferenceRecor
 const recordsEqual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const nullRecord = <T>(record: Record<string, T>): Record<string, T> => Object.assign(Object.create(null), record)
 const invalidData = (message: string) => new CatalogStorageError('invalid-data', message)
+const notFound = (id: string) => new CatalogStorageError('not-found', `Catalog ${id} was not found in browser storage.`)
 
 async function withStorageErrors<T>(operation: () => Promise<T>): Promise<T> {
   try {

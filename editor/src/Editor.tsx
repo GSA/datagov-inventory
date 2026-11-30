@@ -510,8 +510,7 @@ function RestoreCatalog({ catalogId }: { catalogId: string }) {
     let active = true
     restoreAndOpen(catalogId).then(
       (result) => {
-        if (!active) return
-        if (result === 'not-found') setState('missing')
+        if (active && result === 'not-found') setState('missing')
       },
       () => active && setState('error'),
     )
