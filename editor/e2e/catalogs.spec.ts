@@ -215,3 +215,10 @@ test('storage-error guidance reflows at 320px without a retry button', async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   await expectNoAxeViolations(page)
 })
+
+test('delete-all confirmation uses singular wording for one catalog', async ({ page }) => {
+  await saveNamedCatalog(page, 'Only catalog')
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Delete all catalogs', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Delete this catalog?', exact: true })).toBeVisible()
+})

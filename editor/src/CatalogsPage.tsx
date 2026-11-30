@@ -168,7 +168,7 @@ export default function CatalogsPage() {
             {confirm?.type === 'all' && (
               <Alert type="warning" className="margin-y-2">
                 <h2 id="delete-all-catalogs-heading" className="usa-alert__heading">
-                  Delete all {state.catalogs.length} catalogs?
+                  {state.catalogs.length === 1 ? 'Delete this catalog?' : `Delete all ${state.catalogs.length} catalogs?`}
                 </h2>
                 <AlertText>This removes the working data from this browser. This cannot be undone.</AlertText>
                 <ButtonGroup className="catalog-actions margin-top-2">
