@@ -1,0 +1,162 @@
+
+[WebServer] Generated an empty chunk: "react-vendor".
+
+[WebServer] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 12 tests using 1 worker
+
+[1/12] [chromium] › e2e/tree-performance.spec.ts:74:1 › tree interactions on 3,000 datasets
+[chromium] › e2e/tree-performance.spec.ts:74:1 › tree interactions on 3,000 datasets
+CPU throttle 1×
+load: choose the file to the tree painted                max 12546 ms, median 12546 ms (n=1)
+select (click a dataset)                                 max 64 ms, median 32 ms (n=5)
+expand (Right arrow)                                     max 48 ms, median 32 ms (n=5)
+move (Down arrow)                                        max 32 ms, median 32 ms (n=5)
+select (Enter)                                           max 56 ms, median 40 ms (n=5)
+move (Up arrow)                                          max 24 ms, median 16 ms (n=5)
+collapse (Left arrow)                                    max 64 ms, median 32 ms (n=5)
+collapse the catalog (3,000 rows)                        max 224 ms, median 16 ms (n=3)
+expand the catalog (3,000 rows)                          max 104 ms, median 104 ms (n=3)
+filter: type a key ("water")                             max 24 ms, median 16 ms (n=5)
+filter: key to tree painted ("water")                    max 47 ms, median 47 ms (n=2)
+filter: clear (back to 3,000 rows)                       max 16 ms, median 16 ms (n=2)
+filter: type a key ("data team")                         max 24 ms, median 16 ms (n=9)
+filter: key to tree painted ("data team")                max 31 ms, median 29 ms (n=3)
+filter: type "water use 2" at 8 keys/s, slowest key      max 24 ms, median 24 ms (n=1)
+filter: type "water use 2", last key to tree painted     max 30 ms, median 30 ms (n=1)
+filter: type "data team 4" at 8 keys/s, slowest key      max 16 ms, median 16 ms (n=1)
+filter: type "data team 4", last key to tree painted     max 9 ms, median 9 ms (n=1)
+filter: type "json download" at 8 keys/s, slowest key    max 16 ms, median 16 ms (n=1)
+filter: type "json download", last key to tree painted   max 0 ms, median 0 ms (n=1)
+
+[2/12] [chromium] › e2e/tree-performance.spec.ts:124:1 › select and create in a field on 3,000 datasets
+[chromium] › e2e/tree-performance.spec.ts:124:1 › select and create in a field on 3,000 datasets
+CPU throttle 1×
+load: choose the file to the tree painted                max 12267 ms, median 12267 ms (n=1)
+pick: open the list (3,000 contacts)                     max 56 ms, median 40 ms (n=5)
+pick: type a key                                         max 32 ms, median 16 ms (n=30)
+pick: Down arrow                                         max 16 ms, median 16 ms (n=5)
+pick: Enter adds the contact                             max 112 ms, median 64 ms (n=5)
+edit a copy (opens the copy)                             max 112 ms, median 80 ms (n=5)
+create new distribution (opens its form)                 max 80 ms, median 56 ms (n=5)
+back to the dataset                                      max 48 ms, median 32 ms (n=5)
+
+[3/12] [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the sample catalog
+[chromium] › e2e/validation-performance.spec.ts:93:3 › validate the sample catalog
+sample catalog, CPU throttle 1× (3 runs)
+  click to result painted:   26 / 15 / 9 ms
+  main thread blocked:       0 / 0 / 0 ms (longest task 0 / 0 / 0 ms)
+  click input-to-next-paint: 16 / 16 / 16 ms
+
+[4/12] [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 3,000 datasets
+[chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 3,000 datasets
+3,000 datasets, CPU throttle 1× (3 runs)
+  click to result painted:   163 / 166 / 133 ms
+  main thread blocked:       147 / 131 / 74 ms (longest task 97 / 73 / 74 ms)
+  click input-to-next-paint: 96 / 80 / 80 ms
+
+[5/12] [chromium] › e2e/tree-performance.spec.ts:74:1 › tree interactions on 3,000 datasets
+[chromium] › e2e/tree-performance.spec.ts:74:1 › tree interactions on 3,000 datasets
+CPU throttle 1×
+load: choose the file to the tree painted                max 12238 ms, median 12238 ms (n=1)
+select (click a dataset)                                 max 48 ms, median 24 ms (n=5)
+expand (Right arrow)                                     max 48 ms, median 32 ms (n=5)
+move (Down arrow)                                        max 40 ms, median 32 ms (n=5)
+select (Enter)                                           max 56 ms, median 48 ms (n=5)
+move (Up arrow)                                          max 24 ms, median 24 ms (n=5)
+collapse (Left arrow)                                    max 48 ms, median 48 ms (n=5)
+collapse the catalog (3,000 rows)                        max 168 ms, median 16 ms (n=3)
+expand the catalog (3,000 rows)                          max 80 ms, median 80 ms (n=3)
+filter: type a key ("water")                             max 16 ms, median 16 ms (n=5)
+filter: key to tree painted ("water")                    max 47 ms, median 47 ms (n=2)
+filter: clear (back to 3,000 rows)                       max 16 ms, median 16 ms (n=2)
+filter: type a key ("data team")                         max 24 ms, median 16 ms (n=9)
+filter: key to tree painted ("data team")                max 40 ms, median 28 ms (n=3)
+filter: type "water use 2" at 8 keys/s, slowest key      max 16 ms, median 16 ms (n=1)
+filter: type "water use 2", last key to tree painted     max 29 ms, median 29 ms (n=1)
+filter: type "data team 4" at 8 keys/s, slowest key      max 16 ms, median 16 ms (n=1)
+filter: type "data team 4", last key to tree painted     max 36 ms, median 36 ms (n=1)
+filter: type "json download" at 8 keys/s, slowest key    max 16 ms, median 16 ms (n=1)
+filter: type "json download", last key to tree painted   max 0 ms, median 0 ms (n=1)
+
+[6/12] [chromium] › e2e/tree-performance.spec.ts:124:1 › select and create in a field on 3,000 datasets
+[chromium] › e2e/tree-performance.spec.ts:124:1 › select and create in a field on 3,000 datasets
+CPU throttle 1×
+load: choose the file to the tree painted                max 12752 ms, median 12752 ms (n=1)
+pick: open the list (3,000 contacts)                     max 80 ms, median 40 ms (n=5)
+pick: type a key                                         max 40 ms, median 16 ms (n=30)
+pick: Down arrow                                         max 16 ms, median 16 ms (n=5)
+pick: Enter adds the contact                             max 136 ms, median 64 ms (n=5)
+edit a copy (opens the copy)                             max 104 ms, median 80 ms (n=5)
+create new distribution (opens its form)                 max 104 ms, median 80 ms (n=5)
+back to the dataset                                      max 48 ms, median 40 ms (n=5)
+
+[7/12] [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the sample catalog
+[chromium] › e2e/validation-performance.spec.ts:93:3 › validate the sample catalog
+sample catalog, CPU throttle 1× (3 runs)
+  click to result painted:   23 / 23 / 9 ms
+  main thread blocked:       0 / 0 / 0 ms (longest task 0 / 0 / 0 ms)
+  click input-to-next-paint: 16 / 16 / 16 ms
+
+[8/12] [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 3,000 datasets
+[chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 3,000 datasets
+3,000 datasets, CPU throttle 1× (3 runs)
+  click to result painted:   167 / 136 / 142 ms
+  main thread blocked:       150 / 59 / 110 ms (longest task 98 / 59 / 57 ms)
+  click input-to-next-paint: 104 / 64 / 56 ms
+
+[9/12] [chromium] › e2e/tree-performance.spec.ts:74:1 › tree interactions on 3,000 datasets
+[chromium] › e2e/tree-performance.spec.ts:74:1 › tree interactions on 3,000 datasets
+CPU throttle 1×
+load: choose the file to the tree painted                max 12294 ms, median 12294 ms (n=1)
+select (click a dataset)                                 max 56 ms, median 32 ms (n=5)
+expand (Right arrow)                                     max 40 ms, median 32 ms (n=5)
+move (Down arrow)                                        max 32 ms, median 24 ms (n=5)
+select (Enter)                                           max 48 ms, median 32 ms (n=5)
+move (Up arrow)                                          max 16 ms, median 16 ms (n=5)
+collapse (Left arrow)                                    max 40 ms, median 32 ms (n=5)
+collapse the catalog (3,000 rows)                        max 208 ms, median 24 ms (n=3)
+expand the catalog (3,000 rows)                          max 104 ms, median 72 ms (n=3)
+filter: type a key ("water")                             max 24 ms, median 16 ms (n=5)
+filter: key to tree painted ("water")                    max 45 ms, median 45 ms (n=2)
+filter: clear (back to 3,000 rows)                       max 16 ms, median 16 ms (n=2)
+filter: type a key ("data team")                         max 16 ms, median 16 ms (n=9)
+filter: key to tree painted ("data team")                max 30 ms, median 22 ms (n=3)
+filter: type "water use 2" at 8 keys/s, slowest key      max 16 ms, median 16 ms (n=1)
+filter: type "water use 2", last key to tree painted     max 26 ms, median 26 ms (n=1)
+filter: type "data team 4" at 8 keys/s, slowest key      max 24 ms, median 24 ms (n=1)
+filter: type "data team 4", last key to tree painted     max 29 ms, median 29 ms (n=1)
+filter: type "json download" at 8 keys/s, slowest key    max 16 ms, median 16 ms (n=1)
+filter: type "json download", last key to tree painted   max 0 ms, median 0 ms (n=1)
+
+[10/12] [chromium] › e2e/tree-performance.spec.ts:124:1 › select and create in a field on 3,000 datasets
+[chromium] › e2e/tree-performance.spec.ts:124:1 › select and create in a field on 3,000 datasets
+CPU throttle 1×
+load: choose the file to the tree painted                max 12343 ms, median 12343 ms (n=1)
+pick: open the list (3,000 contacts)                     max 56 ms, median 32 ms (n=5)
+pick: type a key                                         max 24 ms, median 16 ms (n=30)
+pick: Down arrow                                         max 16 ms, median 16 ms (n=5)
+pick: Enter adds the contact                             max 104 ms, median 72 ms (n=5)
+edit a copy (opens the copy)                             max 104 ms, median 80 ms (n=5)
+create new distribution (opens its form)                 max 80 ms, median 56 ms (n=5)
+back to the dataset                                      max 32 ms, median 32 ms (n=5)
+
+[11/12] [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the sample catalog
+[chromium] › e2e/validation-performance.spec.ts:93:3 › validate the sample catalog
+sample catalog, CPU throttle 1× (3 runs)
+  click to result painted:   18 / 23 / 9 ms
+  main thread blocked:       0 / 0 / 0 ms (longest task 0 / 0 / 0 ms)
+  click input-to-next-paint: 16 / 16 / 16 ms
+
+[12/12] [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 3,000 datasets
+[chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 3,000 datasets
+3,000 datasets, CPU throttle 1× (3 runs)
+  click to result painted:   158 / 148 / 137 ms
+  main thread blocked:       0 / 122 / 82 ms (longest task 0 / 67 / 82 ms)
+  click input-to-next-paint: 64 / 72 / 88 ms
+
+  12 passed (9.0m)

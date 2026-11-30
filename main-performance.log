@@ -1,0 +1,256 @@
+
+[WebServer] Generated an empty chunk: "react-vendor".
+
+[WebServer] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 15 tests using 1 worker
+
+[1/15] [chromium] › e2e/tree-performance.spec.ts:74:1 › tree interactions on 3,000 datasets
+[chromium] › e2e/tree-performance.spec.ts:74:1 › tree interactions on 3,000 datasets
+CPU throttle 1×
+load: choose the file to the tree painted                max 15205 ms, median 15205 ms (n=1)
+select (click a dataset)                                 max 72 ms, median 48 ms (n=5)
+expand (Right arrow)                                     max 64 ms, median 48 ms (n=5)
+move (Down arrow)                                        max 16 ms, median 16 ms (n=5)
+select (Enter)                                           max 40 ms, median 32 ms (n=5)
+move (Up arrow)                                          max 16 ms, median 16 ms (n=5)
+collapse (Left arrow)                                    max 40 ms, median 32 ms (n=5)
+collapse the catalog (3,000 rows)                        max 248 ms, median 24 ms (n=3)
+expand the catalog (3,000 rows)                          max 176 ms, median 160 ms (n=3)
+filter: type a key ("water")                             max 24 ms, median 16 ms (n=5)
+filter: key to tree painted ("water")                    max 92 ms, median 92 ms (n=2)
+filter: clear (back to 3,000 rows)                       max 16 ms, median 16 ms (n=2)
+filter: type a key ("data team")                         max 16 ms, median 16 ms (n=9)
+filter: key to tree painted ("data team")                max 31 ms, median 30 ms (n=3)
+filter: type "water use 2" at 8 keys/s, slowest key      max 24 ms, median 24 ms (n=1)
+filter: type "water use 2", last key to tree painted     max 16 ms, median 16 ms (n=1)
+filter: type "data team 4" at 8 keys/s, slowest key      max 16 ms, median 16 ms (n=1)
+filter: type "data team 4", last key to tree painted     max 19 ms, median 19 ms (n=1)
+filter: type "json download" at 8 keys/s, slowest key    max 16 ms, median 16 ms (n=1)
+filter: type "json download", last key to tree painted   max 0 ms, median 0 ms (n=1)
+
+[2/15] [chromium] › e2e/tree-performance.spec.ts:124:1 › select and create in a field on 3,000 datasets
+[chromium] › e2e/tree-performance.spec.ts:124:1 › select and create in a field on 3,000 datasets
+CPU throttle 1×
+load: choose the file to the tree painted                max 12998 ms, median 12998 ms (n=1)
+pick: open the list (3,000 contacts)                     max 72 ms, median 40 ms (n=5)
+pick: type a key                                         max 32 ms, median 24 ms (n=30)
+pick: Down arrow                                         max 16 ms, median 16 ms (n=5)
+pick: Enter adds the contact                             max 176 ms, median 72 ms (n=5)
+edit a copy (opens the copy)                             max 176 ms, median 96 ms (n=5)
+create new distribution (opens its form)                 max 128 ms, median 96 ms (n=5)
+back to the dataset                                      max 56 ms, median 48 ms (n=5)
+
+[3/15] [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the sample catalog
+[chromium] › e2e/validation-performance.spec.ts:93:3 › validate the sample catalog
+sample catalog, CPU throttle 1× (3 runs)
+  click to result painted:   23 / 6 / 23 ms
+  main thread blocked:       0 / 0 / 0 ms (longest task 0 / 0 / 0 ms)
+  click input-to-next-paint: 16 / 16 / 16 ms
+
+[4/15] [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 3,000 datasets
+[chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 3,000 datasets
+3,000 datasets, CPU throttle 1× (3 runs)
+  click to result painted:   161 / 169 / 140 ms
+  main thread blocked:       0 / 63 / 123 ms (longest task 0 / 63 / 70 ms)
+  click input-to-next-paint: 88 / 96 / 80 ms
+
+[5/15] [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 10,000 datasets
+  1) [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 10,000 datasets ───────────
+
+    Test timeout of 600000ms exceeded.
+
+    Error: page.evaluate: Target crashed 
+
+       at e2e/fixtures.ts:22
+
+      20 |       await use(violations)
+      21 |       // Let events from the test's last step arrive before checking.
+    > 22 |       if (!page.isClosed()) await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)))
+         |                                        ^
+      23 |       expect(violations).toEqual([])
+      24 |     },
+      25 |     { auto: true },
+        at Object.base.extend.cspViolations.auto (/tmp/opencode/pr85-main/editor/e2e/fixtures.ts:22:40)
+
+    Error: expect(locator).toBeEnabled() failed
+
+    Locator:  getByRole('button', { name: 'Validate catalog' })
+    Expected: enabled
+    Received: undefined
+
+    Call log:
+      - Expect "toBeEnabled" with timeout 120000ms
+      - waiting for getByRole('button', { name: 'Validate catalog' })
+
+
+      48 |   }
+      49 |   await page.getByRole('tree').getByRole('treeitem').nth(datasets ?? 1).waitFor({ timeout: 300_000 })
+    > 50 |   await expect(page.getByRole('button', { name: 'Validate catalog' })).toBeEnabled({ timeout: 120_000 })
+         |                                                                        ^
+      51 |   return throttle
+      52 | }
+      53 |
+        at open (/tmp/opencode/pr85-main/editor/e2e/validation-performance.spec.ts:50:72)
+        at /tmp/opencode/pr85-main/editor/e2e/validation-performance.spec.ts:94:22
+
+    Error Context: test-results/e2e-validation-performance-validate-the-10-000-datasets-chromium/error-context.md
+
+
+[6/15] [chromium] › e2e/tree-performance.spec.ts:74:1 › tree interactions on 3,000 datasets
+[chromium] › e2e/tree-performance.spec.ts:74:1 › tree interactions on 3,000 datasets
+CPU throttle 1×
+load: choose the file to the tree painted                max 12101 ms, median 12101 ms (n=1)
+select (click a dataset)                                 max 56 ms, median 32 ms (n=5)
+expand (Right arrow)                                     max 56 ms, median 48 ms (n=5)
+move (Down arrow)                                        max 24 ms, median 24 ms (n=5)
+select (Enter)                                           max 48 ms, median 48 ms (n=5)
+move (Up arrow)                                          max 24 ms, median 16 ms (n=5)
+collapse (Left arrow)                                    max 56 ms, median 48 ms (n=5)
+collapse the catalog (3,000 rows)                        max 184 ms, median 16 ms (n=3)
+expand the catalog (3,000 rows)                          max 136 ms, median 72 ms (n=3)
+filter: type a key ("water")                             max 24 ms, median 16 ms (n=5)
+filter: key to tree painted ("water")                    max 45 ms, median 45 ms (n=2)
+filter: clear (back to 3,000 rows)                       max 16 ms, median 16 ms (n=2)
+filter: type a key ("data team")                         max 24 ms, median 16 ms (n=9)
+filter: key to tree painted ("data team")                max 31 ms, median 28 ms (n=3)
+filter: type "water use 2" at 8 keys/s, slowest key      max 16 ms, median 16 ms (n=1)
+filter: type "water use 2", last key to tree painted     max 34 ms, median 34 ms (n=1)
+filter: type "data team 4" at 8 keys/s, slowest key      max 16 ms, median 16 ms (n=1)
+filter: type "data team 4", last key to tree painted     max 32 ms, median 32 ms (n=1)
+filter: type "json download" at 8 keys/s, slowest key    max 16 ms, median 16 ms (n=1)
+filter: type "json download", last key to tree painted   max 0 ms, median 0 ms (n=1)
+
+[7/15] [chromium] › e2e/tree-performance.spec.ts:124:1 › select and create in a field on 3,000 datasets
+[chromium] › e2e/tree-performance.spec.ts:124:1 › select and create in a field on 3,000 datasets
+CPU throttle 1×
+load: choose the file to the tree painted                max 11829 ms, median 11829 ms (n=1)
+pick: open the list (3,000 contacts)                     max 56 ms, median 32 ms (n=5)
+pick: type a key                                         max 32 ms, median 16 ms (n=30)
+pick: Down arrow                                         max 32 ms, median 16 ms (n=5)
+pick: Enter adds the contact                             max 96 ms, median 72 ms (n=5)
+edit a copy (opens the copy)                             max 72 ms, median 72 ms (n=5)
+create new distribution (opens its form)                 max 80 ms, median 56 ms (n=5)
+back to the dataset                                      max 40 ms, median 32 ms (n=5)
+
+[8/15] [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the sample catalog
+[chromium] › e2e/validation-performance.spec.ts:93:3 › validate the sample catalog
+sample catalog, CPU throttle 1× (3 runs)
+  click to result painted:   28 / 9 / 24 ms
+  main thread blocked:       0 / 0 / 0 ms (longest task 0 / 0 / 0 ms)
+  click input-to-next-paint: 16 / 16 / 16 ms
+
+[9/15] [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 3,000 datasets
+[chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 3,000 datasets
+3,000 datasets, CPU throttle 1× (3 runs)
+  click to result painted:   185 / 147 / 126 ms
+  main thread blocked:       0 / 78 / 0 ms (longest task 0 / 78 / 0 ms)
+  click input-to-next-paint: 128 / 88 / 64 ms
+
+[10/15] [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 10,000 datasets
+  2) [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 10,000 datasets ───────────
+
+    Test timeout of 600000ms exceeded.
+
+    Error: page.evaluate: Target crashed 
+
+       at e2e/fixtures.ts:22
+
+      20 |       await use(violations)
+      21 |       // Let events from the test's last step arrive before checking.
+    > 22 |       if (!page.isClosed()) await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)))
+         |                                        ^
+      23 |       expect(violations).toEqual([])
+      24 |     },
+      25 |     { auto: true },
+        at Object.base.extend.cspViolations.auto (/tmp/opencode/pr85-main/editor/e2e/fixtures.ts:22:40)
+
+    Error: expect(locator).toBeEnabled() failed
+
+    Locator:  getByRole('button', { name: 'Validate catalog' })
+    Expected: enabled
+    Received: undefined
+
+    Call log:
+      - Expect "toBeEnabled" with timeout 120000ms
+      - waiting for getByRole('button', { name: 'Validate catalog' })
+
+
+      48 |   }
+      49 |   await page.getByRole('tree').getByRole('treeitem').nth(datasets ?? 1).waitFor({ timeout: 300_000 })
+    > 50 |   await expect(page.getByRole('button', { name: 'Validate catalog' })).toBeEnabled({ timeout: 120_000 })
+         |                                                                        ^
+      51 |   return throttle
+      52 | }
+      53 |
+        at open (/tmp/opencode/pr85-main/editor/e2e/validation-performance.spec.ts:50:72)
+        at /tmp/opencode/pr85-main/editor/e2e/validation-performance.spec.ts:94:22
+
+    Error Context: test-results/e2e-validation-performance-validate-the-10-000-datasets-chromium-repeat1/error-context.md
+
+
+[11/15] [chromium] › e2e/tree-performance.spec.ts:74:1 › tree interactions on 3,000 datasets
+[chromium] › e2e/tree-performance.spec.ts:74:1 › tree interactions on 3,000 datasets
+CPU throttle 1×
+load: choose the file to the tree painted                max 12078 ms, median 12078 ms (n=1)
+select (click a dataset)                                 max 56 ms, median 32 ms (n=5)
+expand (Right arrow)                                     max 80 ms, median 48 ms (n=5)
+move (Down arrow)                                        max 32 ms, median 16 ms (n=5)
+select (Enter)                                           max 48 ms, median 40 ms (n=5)
+move (Up arrow)                                          max 24 ms, median 16 ms (n=5)
+collapse (Left arrow)                                    max 56 ms, median 48 ms (n=5)
+collapse the catalog (3,000 rows)                        max 16 ms, median 16 ms (n=3)
+expand the catalog (3,000 rows)                          max 80 ms, median 80 ms (n=3)
+filter: type a key ("water")                             max 24 ms, median 16 ms (n=5)
+filter: key to tree painted ("water")                    max 40 ms, median 40 ms (n=2)
+filter: clear (back to 3,000 rows)                       max 16 ms, median 16 ms (n=2)
+filter: type a key ("data team")                         max 32 ms, median 16 ms (n=9)
+filter: key to tree painted ("data team")                max 33 ms, median 33 ms (n=3)
+filter: type "water use 2" at 8 keys/s, slowest key      max 16 ms, median 16 ms (n=1)
+filter: type "water use 2", last key to tree painted     max 9 ms, median 9 ms (n=1)
+filter: type "data team 4" at 8 keys/s, slowest key      max 24 ms, median 24 ms (n=1)
+filter: type "data team 4", last key to tree painted     max 26 ms, median 26 ms (n=1)
+filter: type "json download" at 8 keys/s, slowest key    max 16 ms, median 16 ms (n=1)
+filter: type "json download", last key to tree painted   max 0 ms, median 0 ms (n=1)
+
+[12/15] [chromium] › e2e/tree-performance.spec.ts:124:1 › select and create in a field on 3,000 datasets
+[chromium] › e2e/tree-performance.spec.ts:124:1 › select and create in a field on 3,000 datasets
+CPU throttle 1×
+load: choose the file to the tree painted                max 12695 ms, median 12695 ms (n=1)
+pick: open the list (3,000 contacts)                     max 64 ms, median 40 ms (n=5)
+pick: type a key                                         max 24 ms, median 24 ms (n=30)
+pick: Down arrow                                         max 16 ms, median 16 ms (n=5)
+pick: Enter adds the contact                             max 136 ms, median 72 ms (n=5)
+edit a copy (opens the copy)                             max 120 ms, median 72 ms (n=5)
+create new distribution (opens its form)                 max 88 ms, median 64 ms (n=5)
+back to the dataset                                      max 40 ms, median 32 ms (n=5)
+
+[13/15] [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the sample catalog
+[chromium] › e2e/validation-performance.spec.ts:93:3 › validate the sample catalog
+sample catalog, CPU throttle 1× (3 runs)
+  click to result painted:   19 / 21 / 17 ms
+  main thread blocked:       0 / 0 / 0 ms (longest task 0 / 0 / 0 ms)
+  click input-to-next-paint: 16 / 16 / 16 ms
+
+[14/15] [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 3,000 datasets
+[chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 3,000 datasets
+3,000 datasets, CPU throttle 1× (3 runs)
+  click to result painted:   190 / 206 / 139 ms
+  main thread blocked:       126 / 156 / 105 ms (longest task 70 / 82 / 53 ms)
+  click input-to-next-paint: 80 / 88 / 56 ms
+
+[15/15] [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 10,000 datasets
+[chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 10,000 datasets
+10,000 datasets, CPU throttle 1× (3 runs)
+  click to result painted:   448 / 410 / 380 ms
+  main thread blocked:       337 / 151 / 132 ms (longest task 201 / 151 / 132 ms)
+  click input-to-next-paint: 208 / 240 / 200 ms
+
+  2 failed
+    [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 10,000 datasets ────────────
+    [chromium] › e2e/validation-performance.spec.ts:93:3 › validate the 10,000 datasets ────────────
+  13 passed (30.4m)
