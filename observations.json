@@ -1,0 +1,1879 @@
+[
+  {
+    "label": "main",
+    "state": "empty",
+    "width": 375,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 48.953125,
+        "width": 375
+      },
+      {
+        "name": "MENU",
+        "height": 48,
+        "width": 56
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "main",
+    "state": "import",
+    "width": 375,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 48.953125,
+        "width": 375
+      },
+      {
+        "name": "MENU",
+        "height": 48,
+        "width": 56
+      },
+      {
+        "name": "Load pasted JSON",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Load sample",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Start a blank catalog",
+        "height": 39.25,
+        "width": 343
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "main",
+    "state": "editor",
+    "width": 375,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 48.953125,
+        "width": 375
+      },
+      {
+        "name": "MENU",
+        "height": 48,
+        "width": 56
+      },
+      {
+        "name": "Export catalog",
+        "height": 39.25,
+        "width": 154
+      },
+      {
+        "name": "Validate catalog",
+        "height": 39.25,
+        "width": 165
+      },
+      {
+        "name": "Undo",
+        "height": 39.25,
+        "width": 81
+      },
+      {
+        "name": "Validate Example Agency Catalog",
+        "height": 39.25,
+        "width": 103
+      },
+      {
+        "name": "Remove Air quality readings from Dataset",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Dataset\nin Dataset",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Add keyword",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Add language",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Add rights",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Catalog\nin Catalog",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Contact\nin Contact point",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Dataset Series\nin Dataset series",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Catalog Record\nin Record",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Data Service\nin Service",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept\nin Theme",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept Scheme\nin Theme taxonomy",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Standard\nin Conforms to",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Agent\nin Creator",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Organization\nin Creator",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Catalog\nin Has part",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Identifier\nin Identifier",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Identifier\nin Other identifier",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Edit a copy for this one: Example Agency",
+        "height": 15.25,
+        "width": 163
+      },
+      {
+        "name": "Remove Example Agency from Publisher",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Organization\nin Rights holder",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Location\nin Spatial",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept\nin Subject",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Period of Time\nin Temporal",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept\nin Category",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Document\nin Homepage",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Attribution\nin Qualified attribution",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Delete object",
+        "height": 39.25,
+        "width": 343
+      }
+    ],
+    "focus": "H1"
+  },
+  {
+    "label": "main",
+    "state": "editor-delete",
+    "width": 375,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 48.953125,
+        "width": 375
+      },
+      {
+        "name": "MENU",
+        "height": 48,
+        "width": 56
+      },
+      {
+        "name": "Export catalog",
+        "height": 39.25,
+        "width": 154
+      },
+      {
+        "name": "Validate catalog",
+        "height": 39.25,
+        "width": 165
+      },
+      {
+        "name": "Undo",
+        "height": 39.25,
+        "width": 81
+      },
+      {
+        "name": "Validate Example Agency Catalog",
+        "height": 39.25,
+        "width": 103
+      },
+      {
+        "name": "Remove Air quality readings from Dataset",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Dataset\nin Dataset",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Add keyword",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Add language",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Add rights",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Catalog\nin Catalog",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Contact\nin Contact point",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Dataset Series\nin Dataset series",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Catalog Record\nin Record",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Data Service\nin Service",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept\nin Theme",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept Scheme\nin Theme taxonomy",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Standard\nin Conforms to",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Agent\nin Creator",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Organization\nin Creator",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Catalog\nin Has part",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Identifier\nin Identifier",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Identifier\nin Other identifier",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Edit a copy for this one: Example Agency",
+        "height": 15.25,
+        "width": 163
+      },
+      {
+        "name": "Remove Example Agency from Publisher",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Organization\nin Rights holder",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Location\nin Spatial",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept\nin Subject",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Period of Time\nin Temporal",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept\nin Category",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Document\nin Homepage",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Attribution\nin Qualified attribution",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Delete object",
+        "height": 39.25,
+        "width": 343
+      }
+    ],
+    "focus": "H1"
+  },
+  {
+    "label": "main",
+    "state": "saved",
+    "width": 375,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 48.953125,
+        "width": 375
+      },
+      {
+        "name": "MENU",
+        "height": 48,
+        "width": 56
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "main",
+    "state": "row-delete",
+    "width": 375,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 48.953125,
+        "width": 375
+      },
+      {
+        "name": "MENU",
+        "height": 48,
+        "width": 56
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "main",
+    "state": "delete-all",
+    "width": 375,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 48.953125,
+        "width": 375
+      },
+      {
+        "name": "MENU",
+        "height": 48,
+        "width": 56
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "main",
+    "state": "empty",
+    "width": 1440,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 14.0625,
+        "width": 116
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "main",
+    "state": "import",
+    "width": 1440,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 14.0625,
+        "width": 116
+      },
+      {
+        "name": "Load pasted JSON",
+        "height": 39.25,
+        "width": 180
+      },
+      {
+        "name": "Load sample",
+        "height": 39.25,
+        "width": 137
+      },
+      {
+        "name": "Start a blank catalog",
+        "height": 39.25,
+        "width": 202
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "main",
+    "state": "editor",
+    "width": 1440,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 14.0625,
+        "width": 116
+      },
+      {
+        "name": "Export catalog",
+        "height": 39.25,
+        "width": 154
+      },
+      {
+        "name": "Validate catalog",
+        "height": 39.25,
+        "width": 165
+      },
+      {
+        "name": "Undo",
+        "height": 39.25,
+        "width": 81
+      },
+      {
+        "name": "Validate Example Agency Catalog",
+        "height": 39.25,
+        "width": 103
+      },
+      {
+        "name": "Remove Air quality readings from Dataset",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Dataset\nin Dataset",
+        "height": 39.25,
+        "width": 191
+      },
+      {
+        "name": "Add keyword",
+        "height": 39.25,
+        "width": 140
+      },
+      {
+        "name": "Add language",
+        "height": 39.25,
+        "width": 145
+      },
+      {
+        "name": "Add rights",
+        "height": 39.25,
+        "width": 121
+      },
+      {
+        "name": "Create new Catalog\nin Catalog",
+        "height": 39.25,
+        "width": 191
+      },
+      {
+        "name": "Create new Contact\nin Contact point",
+        "height": 39.25,
+        "width": 193
+      },
+      {
+        "name": "Create new Dataset Series\nin Dataset series",
+        "height": 39.25,
+        "width": 242
+      },
+      {
+        "name": "Create new Catalog Record\nin Record",
+        "height": 39.25,
+        "width": 248
+      },
+      {
+        "name": "Create new Data Service\nin Service",
+        "height": 39.25,
+        "width": 226
+      },
+      {
+        "name": "Create new Concept\nin Theme",
+        "height": 39.25,
+        "width": 195
+      },
+      {
+        "name": "Create new Concept Scheme\nin Theme taxonomy",
+        "height": 39.25,
+        "width": 259
+      },
+      {
+        "name": "Create new Standard\nin Conforms to",
+        "height": 39.25,
+        "width": 203
+      },
+      {
+        "name": "Create new Agent\nin Creator",
+        "height": 39.25,
+        "width": 177
+      },
+      {
+        "name": "Create new Organization\nin Creator",
+        "height": 39.25,
+        "width": 234
+      },
+      {
+        "name": "Create new Catalog\nin Has part",
+        "height": 39.25,
+        "width": 191
+      },
+      {
+        "name": "Create new Identifier\nin Identifier",
+        "height": 39.25,
+        "width": 205
+      },
+      {
+        "name": "Create new Identifier\nin Other identifier",
+        "height": 39.25,
+        "width": 205
+      },
+      {
+        "name": "Edit a copy for this one: Example Agency",
+        "height": 15.25,
+        "width": 163
+      },
+      {
+        "name": "Remove Example Agency from Publisher",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Organization\nin Rights holder",
+        "height": 39.25,
+        "width": 234
+      },
+      {
+        "name": "Create new Location\nin Spatial",
+        "height": 39.25,
+        "width": 199
+      },
+      {
+        "name": "Create new Concept\nin Subject",
+        "height": 39.25,
+        "width": 195
+      },
+      {
+        "name": "Create new Period of Time\nin Temporal",
+        "height": 39.25,
+        "width": 244
+      },
+      {
+        "name": "Create new Concept\nin Category",
+        "height": 39.25,
+        "width": 195
+      },
+      {
+        "name": "Create new Document\nin Homepage",
+        "height": 39.25,
+        "width": 210
+      },
+      {
+        "name": "Create new Attribution\nin Qualified attribution",
+        "height": 39.25,
+        "width": 221
+      },
+      {
+        "name": "Delete object",
+        "height": 39.25,
+        "width": 143
+      }
+    ],
+    "focus": "H1"
+  },
+  {
+    "label": "main",
+    "state": "editor-delete",
+    "width": 1440,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 14.0625,
+        "width": 116
+      },
+      {
+        "name": "Export catalog",
+        "height": 39.25,
+        "width": 154
+      },
+      {
+        "name": "Validate catalog",
+        "height": 39.25,
+        "width": 165
+      },
+      {
+        "name": "Undo",
+        "height": 39.25,
+        "width": 81
+      },
+      {
+        "name": "Validate Example Agency Catalog",
+        "height": 39.25,
+        "width": 103
+      },
+      {
+        "name": "Remove Air quality readings from Dataset",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Dataset\nin Dataset",
+        "height": 39.25,
+        "width": 191
+      },
+      {
+        "name": "Add keyword",
+        "height": 39.25,
+        "width": 140
+      },
+      {
+        "name": "Add language",
+        "height": 39.25,
+        "width": 145
+      },
+      {
+        "name": "Add rights",
+        "height": 39.25,
+        "width": 121
+      },
+      {
+        "name": "Create new Catalog\nin Catalog",
+        "height": 39.25,
+        "width": 191
+      },
+      {
+        "name": "Create new Contact\nin Contact point",
+        "height": 39.25,
+        "width": 193
+      },
+      {
+        "name": "Create new Dataset Series\nin Dataset series",
+        "height": 39.25,
+        "width": 242
+      },
+      {
+        "name": "Create new Catalog Record\nin Record",
+        "height": 39.25,
+        "width": 248
+      },
+      {
+        "name": "Create new Data Service\nin Service",
+        "height": 39.25,
+        "width": 226
+      },
+      {
+        "name": "Create new Concept\nin Theme",
+        "height": 39.25,
+        "width": 195
+      },
+      {
+        "name": "Create new Concept Scheme\nin Theme taxonomy",
+        "height": 39.25,
+        "width": 259
+      },
+      {
+        "name": "Create new Standard\nin Conforms to",
+        "height": 39.25,
+        "width": 203
+      },
+      {
+        "name": "Create new Agent\nin Creator",
+        "height": 39.25,
+        "width": 177
+      },
+      {
+        "name": "Create new Organization\nin Creator",
+        "height": 39.25,
+        "width": 234
+      },
+      {
+        "name": "Create new Catalog\nin Has part",
+        "height": 39.25,
+        "width": 191
+      },
+      {
+        "name": "Create new Identifier\nin Identifier",
+        "height": 39.25,
+        "width": 205
+      },
+      {
+        "name": "Create new Identifier\nin Other identifier",
+        "height": 39.25,
+        "width": 205
+      },
+      {
+        "name": "Edit a copy for this one: Example Agency",
+        "height": 15.25,
+        "width": 163
+      },
+      {
+        "name": "Remove Example Agency from Publisher",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Organization\nin Rights holder",
+        "height": 39.25,
+        "width": 234
+      },
+      {
+        "name": "Create new Location\nin Spatial",
+        "height": 39.25,
+        "width": 199
+      },
+      {
+        "name": "Create new Concept\nin Subject",
+        "height": 39.25,
+        "width": 195
+      },
+      {
+        "name": "Create new Period of Time\nin Temporal",
+        "height": 39.25,
+        "width": 244
+      },
+      {
+        "name": "Create new Concept\nin Category",
+        "height": 39.25,
+        "width": 195
+      },
+      {
+        "name": "Create new Document\nin Homepage",
+        "height": 39.25,
+        "width": 210
+      },
+      {
+        "name": "Create new Attribution\nin Qualified attribution",
+        "height": 39.25,
+        "width": 221
+      },
+      {
+        "name": "Delete object",
+        "height": 39.25,
+        "width": 143
+      }
+    ],
+    "focus": "H1"
+  },
+  {
+    "label": "main",
+    "state": "saved",
+    "width": 1440,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 14.0625,
+        "width": 116
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "main",
+    "state": "row-delete",
+    "width": 1440,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 14.0625,
+        "width": 116
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "main",
+    "state": "delete-all",
+    "width": 1440,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 14.0625,
+        "width": 116
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "branch",
+    "state": "empty",
+    "width": 375,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 48.953125,
+        "width": 375
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "branch",
+    "state": "import",
+    "width": 375,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 48.953125,
+        "width": 375
+      },
+      {
+        "name": "Load pasted JSON",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Load sample",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Start a blank catalog",
+        "height": 39.25,
+        "width": 343
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "branch",
+    "state": "editor",
+    "width": 375,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 48.953125,
+        "width": 375
+      },
+      {
+        "name": "Export catalog",
+        "height": 39.25,
+        "width": 154
+      },
+      {
+        "name": "Validate catalog",
+        "height": 39.25,
+        "width": 165
+      },
+      {
+        "name": "Delete catalog",
+        "height": 39.25,
+        "width": 152
+      },
+      {
+        "name": "Undo",
+        "height": 39.25,
+        "width": 81
+      },
+      {
+        "name": "Validate Example Agency Catalog",
+        "height": 39.25,
+        "width": 103
+      },
+      {
+        "name": "Remove Air quality readings from Dataset",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Dataset\nin Dataset",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Add keyword",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Add language",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Add rights",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Catalog\nin Catalog",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Contact\nin Contact point",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Dataset Series\nin Dataset series",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Catalog Record\nin Record",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Data Service\nin Service",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept\nin Theme",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept Scheme\nin Theme taxonomy",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Standard\nin Conforms to",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Agent\nin Creator",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Organization\nin Creator",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Catalog\nin Has part",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Identifier\nin Identifier",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Identifier\nin Other identifier",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Edit a copy for this one: Example Agency",
+        "height": 15.25,
+        "width": 163
+      },
+      {
+        "name": "Remove Example Agency from Publisher",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Organization\nin Rights holder",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Location\nin Spatial",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept\nin Subject",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Period of Time\nin Temporal",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept\nin Category",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Document\nin Homepage",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Attribution\nin Qualified attribution",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Delete object",
+        "height": 39.25,
+        "width": 343
+      }
+    ],
+    "focus": "H1"
+  },
+  {
+    "label": "branch",
+    "state": "editor-delete",
+    "width": 375,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 48.953125,
+        "width": 375
+      },
+      {
+        "name": "Export catalog",
+        "height": 39.25,
+        "width": 154
+      },
+      {
+        "name": "Validate catalog",
+        "height": 39.25,
+        "width": 165
+      },
+      {
+        "name": "Delete catalog",
+        "height": 39.25,
+        "width": 152
+      },
+      {
+        "name": "Undo",
+        "height": 39.25,
+        "width": 81
+      },
+      {
+        "name": "Keep catalog",
+        "height": 39.25,
+        "width": 140
+      },
+      {
+        "name": "Delete catalog",
+        "height": 39.25,
+        "width": 152
+      },
+      {
+        "name": "Validate Example Agency Catalog",
+        "height": 39.25,
+        "width": 103
+      },
+      {
+        "name": "Remove Air quality readings from Dataset",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Dataset\nin Dataset",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Add keyword",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Add language",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Add rights",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Catalog\nin Catalog",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Contact\nin Contact point",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Dataset Series\nin Dataset series",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Catalog Record\nin Record",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Data Service\nin Service",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept\nin Theme",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept Scheme\nin Theme taxonomy",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Standard\nin Conforms to",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Agent\nin Creator",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Organization\nin Creator",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Catalog\nin Has part",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Identifier\nin Identifier",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Identifier\nin Other identifier",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Edit a copy for this one: Example Agency",
+        "height": 15.25,
+        "width": 163
+      },
+      {
+        "name": "Remove Example Agency from Publisher",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Organization\nin Rights holder",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Location\nin Spatial",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept\nin Subject",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Period of Time\nin Temporal",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Concept\nin Category",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Document\nin Homepage",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Create new Attribution\nin Qualified attribution",
+        "height": 39.25,
+        "width": 343
+      },
+      {
+        "name": "Delete object",
+        "height": 39.25,
+        "width": 343
+      }
+    ],
+    "focus": "H2"
+  },
+  {
+    "label": "branch",
+    "state": "saved",
+    "width": 375,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 48.953125,
+        "width": 375
+      },
+      {
+        "name": "Delete all catalogs",
+        "height": 39.25,
+        "width": 182
+      },
+      {
+        "name": "Delete Example Agency Catalog",
+        "height": 40,
+        "width": 40
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "branch",
+    "state": "row-delete",
+    "width": 375,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 48.953125,
+        "width": 375
+      },
+      {
+        "name": "Keep catalog",
+        "height": 39.25,
+        "width": 140
+      },
+      {
+        "name": "Delete catalog",
+        "height": 39.25,
+        "width": 152
+      }
+    ],
+    "focus": "H3"
+  },
+  {
+    "label": "branch",
+    "state": "delete-all",
+    "width": 375,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 48.953125,
+        "width": 375
+      },
+      {
+        "name": "Keep catalogs",
+        "height": 39.25,
+        "width": 148
+      },
+      {
+        "name": "Delete all catalogs",
+        "height": 39.25,
+        "width": 182
+      },
+      {
+        "name": "Delete Example Agency Catalog",
+        "height": 40,
+        "width": 40
+      }
+    ],
+    "focus": "H2"
+  },
+  {
+    "label": "branch",
+    "state": "empty",
+    "width": 1440,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 14.0625,
+        "width": 116
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "branch",
+    "state": "import",
+    "width": 1440,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 14.0625,
+        "width": 116
+      },
+      {
+        "name": "Load pasted JSON",
+        "height": 39.25,
+        "width": 180
+      },
+      {
+        "name": "Load sample",
+        "height": 39.25,
+        "width": 137
+      },
+      {
+        "name": "Start a blank catalog",
+        "height": 39.25,
+        "width": 202
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "branch",
+    "state": "editor",
+    "width": 1440,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 14.0625,
+        "width": 116
+      },
+      {
+        "name": "Export catalog",
+        "height": 39.25,
+        "width": 154
+      },
+      {
+        "name": "Validate catalog",
+        "height": 39.25,
+        "width": 165
+      },
+      {
+        "name": "Delete catalog",
+        "height": 39.25,
+        "width": 152
+      },
+      {
+        "name": "Undo",
+        "height": 39.25,
+        "width": 81
+      },
+      {
+        "name": "Validate Example Agency Catalog",
+        "height": 39.25,
+        "width": 103
+      },
+      {
+        "name": "Remove Air quality readings from Dataset",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Dataset\nin Dataset",
+        "height": 39.25,
+        "width": 191
+      },
+      {
+        "name": "Add keyword",
+        "height": 39.25,
+        "width": 140
+      },
+      {
+        "name": "Add language",
+        "height": 39.25,
+        "width": 145
+      },
+      {
+        "name": "Add rights",
+        "height": 39.25,
+        "width": 121
+      },
+      {
+        "name": "Create new Catalog\nin Catalog",
+        "height": 39.25,
+        "width": 191
+      },
+      {
+        "name": "Create new Contact\nin Contact point",
+        "height": 39.25,
+        "width": 193
+      },
+      {
+        "name": "Create new Dataset Series\nin Dataset series",
+        "height": 39.25,
+        "width": 242
+      },
+      {
+        "name": "Create new Catalog Record\nin Record",
+        "height": 39.25,
+        "width": 248
+      },
+      {
+        "name": "Create new Data Service\nin Service",
+        "height": 39.25,
+        "width": 226
+      },
+      {
+        "name": "Create new Concept\nin Theme",
+        "height": 39.25,
+        "width": 195
+      },
+      {
+        "name": "Create new Concept Scheme\nin Theme taxonomy",
+        "height": 39.25,
+        "width": 259
+      },
+      {
+        "name": "Create new Standard\nin Conforms to",
+        "height": 39.25,
+        "width": 203
+      },
+      {
+        "name": "Create new Agent\nin Creator",
+        "height": 39.25,
+        "width": 177
+      },
+      {
+        "name": "Create new Organization\nin Creator",
+        "height": 39.25,
+        "width": 234
+      },
+      {
+        "name": "Create new Catalog\nin Has part",
+        "height": 39.25,
+        "width": 191
+      },
+      {
+        "name": "Create new Identifier\nin Identifier",
+        "height": 39.25,
+        "width": 205
+      },
+      {
+        "name": "Create new Identifier\nin Other identifier",
+        "height": 39.25,
+        "width": 205
+      },
+      {
+        "name": "Edit a copy for this one: Example Agency",
+        "height": 15.25,
+        "width": 163
+      },
+      {
+        "name": "Remove Example Agency from Publisher",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Organization\nin Rights holder",
+        "height": 39.25,
+        "width": 234
+      },
+      {
+        "name": "Create new Location\nin Spatial",
+        "height": 39.25,
+        "width": 199
+      },
+      {
+        "name": "Create new Concept\nin Subject",
+        "height": 39.25,
+        "width": 195
+      },
+      {
+        "name": "Create new Period of Time\nin Temporal",
+        "height": 39.25,
+        "width": 244
+      },
+      {
+        "name": "Create new Concept\nin Category",
+        "height": 39.25,
+        "width": 195
+      },
+      {
+        "name": "Create new Document\nin Homepage",
+        "height": 39.25,
+        "width": 210
+      },
+      {
+        "name": "Create new Attribution\nin Qualified attribution",
+        "height": 39.25,
+        "width": 221
+      },
+      {
+        "name": "Delete object",
+        "height": 39.25,
+        "width": 143
+      }
+    ],
+    "focus": "H1"
+  },
+  {
+    "label": "branch",
+    "state": "editor-delete",
+    "width": 1440,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 14.0625,
+        "width": 116
+      },
+      {
+        "name": "Export catalog",
+        "height": 39.25,
+        "width": 154
+      },
+      {
+        "name": "Validate catalog",
+        "height": 39.25,
+        "width": 165
+      },
+      {
+        "name": "Delete catalog",
+        "height": 39.25,
+        "width": 152
+      },
+      {
+        "name": "Undo",
+        "height": 39.25,
+        "width": 81
+      },
+      {
+        "name": "Keep catalog",
+        "height": 39.25,
+        "width": 140
+      },
+      {
+        "name": "Delete catalog",
+        "height": 39.25,
+        "width": 152
+      },
+      {
+        "name": "Validate Example Agency Catalog",
+        "height": 39.25,
+        "width": 103
+      },
+      {
+        "name": "Remove Air quality readings from Dataset",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Dataset\nin Dataset",
+        "height": 39.25,
+        "width": 191
+      },
+      {
+        "name": "Add keyword",
+        "height": 39.25,
+        "width": 140
+      },
+      {
+        "name": "Add language",
+        "height": 39.25,
+        "width": 145
+      },
+      {
+        "name": "Add rights",
+        "height": 39.25,
+        "width": 121
+      },
+      {
+        "name": "Create new Catalog\nin Catalog",
+        "height": 39.25,
+        "width": 191
+      },
+      {
+        "name": "Create new Contact\nin Contact point",
+        "height": 39.25,
+        "width": 193
+      },
+      {
+        "name": "Create new Dataset Series\nin Dataset series",
+        "height": 39.25,
+        "width": 242
+      },
+      {
+        "name": "Create new Catalog Record\nin Record",
+        "height": 39.25,
+        "width": 248
+      },
+      {
+        "name": "Create new Data Service\nin Service",
+        "height": 39.25,
+        "width": 226
+      },
+      {
+        "name": "Create new Concept\nin Theme",
+        "height": 39.25,
+        "width": 195
+      },
+      {
+        "name": "Create new Concept Scheme\nin Theme taxonomy",
+        "height": 39.25,
+        "width": 259
+      },
+      {
+        "name": "Create new Standard\nin Conforms to",
+        "height": 39.25,
+        "width": 203
+      },
+      {
+        "name": "Create new Agent\nin Creator",
+        "height": 39.25,
+        "width": 177
+      },
+      {
+        "name": "Create new Organization\nin Creator",
+        "height": 39.25,
+        "width": 234
+      },
+      {
+        "name": "Create new Catalog\nin Has part",
+        "height": 39.25,
+        "width": 191
+      },
+      {
+        "name": "Create new Identifier\nin Identifier",
+        "height": 39.25,
+        "width": 205
+      },
+      {
+        "name": "Create new Identifier\nin Other identifier",
+        "height": 39.25,
+        "width": 205
+      },
+      {
+        "name": "Edit a copy for this one: Example Agency",
+        "height": 15.25,
+        "width": 163
+      },
+      {
+        "name": "Remove Example Agency from Publisher",
+        "height": 15.25,
+        "width": 59
+      },
+      {
+        "name": "Create new Organization\nin Rights holder",
+        "height": 39.25,
+        "width": 234
+      },
+      {
+        "name": "Create new Location\nin Spatial",
+        "height": 39.25,
+        "width": 199
+      },
+      {
+        "name": "Create new Concept\nin Subject",
+        "height": 39.25,
+        "width": 195
+      },
+      {
+        "name": "Create new Period of Time\nin Temporal",
+        "height": 39.25,
+        "width": 244
+      },
+      {
+        "name": "Create new Concept\nin Category",
+        "height": 39.25,
+        "width": 195
+      },
+      {
+        "name": "Create new Document\nin Homepage",
+        "height": 39.25,
+        "width": 210
+      },
+      {
+        "name": "Create new Attribution\nin Qualified attribution",
+        "height": 39.25,
+        "width": 221
+      },
+      {
+        "name": "Delete object",
+        "height": 39.25,
+        "width": 143
+      }
+    ],
+    "focus": "H2"
+  },
+  {
+    "label": "branch",
+    "state": "saved",
+    "width": 1440,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 14.0625,
+        "width": 116
+      },
+      {
+        "name": "Delete all catalogs",
+        "height": 39.25,
+        "width": 182
+      },
+      {
+        "name": "Delete Example Agency Catalog",
+        "height": 40,
+        "width": 40
+      }
+    ],
+    "focus": "BODY"
+  },
+  {
+    "label": "branch",
+    "state": "row-delete",
+    "width": 1440,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 14.0625,
+        "width": 116
+      },
+      {
+        "name": "Keep catalog",
+        "height": 39.25,
+        "width": 140
+      },
+      {
+        "name": "Delete catalog",
+        "height": 39.25,
+        "width": 152
+      }
+    ],
+    "focus": "H3"
+  },
+  {
+    "label": "branch",
+    "state": "delete-all",
+    "width": 1440,
+    "overflow": false,
+    "buttons": [
+      {
+        "name": "Here’s how you know",
+        "height": 14.0625,
+        "width": 116
+      },
+      {
+        "name": "Keep catalogs",
+        "height": 39.25,
+        "width": 148
+      },
+      {
+        "name": "Delete all catalogs",
+        "height": 39.25,
+        "width": 182
+      },
+      {
+        "name": "Delete Example Agency Catalog",
+        "height": 40,
+        "width": 40
+      }
+    ],
+    "focus": "H2"
+  }
+]
