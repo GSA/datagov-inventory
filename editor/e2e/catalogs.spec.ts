@@ -222,3 +222,15 @@ test('delete-all confirmation uses singular wording for one catalog', async ({ p
   await page.getByRole('button', { name: 'Delete all catalogs', exact: true }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'Delete this catalog?', exact: true })).toBeVisible()
 })
+
+test('row delete icon has a 44px touch target on mobile', async ({ page }) => {
+  await saveNamedCatalog(page, 'Touch target catalog')
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/')
+  const button = page.getByRole('button', { name: 'Delete Touch target catalog', exact: true })
+  await expect(button).toBeVisible()
+  const bounds = await button.boundingBox()
+  expect(bounds).not.toBeNull()
+  expect(bounds!.width).toBeGreaterThanOrEqual(44)
+  expect(bounds!.height).toBeGreaterThanOrEqual(44)
+})
