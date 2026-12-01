@@ -4,10 +4,10 @@
  * Each action runs 3 times; the table shows the slowest. Interactions are timed from input to the next paint with the
  * Event Timing API, as INP is (target: 100 ms, https://web.dev/articles/rail); longer jobs from the input until their
  * result is painted. tree-performance and validation-performance time more tree, picker and check actions at 3,000.
- * Opt-in, since timings vary by machine:
+ * Opt-in, since timings vary by machine. One worker, so no other browser competes for the CPU:
  *
- *   PERF=1 npx playwright test catalog-performance       # CPU_THROTTLE=4 to emulate a slower laptop
- *   CHANNEL=msedge PERF=1 npx playwright test catalog-performance   # in installed Edge (or chrome), with a new profile
+ *   PERF=1 npx playwright test catalog-performance --workers=1       # CPU_THROTTLE=4 to emulate a slower laptop
+ *   CHANNEL=msedge PERF=1 npx playwright test catalog-performance --workers=1   # installed Edge (or chrome), new profile
  *
  * The 3,000-dataset run at CPU_THROTTLE=1 fails if a measurement misses its budget (BUDGETS). These are the budgets
  * proposed in #29, not agreed targets; the measurements behind them are in docs/performance.md.
@@ -15,7 +15,7 @@
  * Nothing here waits with a locator or expect(): their polling runs on the page's main thread and would slow what it
  * times. Each wait is a MutationObserver in the page, and clicks are page.mouse clicks.
  */
-import { devices, type CDPSession, type Page } from '@playwright/test'
+import { devices, type BrowserContext, type CDPSession, type Page } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -24,6 +24,8 @@ import { largeCatalog } from '../fixtures/largeCatalog'
 
 test.skip(!process.env.PERF, 'set PERF=1 to measure')
 test.setTimeout(900_000)
+// One size at a time (the config runs tests fully parallel), without skipping the larger sizes when one misses a budget.
+test.describe.configure({ mode: 'default' })
 
 const RUNS = 3
 
@@ -38,7 +40,8 @@ const BUDGETS: Record<string, number> = {
   'edit: type a key in a field': 100,
   'save: leave the field to "Saved" painted': 1_000,
   'save: leave the field (Tab)': 100,
-  'restore: reload to the tree painted': 2_000,
+  'restore (warm): reload to the tree painted': 2_000,
+  'restore (cold): reopen the browser to the tree painted': 2_000,
   'check: click to result painted': 1_000,
   'check: click': 100,
   'export: click to file offered and painted': 1_000,
@@ -48,7 +51,10 @@ const HEAP_BUDGET_MB = 150
 
 type PerfWindow = Window & {
   durations: number[]
-  longFrames: number[]
+  frameGaps: number[]
+  countFrames: boolean
+  startFrames: () => void
+  stopFrames: () => number
   inputAt: number
   untilPainted: (done: () => boolean, what?: string) => Promise<number>
   after: (type: string, done: () => boolean, what?: string) => Promise<number>
@@ -56,21 +62,36 @@ type PerfWindow = Window & {
 }
 
 /**
- * Records Event Timing entries (only those over 16 ms are reported), long animation frames (over 50 ms), and the time
- * of the last input. `untilPainted` resolves, with the time, at the next frame after `done()` first holds (failing
- * after a minute, with `what` it waited for). `after` waits for the next event of `type`, then until `done()` holds, and
- * resolves with the time from the event to that paint. Its listener is added at once, before the test acts.
+ * Records Event Timing entries (only those over 16 ms are reported) and the time of the last input. Between
+ * `startFrames` and `stopFrames`, records the time between animation frames, so `stopFrames` returns the longest frame
+ * (about 17 ms at 60 Hz when none is dropped). `untilPainted` resolves, with the time, at the next frame after `done()`
+ * first holds (failing after a minute, with `what` it waited for). `after` waits for the next event of `type`, then
+ * until `done()` holds, and resolves with the time from the event to that paint. Its listener is added at once, before
+ * the test acts.
  */
 function observe() {
   const w = window as unknown as PerfWindow
   w.durations = []
-  w.longFrames = []
+  w.frameGaps = []
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries() as PerformanceEventTiming[]) if (entry.interactionId) w.durations.push(entry.duration)
   }).observe({ type: 'event', durationThreshold: 16, buffered: false } as PerformanceObserverInit)
-  new PerformanceObserver((list) => {
-    for (const entry of list.getEntries()) w.longFrames.push(entry.duration)
-  }).observe({ type: 'long-animation-frame', buffered: false })
+  w.startFrames = () => {
+    w.frameGaps = []
+    w.countFrames = true
+    let last: number | undefined
+    const tick = (now: number) => {
+      if (!w.countFrames) return
+      if (last !== undefined) w.frameGaps.push(now - last)
+      last = now
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }
+  w.stopFrames = () => {
+    w.countFrames = false
+    return Math.max(0, ...w.frameGaps)
+  }
   for (const type of ['keydown', 'pointerdown', 'change']) addEventListener(type, () => (w.inputAt = performance.now()), true)
   w.untilPainted = (done, what = 'the page') =>
     new Promise((resolve, reject) => {
@@ -89,8 +110,8 @@ function observe() {
 /** Waits for the promise `after` armed in the page, and returns its time. */
 const pending = (page: Page) => page.evaluate(() => (window as unknown as PerfWindow).pending!)
 
-/** Clears the recorded interactions and frames. */
-const reset = (page: Page) => page.evaluate(() => Object.assign(window, { durations: [], longFrames: [] }))
+/** Clears the recorded interactions. */
+const reset = (page: Page) => page.evaluate(() => Object.assign(window, { durations: [] }))
 
 /** Waits until the page is idle, then returns the longest interaction since `reset` (under 16 ms counts as 16). */
 async function slowestInteraction(page: Page) {
@@ -126,28 +147,38 @@ for (const datasets of [300, 1_000, 3_000, 6_000]) {
     // A browser profile on disk, as people have. Playwright's usual contexts keep IndexedDB in memory, where storing a
     // catalog of 3,000 datasets took 7 times as long (10 s rather than 1.5 s for its 33,000 records, on an M3 Pro).
     const profile = await mkdtemp(join(tmpdir(), 'inventory-perf-'))
-    const context = await playwright.chromium.launchPersistentContext(profile, {
-      viewport: devices['Desktop Chrome'].viewport,
-      channel: process.env.CHANNEL,
-      baseURL: testInfo.project.use.baseURL,
-    })
-    const page = context.pages()[0] ?? (await context.newPage())
+    let context: BrowserContext | undefined
+    // Opens the browser on the profile, with the page observed and its CPU throttled. Called again to reopen it.
+    const open = async () => {
+      await context?.close()
+      context = await playwright.chromium.launchPersistentContext(profile, {
+        viewport: devices['Desktop Chrome'].viewport,
+        channel: process.env.CHANNEL,
+        baseURL: testInfo.project.use.baseURL,
+      })
+      const page = context.pages()[0] ?? (await context.newPage())
+      const cdp = await context.newCDPSession(page)
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle })
+      await page.addInitScript(observe)
+      return { page, cdp }
+    }
     try {
-      await measureAll(page, datasets)
+      await measureAll(open, datasets)
     } finally {
-      await context.close()
+      await context?.close()
       await rm(profile, { recursive: true, force: true })
     }
   })
 }
 
+const throttle = Number(process.env.CPU_THROTTLE ?? 1)
+
 /** Runs each action on a generated catalog of `datasets` datasets and logs the slowest run of each. */
-async function measureAll(page: Page, datasets: number) {
+async function measureAll(open: () => Promise<{ page: Page; cdp: CDPSession }>, datasets: number) {
   const size = datasets.toLocaleString('en-US')
-  const throttle = Number(process.env.CPU_THROTTLE ?? 1)
-  const cdp = await page.context().newCDPSession(page)
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle })
-  await page.addInitScript(observe)
+  const opened = await open()
+  const { cdp } = opened
+  let { page } = opened
   const results: [string, number[]][] = []
   const record = (name: string, value: number) => {
     const row = results.find(([n]) => n === name) ?? results[results.push([name, []]) - 1]
@@ -167,7 +198,7 @@ async function measureAll(page: Page, datasets: number) {
   record('load: choose the file to the tree painted', loaded)
   const { heapMB, nodes } = await memory(cdp)
 
-  // Scroll: the tree from top to bottom with the mouse wheel; the longest animation frame while it scrolls.
+  // Scroll: the tree from top to bottom with the mouse wheel; the longest time between frames while it scrolls.
   for (let i = 0; i < RUNS; i++) {
     // The tree at the top of its pane, and the page scrolled so the pane is pinned to the top of the window.
     await page.evaluate(() => {
@@ -176,11 +207,13 @@ async function measureAll(page: Page, datasets: number) {
     })
     const box = (await page.locator('.catalog-tree').boundingBox())!
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-    await reset(page)
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 500))))
+    await page.evaluate(() => (window as unknown as PerfWindow).startFrames())
     for (let step = 0; step < 20; step++) await page.mouse.wheel(0, (datasets * 24) / 20)
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 500))))
+    const longest = await page.evaluate(() => (window as unknown as PerfWindow).stopFrames())
     if (!(await page.evaluate(() => document.querySelector('.catalog-tree')!.scrollTop))) throw new Error('The tree did not scroll')
-    record('scroll: longest frame', await page.evaluate(() => Math.max(16, ...(window as unknown as PerfWindow).longFrames)))
+    record('scroll: longest frame', longest)
   }
 
   // Filter: a key typed in the filter box, from input to the next paint and to the tree painted.
@@ -236,11 +269,20 @@ async function measureAll(page: Page, datasets: number) {
     record('save: leave the field (Tab)', await slowestInteraction(page))
   }
 
-  // Restore: reload the editor's address; from navigation start to the tree painted from browser storage.
+  // Restore: from navigation start to the tree painted from browser storage. Warm reloads the open tab; cold closes the
+  // browser and opens the editor's address in a new one on the same profile, as after a restart. The operating system's
+  // file cache stays warm, so a cold start after a reboot can be slower.
+  const treeFromStorage = (page: Page) =>
+    page.evaluate((datasets) => (window as unknown as PerfWindow).untilPainted(() => document.querySelectorAll('[role="treeitem"]').length > datasets), datasets)
   for (let i = 0; i < RUNS; i++) {
     await page.reload()
-    const restored = await page.evaluate((datasets) => (window as unknown as PerfWindow).untilPainted(() => document.querySelectorAll('[role="treeitem"]').length > datasets), datasets)
-    record('restore: reload to the tree painted', restored)
+    record('restore (warm): reload to the tree painted', await treeFromStorage(page))
+  }
+  const address = page.url()
+  for (let i = 0; i < RUNS; i++) {
+    page = (await open()).page
+    await page.goto(address)
+    record('restore (cold): reopen the browser to the tree painted', await treeFromStorage(page))
   }
   const edited = await page.evaluate(() => [...document.querySelectorAll('.catalog-tree__label')].filter((e) => e.textContent?.endsWith(' edited')).length)
   if (edited !== RUNS) throw new Error(`Expected ${RUNS} edited titles after reload, found ${edited}`)
@@ -304,7 +346,7 @@ async function measureAll(page: Page, datasets: number) {
   console.log(
     [
       `${size} datasets (${mb} MB), ${browser}, CPU throttle ${throttle}×; after load: ${heapMB.toFixed(0)} MB JS heap, ${nodes.toLocaleString('en-US')} DOM nodes`,
-      ...results.map(([name, ms]) => `  ${name.padEnd(44)} worst ${Math.round(Math.max(...ms))} ms  (${ms.map(Math.round).join(' / ')})`),
+      ...results.map(([name, ms]) => `  ${name.padEnd(56)} worst ${Math.round(Math.max(...ms))} ms  (${ms.map(Math.round).join(' / ')})`),
     ].join('\n'),
   )
   if (datasets !== 3_000 || throttle !== 1) return
