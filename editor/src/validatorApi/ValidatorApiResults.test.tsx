@@ -1,8 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { ValidatorApiResults } from './ValidatorApiResults'
+import type { ValidatorApiResult } from './types'
 
-const checked = { outcome: 'checked', errors: [], warnings: [], errorsIncomplete: false, warningsIncomplete: false } as const
+const checked: Extract<ValidatorApiResult, { outcome: 'checked' }> = {
+  outcome: 'checked',
+  errors: [],
+  warnings: [],
+  errorsIncomplete: false,
+  warningsIncomplete: false,
+}
 
 const region = () => screen.getByRole('region', { name: 'Data.gov validator results' })
 
