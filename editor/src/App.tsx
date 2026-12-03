@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { GovBanner, Header, NavMenuButton, PrimaryNav, Title } from '@trussworks/react-uswds'
 import {
   createRootRoute,
@@ -159,6 +159,7 @@ export default function App() {
   const hasUnsavedChangesRef = useRef(false)
   const catalogGeneration = useRef(0)
   useUnsavedChangesWarning(hasUnsavedChangesRef)
+  const waitingForAnotherTab = useSyncExternalStore(catalogStorage.subscribeToWaitingForAnotherTab, catalogStorage.isWaitingForAnotherTab)
 
   const installDurableCatalog = useCallback((catalog: CatalogWorkspace) => {
     catalogGeneration.current++
@@ -308,6 +309,7 @@ export default function App() {
       copyObject: handleCopyObject,
       saveStatus,
       saveError,
+      waitingForAnotherTab,
     }}>
       <ValidationProvider>
         <RouterProvider router={router} />

@@ -227,16 +227,17 @@ test('IndexedDbCatalogRepository reports an upgrade blocked by another tab, and 
 
   const newer = await context.newPage()
   await upgradeTo(newer, ['indexObjectsByClass'])
-  const error = await newer.evaluate((id) => catalogRepository.loadError(id), saved.id)
+  const loading = newer.evaluate((id) => catalogRepository.load(id), saved.id)
 
-  expect(error).toMatchObject({ code: 'blocked' })
+  await expect.poll(() => newer.evaluate(() => catalogRepository.waitingForAnotherTab())).toBe(true)
   expect(await page.evaluate((id) => catalogRepository.readOlderConnection(id), saved.id)).toEqual({
     version: 1,
     catalog: stored,
   })
 
   await page.close()
-  expectSameGraph(await newer.evaluate((id) => catalogRepository.load(id), saved.id), saved)
+  expectSameGraph(await loading, saved)
+  expect(await newer.evaluate(() => catalogRepository.waitingForAnotherTab())).toBe(false)
 })
 
 test('IndexedDbCatalogRepository closes an older connection for an upgrade, then refuses to save over the upgraded database', async ({

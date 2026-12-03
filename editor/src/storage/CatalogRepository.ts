@@ -27,7 +27,6 @@ export interface CatalogRepository {
  * Stable categories for browser-storage failures.
  *
  * - `unavailable`: IndexedDB is unsupported or disabled.
- * - `blocked`: another open connection prevents opening or upgrading the database.
  * - `quota`: the browser rejected a write because storage is full.
  * - `failed`: an otherwise unclassified IndexedDB request or transaction failed.
  * - `invalid-data`: stored records do not form a complete, valid catalog graph.
@@ -37,7 +36,6 @@ export interface CatalogRepository {
  */
 export type CatalogStorageErrorCode =
   | 'unavailable'
-  | 'blocked'
   | 'quota'
   | 'failed'
   | 'invalid-data'

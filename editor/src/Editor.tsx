@@ -16,6 +16,7 @@ import { CatalogCheckStatus } from './validation/CatalogCheckStatus'
 import { useDelayedFlag } from './validation/useDelayedFlag'
 import { ExportWarningDialog } from './validation/ExportWarningDialog'
 import { storageErrorHelp, type StorageErrorHelp } from './storageErrorHelp'
+import { WaitingForAnotherTabNotice } from './WaitingForAnotherTabNotice'
 
 /** A link to an object. */
 function ObjectLink({
@@ -478,7 +479,7 @@ function CatalogStorageUnavailable({ error }: { error: unknown }) {
 }
 
 function RestoreCatalog({ catalogId }: { catalogId: string }) {
-  const { restoreAndOpen } = useCatalog()
+  const { restoreAndOpen, waitingForAnotherTab } = useCatalog()
   const [state, setState] = useState<'loading' | 'missing' | { error: unknown }>('loading')
   useEffect(() => {
     let active = true
@@ -493,7 +494,13 @@ function RestoreCatalog({ catalogId }: { catalogId: string }) {
       active = false
     }
   }, [catalogId, restoreAndOpen])
-  if (state === 'loading') return <p role="status">Loading catalog…</p>
+  if (state === 'loading')
+    return (
+      <>
+        <p role="status">Loading catalog…</p>
+        <WaitingForAnotherTabNotice waiting={waitingForAnotherTab} />
+      </>
+    )
   if (state === 'missing') return <CatalogNotFound />
   return <CatalogStorageUnavailable error={state.error} />
 }

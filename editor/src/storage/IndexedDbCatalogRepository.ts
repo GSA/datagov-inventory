@@ -4,6 +4,8 @@ import { CatalogStorageError, type CatalogRepository } from './CatalogRepository
 import { MIGRATIONS, type Migration, type MigrationDatabase, type MigrationTransaction } from './migrations'
 
 const DATABASE = 'datagov-inventory-editor'
+/** Opening takes milliseconds, so an open still pending after this is waiting for another tab's connection. */
+const SLOW_OPEN_MS = 2000
 const CATALOGS = 'catalogs'
 const OBJECTS = 'metadataObjects'
 const REFERENCES = 'objectReferences'
@@ -75,11 +77,22 @@ type WritableReferenceStore = IDBPObjectStore<
 /** Stores one record per metadata object and one per ordered graph edge. */
 export class IndexedDbCatalogRepository implements CatalogRepository {
   private database?: Promise<IDBPDatabase<CatalogDatabase>>
+  private waitingForAnotherTab = false
+  private readonly waitingListeners = new Set<() => void>()
 
   constructor(
     private readonly databaseName = DATABASE,
     private readonly migrations: readonly Migration[] = MIGRATIONS,
   ) {}
+
+  /** Whether opening storage is waiting for another tab to close its connection, as an upgrade does. */
+  readonly isWaitingForAnotherTab = () => this.waitingForAnotherTab
+
+  /** Calls `listener` when {@link isWaitingForAnotherTab} changes, until the returned function is called. */
+  readonly subscribeToWaitingForAnotherTab = (listener: () => void) => {
+    this.waitingListeners.add(listener)
+    return () => void this.waitingListeners.delete(listener)
+  }
 
   async createCatalog(catalog: CatalogWorkspace): Promise<void> {
     await withStorageErrors(async () => {
@@ -170,17 +183,21 @@ export class IndexedDbCatalogRepository implements CatalogRepository {
   /**
    * Opens the database, running any migrations newer than the saved version.
    * - `blocking`: another tab is upgrading, so close this connection; the next operation fails as `outdated`.
-   * - `blocked`: another connection holds the upgrade, so reject now. The request stays queued and the upgrade runs
-   *   once that connection closes; the late connection is then closed, and the next operation opens a fresh one.
+   * - `blocked`: another tab's connection holds the upgrade, so report it and wait until that tab closes it. An open
+   *   queued behind another blocked one, as after a reload, gets no `blocked` event, so a slow open is reported too,
+   *   until the upgrade itself starts.
    */
   private async open(): Promise<IDBPDatabase<CatalogDatabase>> {
     const migrations = this.migrations
     let migrated = Promise.resolve(true)
-    let isBlocked = false
-    let reportBlocked: (error: CatalogStorageError) => void = () => {}
-    const blocked = new Promise<never>((_resolve, reject) => (reportBlocked = reject))
+    const slow = setTimeout(() => this.setWaitingForAnotherTab(true), SLOW_OPEN_MS)
+    const stopWaiting = () => {
+      clearTimeout(slow)
+      this.setWaitingForAnotherTab(false)
+    }
     const opening = openDB<CatalogDatabase>(this.databaseName, migrations.length, {
-      upgrade(database, oldVersion, _newVersion, transaction) {
+      upgrade: (database, oldVersion, _newVersion, transaction) => {
+        stopWaiting()
         migrated = runMigrations(
           migrations,
           database as unknown as MigrationDatabase,
@@ -188,18 +205,23 @@ export class IndexedDbCatalogRepository implements CatalogRepository {
           oldVersion,
         )
       },
-      blocked() {
-        isBlocked = true
-        reportBlocked(new CatalogStorageError('blocked', 'Another connection is blocking the browser storage upgrade.'))
-      },
+      blocked: () => this.setWaitingForAnotherTab(true),
       blocking: (_currentVersion, _blockedVersion, event) => {
         ;(event.target as IDBDatabase).close()
         this.database = undefined
       },
     })
-    const connected = this.migratedConnection(opening, () => migrated)
-    void connected.then((database) => isBlocked && database.close(), () => {})
-    return Promise.race([connected, blocked])
+    try {
+      return await this.migratedConnection(opening, () => migrated)
+    } finally {
+      stopWaiting()
+    }
+  }
+
+  private setWaitingForAnotherTab(blocked: boolean) {
+    if (this.waitingForAnotherTab === blocked) return
+    this.waitingForAnotherTab = blocked
+    for (const listener of this.waitingListeners) listener()
   }
 
   /** The opened connection, once its migrations have finished, or why it can't be used. */

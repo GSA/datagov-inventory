@@ -6,12 +6,6 @@ export interface StorageErrorHelp {
 }
 
 const HELP: Partial<Record<CatalogStorageErrorCode, StorageErrorHelp>> = {
-  blocked: {
-    heading: 'Close other Inventory editor tabs',
-    guidance:
-      'Another tab with the Inventory editor open is blocking an update to browser storage. Close or reload that tab, ' +
-      'then reload this page. Your saved catalogs have not been changed.',
-  },
   outdated: {
     heading: 'Reload to use the newer editor',
     guidance:

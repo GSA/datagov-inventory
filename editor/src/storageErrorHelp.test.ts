@@ -4,10 +4,6 @@ import { storageErrorHelp } from './storageErrorHelp'
 
 describe('storageErrorHelp', () => {
   it('tells the user what to do about an upgrade problem', () => {
-    expect(storageErrorHelp(new CatalogStorageError('blocked', 'Blocked.'))).toEqual({
-      heading: 'Close other Inventory editor tabs',
-      guidance: expect.stringMatching(/another tab.*close or reload/is),
-    })
     expect(storageErrorHelp(new CatalogStorageError('outdated', 'Outdated.'))).toEqual({
       heading: 'Reload to use the newer editor',
       guidance: expect.stringMatching(/newer version.*export/is),
