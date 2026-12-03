@@ -32,6 +32,7 @@ export interface CatalogRepository {
  * - `failed`: an otherwise unclassified IndexedDB request or transaction failed.
  * - `invalid-data`: stored records do not form a complete, valid catalog graph.
  * - `upgrade-failed`: a migration could not upgrade the saved records, so the upgrade was rolled back.
+ * - `upgrade-incomplete`: an upgrade committed before its migrations finished, so the saved records may be half-migrated.
  * - `outdated`: browser storage is a newer version than this code, upgraded by another tab or a later release.
  */
 export type CatalogStorageErrorCode =
@@ -41,6 +42,7 @@ export type CatalogStorageErrorCode =
   | 'failed'
   | 'invalid-data'
   | 'upgrade-failed'
+  | 'upgrade-incomplete'
   | 'outdated'
 
 export class CatalogStorageError extends Error {

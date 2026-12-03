@@ -188,13 +188,32 @@ test('IndexedDbCatalogRepository aborts an upgrade whose IndexedDB request fails
   expectSameGraph(await page.evaluate((id) => catalogRepository.load(id), saved.id), saved)
 })
 
-test('IndexedDbCatalogRepository reports an upgrade that fails after its transaction committed', async ({ page }) => {
+test('IndexedDbCatalogRepository keeps refusing an upgrade that failed after its transaction committed', async ({ page }) => {
   const saved = await page.evaluate(() => catalogRepository.fixture())
   await page.evaluate((value) => catalogRepository.create(value), saved)
 
   await upgradeTo(page, ['awaitTimerBeforeRequest'])
+  const error = await page.evaluate((id) => catalogRepository.loadError(id), saved.id)
+  await page.reload()
 
-  expect(await page.evaluate((id) => catalogRepository.loadError(id), saved.id)).toMatchObject({ code: 'upgrade-failed' })
+  expect(error).toMatchObject({ code: 'upgrade-incomplete' })
+  expect(await page.evaluate((id) => catalogRepository.loadError(id), saved.id)).toMatchObject({
+    code: 'upgrade-incomplete',
+  })
+  expect(await page.evaluate(() => catalogRepository.databaseSchema())).toMatchObject({ version: 2 })
+})
+
+test('IndexedDbCatalogRepository opens again once a later migration upgrades past an incomplete one', async ({ page }) => {
+  const saved = await page.evaluate(() => catalogRepository.fixture())
+  await page.evaluate((value) => catalogRepository.create(value), saved)
+  await upgradeTo(page, ['awaitTimerBeforeRequest'])
+  await page.evaluate((id) => catalogRepository.loadError(id), saved.id)
+
+  await upgradeTo(page, ['awaitTimerBeforeRequest', 'indexObjectsByClass'])
+
+  expectSameGraph(await page.evaluate((id) => catalogRepository.load(id), saved.id), saved)
+  await page.reload()
+  expectSameGraph(await page.evaluate((id) => catalogRepository.load(id), saved.id), saved)
 })
 
 test('IndexedDbCatalogRepository reports an upgrade blocked by another tab, and upgrades once that tab closes', async ({

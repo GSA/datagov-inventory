@@ -2,9 +2,15 @@ import type { IDBPDatabase, IDBPTransaction } from 'idb'
 
 /**
  * Upgrades browser storage by one version, inside the upgrade transaction. Migration n (from 0) upgrades version n to
- * n + 1, so the database version is the number of migrations: append new ones and never change a released one. Await
- * only IndexedDB requests, since awaiting anything else lets the transaction commit early. Saved records are untrusted:
- * check each one's shape and bounds before transforming it, and throw to abort the upgrade.
+ * n + 1, so the database version is the number of migrations: append new ones and never change a released one.
+ *
+ * The transaction commits as soon as no request is pending, so a migration may only:
+ * - create or delete stores and indexes;
+ * - read, check, transform, write or delete records through `transaction`, awaiting only its requests and cursors.
+ *
+ * Never await a timer, `fetch`, another transaction, `transaction.done` or any other promise: the upgrade would commit
+ * half-done, and the editor then refuses to open storage at that version. Saved records are untrusted: check each one's
+ * shape and bounds before transforming it, and throw to abort the upgrade.
  */
 export type Migration = (database: MigrationDatabase, transaction: MigrationTransaction) => void | Promise<void>
 

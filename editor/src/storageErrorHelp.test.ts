@@ -16,6 +16,10 @@ describe('storageErrorHelp', () => {
       heading: "Keep this site's data while the upgrade is fixed",
       guidance: expect.stringMatching(/could not be upgraded.*don't clear this site's data/s),
     })
+    expect(storageErrorHelp(new CatalogStorageError('upgrade-incomplete', 'Incomplete.'))).toEqual({
+      heading: 'Work from your last exported catalog file',
+      guidance: expect.not.stringMatching(/not been changed/),
+    })
   })
 
   it('has no help for other errors', () => {
