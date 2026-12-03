@@ -9,7 +9,7 @@ describe('storageErrorHelp', () => {
       guidance: expect.stringMatching(/newer version.*export/is),
     })
     expect(storageErrorHelp(new CatalogStorageError('upgrade-failed', 'Failed.'))).toEqual({
-      heading: "Keep this site's data while the upgrade is fixed",
+      heading: 'Keep your saved browser data',
       guidance: expect.stringMatching(/could not be upgraded.*don't clear this site's data/s),
     })
     expect(storageErrorHelp(new CatalogStorageError('upgrade-incomplete', 'Incomplete.'))).toEqual({
