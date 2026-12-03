@@ -166,54 +166,78 @@ export class IndexedDbCatalogRepository implements CatalogRepository {
    * - `blocked`: another connection holds the upgrade, so reject now. The request stays queued and the upgrade runs
    *   once that connection closes; the late connection is then closed, and the next operation opens a fresh one.
    */
-  private open(): Promise<IDBPDatabase<CatalogDatabase>> {
+  private async open(): Promise<IDBPDatabase<CatalogDatabase>> {
     const migrations = this.migrations
     let migrated = Promise.resolve(true)
-    let blocked = false
-    const upgradeFailed = () => new CatalogStorageError('upgrade-failed', 'Browser storage could not be upgraded.')
-    const incompleteUpgrade = new IncompleteUpgrade(this.databaseName)
-    return new Promise((resolve, reject) => {
-      openDB<CatalogDatabase>(this.databaseName, migrations.length, {
-        upgrade(database, oldVersion, _newVersion, transaction) {
-          const untypedDatabase = database as unknown as MigrationDatabase
-          const untypedTransaction = transaction as unknown as MigrationTransaction
-          migrated = (async () => {
-            let version = oldVersion
-            try {
-              for (const migrate of migrations.slice(oldVersion)) {
-                await migrate(untypedDatabase, untypedTransaction)
-                version++
-              }
-              return true
-            } catch (error) {
-              console.error(`Browser storage upgrade to version ${version + 1} failed: ${errorName(error)}`)
-              abortQuietly(transaction)
-              return false
-            }
-          })()
-        },
-        blocked() {
-          blocked = true
-          reject(new CatalogStorageError('blocked', 'Another connection is blocking the browser storage upgrade.'))
-        },
-        blocking: (_currentVersion, _blockedVersion, event) => {
-          ;(event.target as IDBDatabase).close()
-          this.database = undefined
-        },
-      }).then(
-        async (database) => {
-          const succeeded = await migrated
-          if (!succeeded) incompleteUpgrade.record(database.version)
-          if (incompleteUpgrade.blocks(database.version)) {
-            database.close()
-            return reject(upgradeIncomplete())
-          }
-          if (blocked) return database.close()
-          resolve(database)
-        },
-        async (error: unknown) => reject((await migrated) ? error : upgradeFailed()),
-      )
+    let isBlocked = false
+    let reportBlocked: (error: CatalogStorageError) => void = () => {}
+    const blocked = new Promise<never>((_resolve, reject) => (reportBlocked = reject))
+    const opening = openDB<CatalogDatabase>(this.databaseName, migrations.length, {
+      upgrade(database, oldVersion, _newVersion, transaction) {
+        migrated = runMigrations(
+          migrations,
+          database as unknown as MigrationDatabase,
+          transaction as unknown as MigrationTransaction,
+          oldVersion,
+        )
+      },
+      blocked() {
+        isBlocked = true
+        reportBlocked(new CatalogStorageError('blocked', 'Another connection is blocking the browser storage upgrade.'))
+      },
+      blocking: (_currentVersion, _blockedVersion, event) => {
+        ;(event.target as IDBDatabase).close()
+        this.database = undefined
+      },
     })
+    const connected = this.migratedConnection(opening, () => migrated)
+    void connected.then((database) => isBlocked && database.close(), () => {})
+    return Promise.race([connected, blocked])
+  }
+
+  /** The opened connection, once its migrations have finished, or why it can't be used. */
+  private async migratedConnection(
+    opening: Promise<IDBPDatabase<CatalogDatabase>>,
+    migrated: () => Promise<boolean>,
+  ): Promise<IDBPDatabase<CatalogDatabase>> {
+    let database: IDBPDatabase<CatalogDatabase>
+    try {
+      database = await opening
+    } catch (error) {
+      if (await migrated()) throw error
+      throw new CatalogStorageError('upgrade-failed', 'Browser storage could not be upgraded.')
+    }
+    const incompleteUpgrade = new IncompleteUpgrade(this.databaseName)
+    if (!(await migrated())) incompleteUpgrade.record(database.version)
+    if (incompleteUpgrade.blocks(database.version)) {
+      database.close()
+      throw upgradeIncomplete()
+    }
+    return database
+  }
+}
+
+/**
+ * Runs the migrations newer than `oldVersion` in order, aborting the upgrade at the first that fails.
+ * Resolves to whether every migration finished.
+ */
+async function runMigrations(
+  migrations: readonly Migration[],
+  database: MigrationDatabase,
+  transaction: MigrationTransaction,
+  oldVersion: number,
+): Promise<boolean> {
+  let version = oldVersion
+  try {
+    for (const migrate of migrations.slice(oldVersion)) {
+      await migrate(database, transaction)
+      version++
+    }
+    return true
+  } catch (error) {
+    console.error(`Browser storage upgrade to version ${version + 1} failed: ${errorName(error)}`)
+    abortQuietly(transaction)
+    return false
   }
 }
 
