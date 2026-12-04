@@ -102,7 +102,7 @@ test('every page and state has no WCAG 2.1 AA violations axe can find', async ({
     await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
     await page.getByRole('link', { name: 'All catalogs', exact: true }).click()
     await page.getByRole('button', { name: 'Delete all catalogs', exact: true }).click()
-    await expect(page.getByRole('heading', { level: 2, name: 'Delete all 2 catalogs?' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: 'Delete all catalogs?' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Keep catalogs', exact: true })).toBeFocused()
     await expectNoAxeViolations(page)
     await page.getByRole('button', { name: 'Keep catalogs', exact: true }).click()

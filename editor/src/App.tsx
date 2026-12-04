@@ -130,7 +130,11 @@ export default function App() {
   const catalogGeneration = useRef(0)
   useUnsavedChangesWarning(hasUnsavedChangesRef)
 
-  const installDurableCatalog = useCallback((catalog: CatalogWorkspace) => {
+  /**
+   * Sets the open catalog (which could be no catalog) and resets save and undo state.
+   * Call only after a successful storage operation, not for in-memory edits.
+   */
+  const installDurableCatalog = useCallback((catalog: CatalogWorkspace | undefined) => {
     catalogGeneration.current++
     hasUnsavedChangesRef.current = false
     setOpen(catalog)
@@ -165,24 +169,14 @@ export default function App() {
     const deletesOpenCatalog = !!open && ids.includes(open.id)
     if (deletesOpenCatalog) await autosaveQueue.current.discardPendingAndWait()
     await catalogStorage.deleteCatalogs(ids)
-    if (deletesOpenCatalog) {
-      catalogGeneration.current++
-      setOpen(undefined)
-      setRemovalHistory(undefined)
-      setSaveError(undefined)
-      setSaveStatus('saved')
-    }
-  }, [open])
+    if (deletesOpenCatalog) installDurableCatalog(undefined)
+  }, [open, installDurableCatalog])
 
   const deleteAllCatalogs = useCallback(async () => {
     await autosaveQueue.current.discardPendingAndWait()
     await catalogStorage.deleteAllCatalogs()
-    catalogGeneration.current++
-    setOpen(undefined)
-    setRemovalHistory(undefined)
-    setSaveError(undefined)
-    setSaveStatus('saved')
-  }, [])
+    installDurableCatalog(undefined)
+  }, [installDurableCatalog])
 
   const autosave = useCallback((catalog: CatalogWorkspace) => {
     const generation = catalogGeneration.current

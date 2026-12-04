@@ -81,8 +81,8 @@ export class IndexedDbCatalogRepository implements CatalogRepository {
   async listCatalogs(): Promise<SavedCatalogSummary[]> {
     return withStorageErrors(async () => {
       const database = await this.databaseConnection()
-      const catalogs = await database.getAll(CATALOGS)
-      const transaction = database.transaction(OBJECTS, 'readonly')
+      const transaction = database.transaction([CATALOGS, OBJECTS], 'readonly')
+      const catalogs = await transaction.objectStore(CATALOGS).getAll()
       const objects = transaction.objectStore(OBJECTS)
       const byCatalog = objects.index(CATALOG_ID)
       const summaries = await Promise.all(catalogs.map(async (catalog) => {

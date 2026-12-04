@@ -14,9 +14,8 @@ type CatalogsState =
 
 const count = (value: number, noun: string) => `${value.toLocaleString('en-US')} ${value === 1 ? noun : `${noun}s`}`
 
-export function CatalogSummary({ catalog, compact, confirming, deleting, onRequestDelete, onCancelDelete, onConfirmDelete }: {
+function CatalogSummary({ catalog, confirming, deleting, onRequestDelete, onCancelDelete, onConfirmDelete }: {
   catalog: SavedCatalogSummary
-  compact?: boolean
   confirming?: boolean
   deleting?: boolean
   onRequestDelete?: () => void
@@ -28,11 +27,11 @@ export function CatalogSummary({ catalog, compact, confirming, deleting, onReque
     if (confirming) keepCatalogButton.current?.focus()
   }, [confirming])
   return (
-    <li className={`saved-catalog ${compact ? 'saved-catalog--compact' : ''} padding-y-2 border-top-1px border-base-lighter`}>
+    <li className="saved-catalog saved-catalog--compact padding-y-2 border-top-1px border-base-lighter">
       <div className="saved-catalog__row">
         <div className="flex-1 minw-0">
           <div className="saved-catalog__heading">
-            <h2 className={`${compact ? 'font-heading-md' : 'font-heading-lg'} margin-y-0 text-break`}>
+            <h2 className="font-heading-md margin-y-0 text-break">
               <Link to="/editor/$" params={{ _splat: catalogPath(catalog.id) }} className="usa-link">
                 <bdi>{catalog.title}</bdi>
               </Link>
@@ -162,15 +161,17 @@ export default function CatalogsPage() {
             <div className="catalog-list-toolbar">
               <span className="catalog-list-toolbar__count text-bold font-sans-md">{count(state.catalogs.length, 'catalog')}</span>
               <div className="catalog-list-toolbar__summary">
-                {!confirm && state.catalogs.length > 1 && <Button type="button" outline className="catalog-delete-outline" onClick={() => setConfirm({ type: 'all' })}>Delete all catalogs</Button>}
+                {!confirm && <Button type="button" outline className="catalog-delete-outline" onClick={() => setConfirm({ type: 'all' })}>Delete all catalogs</Button>}
               </div>
             </div>
             {confirm?.type === 'all' && (
               <Alert type="warning" className="margin-y-2">
                 <h2 id="delete-all-catalogs-heading" className="usa-alert__heading">
-                  {state.catalogs.length === 1 ? 'Delete this catalog?' : `Delete all ${state.catalogs.length} catalogs?`}
+                  Delete all catalogs?
                 </h2>
-                <AlertText>This removes the working data from this browser. This cannot be undone.</AlertText>
+                <AlertText>
+                  This clears every catalog saved in this browser for this editor. This cannot be undone.
+                </AlertText>
                 <ButtonGroup className="catalog-actions margin-top-2">
                   {[
                     <Button key="keep" ref={keepCatalogsButton} type="button" outline aria-describedby="delete-all-catalogs-heading" onClick={() => setConfirm(undefined)}>Keep catalogs</Button>,
@@ -186,7 +187,6 @@ export default function CatalogsPage() {
                 <CatalogSummary
                   key={catalog.id}
                   catalog={catalog}
-                  compact
                   confirming={confirm?.type === 'catalog' && confirm.id === catalog.id}
                   deleting={deleting}
                   onRequestDelete={() => setConfirm({ type: 'catalog', id: catalog.id })}
