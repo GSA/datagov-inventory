@@ -18,6 +18,7 @@ import type { DecomposedCatalog } from './catalog/decompose'
 import { identifyGraph } from './catalog/identify'
 import { createUuid } from './catalog/id'
 import { catalogPath } from './objectRoute'
+import { WaitingForAnotherTabNotice } from './WaitingForAnotherTabNotice'
 
 /** The smallest document that decomposes: one Catalog for the user to fill in. */
 const BLANK_CATALOG = '{"@type": "Catalog"}'
@@ -36,7 +37,7 @@ interface LoadedCatalog {
 }
 
 export default function ImportPage() {
-  const { open, createAndOpen } = useCatalog()
+  const { open, createAndOpen, waitingForAnotherTab } = useCatalog()
   const navigate = useNavigate()
   usePageTitle('Import a catalog')
   /** A catalog that loaded while another was open, waiting for the user to confirm it replaces that one. */
@@ -177,6 +178,7 @@ export default function ImportPage() {
             </Button>
           </>
         )}
+        <WaitingForAnotherTabNotice waiting={Boolean(loading) && waitingForAnotherTab} />
       </div>
 
       {pending && open && (

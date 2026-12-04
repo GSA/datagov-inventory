@@ -1,9 +1,11 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore } from 'idb'
 import type { CatalogObject, CatalogWorkspace } from '../catalog/types'
 import { CatalogStorageError, type CatalogRepository } from './CatalogRepository'
+import { MIGRATIONS, type Migration, type MigrationDatabase, type MigrationTransaction } from './migrations'
 
 const DATABASE = 'datagov-inventory-editor'
-const VERSION = 1
+/** Opening takes milliseconds, so an open still pending after this is waiting for another tab's connection. */
+const SLOW_OPEN_MS = 2000
 const CATALOGS = 'catalogs'
 const OBJECTS = 'metadataObjects'
 const REFERENCES = 'objectReferences'
@@ -75,8 +77,22 @@ type WritableReferenceStore = IDBPObjectStore<
 /** Stores one record per metadata object and one per ordered graph edge. */
 export class IndexedDbCatalogRepository implements CatalogRepository {
   private database?: Promise<IDBPDatabase<CatalogDatabase>>
+  private waitingForAnotherTab = false
+  private readonly waitingListeners = new Set<() => void>()
 
-  constructor(private readonly databaseName = DATABASE) {}
+  constructor(
+    private readonly databaseName = DATABASE,
+    private readonly migrations: readonly Migration[] = MIGRATIONS,
+  ) {}
+
+  /** Whether opening storage is waiting for another tab to close its connection, as an upgrade does. */
+  readonly isWaitingForAnotherTab = () => this.waitingForAnotherTab
+
+  /** Calls `listener` when {@link isWaitingForAnotherTab} changes, until the returned function is called. */
+  readonly subscribeToWaitingForAnotherTab = (listener: () => void) => {
+    this.waitingListeners.add(listener)
+    return () => void this.waitingListeners.delete(listener)
+  }
 
   async createCatalog(catalog: CatalogWorkspace): Promise<void> {
     await withStorageErrors(async () => {
@@ -158,20 +174,146 @@ export class IndexedDbCatalogRepository implements CatalogRepository {
 
   private databaseConnection(): Promise<IDBPDatabase<CatalogDatabase>> {
     if (!globalThis.indexedDB) throw new CatalogStorageError('unavailable', 'Browser storage is unavailable.')
-    return (this.database ??= openDB<CatalogDatabase>(this.databaseName, VERSION, {
-      upgrade(database) {
-        database.createObjectStore(CATALOGS, { keyPath: 'id' })
-        const objects = database.createObjectStore(OBJECTS, { keyPath: ['catalogId', 'id'] })
-        objects.createIndex(CATALOG_ID, CATALOG_ID)
-        const references = database.createObjectStore(REFERENCES, {
-          keyPath: ['catalogId', 'parentId', 'property', 'ordinal'],
-        })
-        references.createIndex(CATALOG_ID, CATALOG_ID)
-      },
-      blocked() {
-        throw new CatalogStorageError('blocked', 'Browser storage is blocked by another open page.')
-      },
+    return (this.database ??= this.open().catch((error: unknown) => {
+      this.database = undefined
+      throw error
     }))
+  }
+
+  /**
+   * Opens the database, running any migrations newer than the saved version.
+   * - `blocking`: another tab is upgrading, so close this connection; the next operation fails as `outdated`.
+   * - `blocked`: another tab's connection holds the upgrade, so report it and wait until that tab closes it. An open
+   *   queued behind another blocked one, as after a reload, gets no `blocked` event, so a slow open is reported too,
+   *   until the upgrade itself starts.
+   */
+  private async open(): Promise<IDBPDatabase<CatalogDatabase>> {
+    const migrations = this.migrations
+    let migrated = Promise.resolve(true)
+    const slow = setTimeout(() => this.setWaitingForAnotherTab(true), SLOW_OPEN_MS)
+    const stopWaiting = () => {
+      clearTimeout(slow)
+      this.setWaitingForAnotherTab(false)
+    }
+    const opening = openDB<CatalogDatabase>(this.databaseName, migrations.length, {
+      upgrade: (database, oldVersion, _newVersion, transaction) => {
+        stopWaiting()
+        migrated = runMigrations(
+          migrations,
+          database as unknown as MigrationDatabase,
+          transaction as unknown as MigrationTransaction,
+          oldVersion,
+        )
+      },
+      blocked: () => this.setWaitingForAnotherTab(true),
+      blocking: (_currentVersion, _blockedVersion, event) => {
+        ;(event.target as IDBDatabase).close()
+        this.database = undefined
+      },
+    })
+    try {
+      return await this.migratedConnection(opening, () => migrated)
+    } finally {
+      stopWaiting()
+    }
+  }
+
+  private setWaitingForAnotherTab(blocked: boolean) {
+    if (this.waitingForAnotherTab === blocked) return
+    this.waitingForAnotherTab = blocked
+    for (const listener of this.waitingListeners) listener()
+  }
+
+  /** The opened connection, once its migrations have finished, or why it can't be used. */
+  private async migratedConnection(
+    opening: Promise<IDBPDatabase<CatalogDatabase>>,
+    migrated: () => Promise<boolean>,
+  ): Promise<IDBPDatabase<CatalogDatabase>> {
+    let database: IDBPDatabase<CatalogDatabase>
+    try {
+      database = await opening
+    } catch (error) {
+      if (await migrated()) throw error
+      throw new CatalogStorageError('upgrade-failed', 'Browser storage could not be upgraded.')
+    }
+    const incompleteUpgrade = new IncompleteUpgrade(this.databaseName)
+    if (!(await migrated())) incompleteUpgrade.record(database.version)
+    if (incompleteUpgrade.blocks(database.version)) {
+      database.close()
+      throw upgradeIncomplete()
+    }
+    return database
+  }
+}
+
+/**
+ * Runs the migrations newer than `oldVersion` in order, aborting the upgrade at the first that fails.
+ * Resolves to whether every migration finished.
+ */
+async function runMigrations(
+  migrations: readonly Migration[],
+  database: MigrationDatabase,
+  transaction: MigrationTransaction,
+  oldVersion: number,
+): Promise<boolean> {
+  let version = oldVersion
+  try {
+    for (const migrate of migrations.slice(oldVersion)) {
+      await migrate(database, transaction)
+      version++
+    }
+    return true
+  } catch (error) {
+    console.error(`Browser storage upgrade to version ${version + 1} failed: ${errorName(error)}`)
+    abortQuietly(transaction)
+    return false
+  }
+}
+
+const upgradeIncomplete = () =>
+  new CatalogStorageError('upgrade-incomplete', 'A browser storage upgrade committed before its migrations finished.')
+
+/**
+ * Remembers a version whose upgrade committed before its migrations finished, so its half-migrated records stay closed
+ * on every later open until a newer migration upgrades past it.
+ */
+class IncompleteUpgrade {
+  private readonly key: string
+
+  constructor(databaseName: string) {
+    this.key = `${databaseName}:incomplete-upgrade`
+  }
+
+  record(version: number) {
+    this.storage()?.setItem(this.key, String(version))
+  }
+
+  blocks(version: number): boolean {
+    const storage = this.storage()
+    const incomplete = Number(storage?.getItem(this.key) ?? 0)
+    if (incomplete && version > incomplete) storage?.removeItem(this.key)
+    return version <= incomplete
+  }
+
+  /** `undefined` where the browser blocks local storage, which then can't record an incomplete upgrade. */
+  private storage(): Storage | undefined {
+    try {
+      return globalThis.localStorage
+    } catch {
+      return undefined
+    }
+  }
+}
+
+/** Only the error's name, since its message may quote saved catalog data. */
+const errorName = (error: unknown) => (error instanceof Error ? error.name : typeof error)
+
+/** Aborts an upgrade unless a failed request already has. */
+function abortQuietly(transaction: { abort(): void }) {
+  try {
+    transaction.abort()
+  } catch {
+    // Already aborted: InvalidStateError.
   }
 }
 
@@ -291,6 +433,9 @@ async function withStorageErrors<T>(operation: () => Promise<T>): Promise<T> {
     if (error instanceof CatalogStorageError) throw error
     if (error instanceof DOMException && error.name === 'QuotaExceededError') {
       throw new CatalogStorageError('quota', 'Browser storage is full.')
+    }
+    if (error instanceof DOMException && error.name === 'VersionError') {
+      throw new CatalogStorageError('outdated', 'Browser storage is a newer version than this editor.')
     }
     throw new CatalogStorageError('failed', 'Browser storage failed.')
   }
