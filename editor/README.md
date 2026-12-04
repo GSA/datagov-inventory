@@ -47,6 +47,10 @@ the expected output for each valid fixture catalog as plain JSON, for other impl
 `src/schema` and is type-checked without DOM types (`src/catalog/tsconfig.json`), so it
 can run in a worker.
 
+**Data.gov validator:** "Check with Data.gov" sends the assembled catalog, anonymously, to the harvester's validator
+API and lists its errors and warnings, or says validation is unavailable. It is separate from the in-browser advisory
+check. See [src/validatorApi/README.md](src/validatorApi/README.md).
+
 ## Pages and addresses
 
 TanStack Router, with real paths (HTML5 history), so any page can be bookmarked; nginx serves `index.html`
@@ -241,10 +245,10 @@ Failed browser tests upload artifacts:
 The `build` script runs `typecheck` and `lint` before building to enforce security controls:
 
 - **SI-15 Output Sanitization**: `dangerouslySetInnerHTML` banned by ESLint (build fails if present)
-- **SC-18 Mobile Code**: CSP with `connect-src 'none'` prevents data exfiltration
+- **SC-18 Mobile Code**: CSP with `connect-src https://harvest.data.gov` only: the one request is the Data.gov validator check the user asks for
 - **SR-3 Supply Chain**: All dependencies pinned in `package-lock.json`
 
-These controls have been verified during development. Build successfully blocks dangerous code and CSP prevents network requests.
+These controls have been verified during development. Build successfully blocks dangerous code and CSP prevents network requests to anywhere but the Data.gov validator.
 
 ### Verify Security Controls
 
