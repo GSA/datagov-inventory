@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
 import { test, expect, expectNoAxeViolations } from './fixtures'
 
-// Groundwork for #30: axe scans every page and state the editor has so far, under the production CSP (the fixture
-// fails the test on any CSP violation, axe's included). #30 adds the form, dialogs, check results and restore prompt.
+// Scan current routes and representative catalog lifecycle states under the production CSP. Canonical editor URLs
+// are obtained by importing a real fixture; the root route shows first-run content or saved catalogs.
 
 const tree = (page: Page) => page.getByRole('tree', { name: 'Catalog' })
 /** A row by its label, field and class; a closed row's name also ends with how many items it holds. */
@@ -15,9 +15,9 @@ async function loadSample(page: Page, name: string) {
 }
 
 test('every page and state has no WCAG 2.1 AA violations axe can find', async ({ page }) => {
-  await test.step('start page', async () => {
+  await test.step('root launcher with no saved catalogs', async () => {
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Edit your DCAT-US 3.0 catalog in this browser' })).toBeVisible()
     await expectNoAxeViolations(page)
   })
 
@@ -27,9 +27,19 @@ test('every page and state has no WCAG 2.1 AA violations axe can find', async ({
     await expectNoAxeViolations(page)
   })
 
-  await test.step('editor with no catalog open', async () => {
-    await page.goto('/editor')
-    await expect(page.getByRole('heading', { level: 1, name: 'No catalog open' })).toBeVisible()
+  await test.step('bare and malformed editor addresses', async () => {
+    for (const address of ['/editor', '/editor/not-a-catalog-token']) {
+      await page.goto(address)
+      await expect(page.getByRole('heading', { level: 1, name: 'Invalid editor address' })).toBeVisible()
+      await expect(page.getByRole('link', { name: 'All catalogs', exact: true })).toHaveAttribute('href', '/')
+      await expectNoAxeViolations(page)
+    }
+  })
+
+  await test.step('canonical address for a catalog missing from this browser', async () => {
+    await page.goto('/editor/byND73XUQ6eHsUP6ks4Kog')
+    await expect(page.getByRole('heading', { level: 1, name: 'Catalog not found in this browser' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'All catalogs', exact: true })).toHaveAttribute('href', '/')
     await expectNoAxeViolations(page)
   })
 
@@ -71,12 +81,59 @@ test('every page and state has no WCAG 2.1 AA violations axe can find', async ({
     await expectNoAxeViolations(page)
   })
 
-  await test.step('import page with a catalog open, and the replace prompt', async () => {
-    await page.getByRole('link', { name: 'Import', exact: true }).click()
-    await expect(page.getByText('dataset-with-distributions.json is open.')).toBeVisible()
+  await test.step('root launcher with a saved catalog', async () => {
+    await page.getByRole('link', { name: 'All catalogs', exact: true }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Example Agency Catalog', exact: true })).toBeVisible()
     await expectNoAxeViolations(page)
+  })
+
+  await test.step('inline confirmation for deleting one saved catalog', async () => {
+    await page.getByRole('button', { name: 'Delete Example Agency Catalog', exact: true }).click()
+    await expect(page.getByRole('heading', { level: 3, name: 'Delete Example Agency Catalog?' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Keep catalog', exact: true })).toBeFocused()
+    await expectNoAxeViolations(page)
+    await page.getByRole('button', { name: 'Keep catalog', exact: true }).click()
+  })
+
+  await test.step('inline confirmation for clearing all saved catalogs', async () => {
+    await page.getByRole('link', { name: 'Add a catalog', exact: true }).click()
     await loadSample(page, 'minimal-catalog.json')
-    await expect(page.getByRole('heading', { name: 'Replace the open catalog?' })).toBeFocused()
+    await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
+    await page.getByRole('link', { name: 'All catalogs', exact: true }).click()
+    await page.getByRole('button', { name: 'Delete all catalogs', exact: true }).click()
+    await expect(page.getByRole('heading', { level: 2, name: 'Delete all catalogs?' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Keep catalogs', exact: true })).toBeFocused()
+    await expectNoAxeViolations(page)
+    await page.getByRole('button', { name: 'Keep catalogs', exact: true }).click()
+  })
+
+  await test.step('saved catalog opens through its canonical link and restores on reload', async () => {
+    await page.getByRole('link', { name: 'Example Agency Catalog', exact: true }).click()
+    await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
+    await page.reload()
+    await expect(page.locator('#detail-heading')).toHaveText('Example Agency Catalog')
+    await expectNoAxeViolations(page)
+  })
+
+})
+
+test('storage-unavailable routes have no WCAG 2.1 AA violations axe can find', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'indexedDB', { value: undefined, configurable: true })
+  })
+
+  await test.step('catalog launcher cannot read storage', async () => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 2, name: 'Saved catalogs are unavailable' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Add a catalog', exact: true })).toBeVisible()
+    await expectNoAxeViolations(page)
+  })
+
+  await test.step('canonical editor cannot read storage', async () => {
+    await page.goto('/editor/byND73XUQ6eHsUP6ks4Kog')
+    await expect(page.getByRole('heading', { level: 1, name: 'Browser storage unavailable' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'All catalogs', exact: true })).toHaveAttribute('href', '/')
     await expectNoAxeViolations(page)
   })
 })
