@@ -69,7 +69,7 @@ jobs:
           }
           for path in / /smoke-test/deep/link; do
             check "$APP_URL$path" 'HTTP/[0-9.]* 200' 'content-type: text/html' \
-              "content-security-policy: .*connect-src 'none'" 'strict-transport-security:' \
+              "content-security-policy: .*connect-src https://harvest\.data\.gov;" 'strict-transport-security:' \
               'x-content-type-options: nosniff' 'referrer-policy: no-referrer' 'x-frame-options: deny'
           done
           asset=$(curl -fsS "$APP_URL/" | grep -oE '/assets/[^"]+\.js' | head -1)

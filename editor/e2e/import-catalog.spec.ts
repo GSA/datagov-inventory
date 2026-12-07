@@ -8,7 +8,7 @@ const fixture = (name: string, folder = 'valid') =>
 
 test.beforeEach(async ({ page }) => {
   const response = await page.goto('/import')
-  expect(response?.headers()['content-security-policy']).toContain("connect-src 'none'")
+  expect(response?.headers()['content-security-policy']).toContain('connect-src https://harvest.data.gov;')
 })
 
 /** The catalog tree's rows, as shown. */

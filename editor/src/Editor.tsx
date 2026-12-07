@@ -15,6 +15,16 @@ import { ValidationSummary } from './validation/ValidationSummary'
 import { CatalogCheckStatus } from './validation/CatalogCheckStatus'
 import { useDelayedFlag } from './validation/useDelayedFlag'
 import { ExportWarningDialog } from './validation/ExportWarningDialog'
+import { useValidatorApiCheck } from './validatorApi/useValidatorApiCheck'
+import { ValidatorApiResults } from './validatorApi/ValidatorApiResults'
+import type { ValidatorApiResult } from './validatorApi/types'
+
+function dataGovStatusOf(result: ValidatorApiResult) {
+  if (result.outcome === 'unavailable') return 'Data.gov validator: validation unavailable.'
+  if (result.outcome === 'refused') return 'Data.gov validator: could not check this catalog.'
+  const errors = result.errors.length
+  return `Data.gov validator: ${errors ? `${count(errors)} ${errors === 1 ? 'error' : 'errors'}` : 'no errors'} found.`
+}
 
 /** A link to an object. */
 function ObjectLink({
@@ -209,6 +219,9 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
   // "Validating…" only if a check runs past 400 ms, and then for at least 500 ms, so it neither flashes nor blinks.
   const showValidating = useDelayedFlag(isValidatingCatalog, 400, 500)
   const [validationResult, setValidationResult] = useState('')
+  const dataGov = useValidatorApiCheck(open.catalog)
+  const showChecking = useDelayedFlag(dataGov.checking, 400, 500)
+  const [dataGovStatus, setDataGovStatus] = useState('')
   const navigate = useNavigate()
 
   usePageTitle(object ? `${labelOf(object)} (${classLabel(object.dcatClass)})` : 'Not found')
@@ -228,6 +241,16 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
       setValidationResult('Validation could not finish. Try again.')
     } finally {
       setIsValidatingCatalog(false)
+    }
+  }
+
+  const handleCheckWithDataGov = async () => {
+    if (dataGov.checking || showChecking) return
+    setDataGovStatus('')
+    try {
+      setDataGovStatus(dataGovStatusOf(await dataGov.check()))
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) throw error
     }
   }
 
@@ -335,6 +358,19 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
                   </Button>,
                 ]
               : []),
+            <Button
+              key="data-gov"
+              type="button"
+              onClick={handleCheckWithDataGov}
+              aria-disabled={showChecking || undefined}
+              aria-describedby="data-gov-hint"
+              outline
+            >
+              <span className="stacked-labels">
+                <span className={showChecking ? 'stacked-labels__off' : undefined}>Check with Data.gov</span>
+                <span className={showChecking ? undefined : 'stacked-labels__off'}>Checking…</span>
+              </span>
+            </Button>,
             <Button key="undo" type="button" onClick={undoRemoval} disabled={!canUndo} outline>
               Undo
             </Button>,
@@ -351,11 +387,17 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
           />
         )}
       </div>
+      <p id="data-gov-hint" className="usa-hint margin-top-1 margin-bottom-0">
+        Check with Data.gov sends this catalog to the Data.gov validator at harvest.data.gov.
+      </p>
       {/* One polite announcement when a slow check starts, and one when any check ends; never a progress bar in the page.
           An out-of-date result is cleared, which announces nothing, so it is not read later as current. */}
       <p role="status" className="usa-sr-only">
         {isValidatingCatalog && showValidating ? 'Validating catalog…' : checkIsStale ? '' : validationResult}
       </p>
+      <div role="status" className="usa-sr-only">
+        {dataGov.checking && showChecking ? 'Checking with Data.gov…' : dataGov.stale ? '' : dataGovStatus}
+      </div>
       {check && !check.valid && showValidationSummary && (
         <ValidationSummary
           id="validation-results"
@@ -371,6 +413,7 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
           }}
         />
       )}
+      {dataGov.result && <ValidatorApiResults result={dataGov.result} stale={dataGov.stale} />}
       {check && (
         <ExportWarningDialog
           isOpen={showExportWarning}
