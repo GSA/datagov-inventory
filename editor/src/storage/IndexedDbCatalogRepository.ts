@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore } from 'idb'
 import type { CatalogObject, CatalogWorkspace } from '../catalog/types'
-import { CatalogStorageError, type CatalogRepository } from './CatalogRepository'
+import { CatalogStorageError, type CatalogRepository, type SavedCatalogSummary } from './CatalogRepository'
 import { MIGRATIONS, type Migration, type MigrationDatabase, type MigrationTransaction } from './migrations'
 
 const DATABASE = 'datagov-inventory-editor'
@@ -94,6 +94,25 @@ export class IndexedDbCatalogRepository implements CatalogRepository {
     return () => void this.waitingListeners.delete(listener)
   }
 
+  async listCatalogs(): Promise<SavedCatalogSummary[]> {
+    return withStorageErrors(async () => {
+      const database = await this.databaseConnection()
+      const transaction = database.transaction([CATALOGS, OBJECTS], 'readonly')
+      const catalogs = await transaction.objectStore(CATALOGS).getAll()
+      const objects = transaction.objectStore(OBJECTS)
+      const byCatalog = objects.index(CATALOG_ID)
+      const summaries = await Promise.all(catalogs.map(async (catalog) => {
+        const [root, objectCount] = await Promise.all([
+          objects.get([catalog.id, catalog.rootId]),
+          byCatalog.count(catalog.id),
+        ])
+        return summaryOf(catalog, root, objectCount)
+      }))
+      await transaction.done
+      return summaries.sort((a, b) => b.updatedAt - a.updatedAt)
+    })
+  }
+
   async createCatalog(catalog: CatalogWorkspace): Promise<void> {
     await withStorageErrors(async () => {
       const database = await this.databaseConnection()
@@ -117,8 +136,9 @@ export class IndexedDbCatalogRepository implements CatalogRepository {
         objects.index(CATALOG_ID).getAll(catalog.id),
         references.index(CATALOG_ID).getAll(catalog.id),
       ])
+      if (!storedCatalog) throw notFound(catalog.id)
       const now = Date.now()
-      await catalogs.put(catalogRecord(catalog, storedCatalog?.createdAt ?? now, now))
+      await catalogs.put(catalogRecord(catalog, storedCatalog.createdAt, now))
       await Promise.all([
         updateObjects(objects, catalog, storedObjects),
         updateReferences(references, catalog, storedReferences),
@@ -169,6 +189,44 @@ export class IndexedDbCatalogRepository implements CatalogRepository {
         ...(catalog.merged && { merged: catalog.merged }),
         catalog: { rootId: catalog.rootId, objects: graphObjects },
       }
+    })
+  }
+
+  async deleteCatalogs(ids: readonly string[]): Promise<void> {
+    if (ids.length === 0) return
+    await withStorageErrors(async () => {
+      const database = await this.databaseConnection()
+      const uniqueIds = [...new Set(ids)]
+      const transaction = database.transaction([CATALOGS, OBJECTS, REFERENCES], 'readwrite')
+      const catalogs = transaction.objectStore(CATALOGS)
+      const objects = transaction.objectStore(OBJECTS)
+      const references = transaction.objectStore(REFERENCES)
+      const records = await Promise.all(uniqueIds.map(async (id) => {
+        const [storedObjects, storedReferences] = await Promise.all([
+          objects.index(CATALOG_ID).getAllKeys(id),
+          references.index(CATALOG_ID).getAllKeys(id),
+        ])
+        return { id, objects: storedObjects, references: storedReferences }
+      }))
+      await Promise.all(records.flatMap(({ id, objects: storedObjects, references: storedReferences }) => [
+        catalogs.delete(id),
+        ...storedObjects.map((key) => objects.delete(key)),
+        ...storedReferences.map((key) => references.delete(key)),
+      ]))
+      await transaction.done
+    })
+  }
+
+  async deleteAllCatalogs(): Promise<void> {
+    await withStorageErrors(async () => {
+      const database = await this.databaseConnection()
+      const transaction = database.transaction([CATALOGS, OBJECTS, REFERENCES], 'readwrite')
+      await Promise.all([
+        transaction.objectStore(CATALOGS).clear(),
+        transaction.objectStore(OBJECTS).clear(),
+        transaction.objectStore(REFERENCES).clear(),
+      ])
+      await transaction.done
     })
   }
 
@@ -296,6 +354,24 @@ const catalogRecord = (
   updatedAt,
 })
 
+const titleOfRecord = (catalog: CatalogRecord, root: ObjectRecord | undefined) => {
+  const title = root?.properties.title
+  return typeof title === 'string' && title.trim() ? title : catalog.sourceName.replace(/\.json$/i, '')
+}
+
+const summaryOf = (
+  catalog: CatalogRecord,
+  root: ObjectRecord | undefined,
+  objectCount: number,
+): SavedCatalogSummary => ({
+  id: catalog.id,
+  title: titleOfRecord(catalog, root),
+  sourceName: catalog.sourceName,
+  objectCount,
+  createdAt: catalog.createdAt,
+  updatedAt: catalog.updatedAt,
+})
+
 function objectRecords(catalog: CatalogWorkspace): ObjectRecord[] {
   return Array.from(catalog.catalog.objects.values(), (object, ordinal) => ({
     catalogId: catalog.id,
@@ -391,6 +467,7 @@ const referenceKey = ({ catalogId, parentId, property, ordinal }: ReferenceRecor
 const recordsEqual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const nullRecord = <T>(record: Record<string, T>): Record<string, T> => Object.assign(Object.create(null), record)
 const invalidData = (message: string) => new CatalogStorageError('invalid-data', message)
+const notFound = (id: string) => new CatalogStorageError('not-found', `Catalog ${id} was not found in browser storage.`)
 
 async function withStorageErrors<T>(operation: () => Promise<T>): Promise<T> {
   try {

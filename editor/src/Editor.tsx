@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Alert, AlertHeading, AlertText, Button, ButtonGroup } from '@trussworks/react-uswds'
+import { Alert, AlertHeading, AlertText, Button, ButtonGroup, Icon } from '@trussworks/react-uswds'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import type { CatalogObject, CatalogWorkspace } from './catalog/types'
 import { getFormModel } from './schema'
@@ -288,6 +288,7 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
 
   return (
     <>
+      <AllCatalogsLink />
       <h1 tabIndex={-1} className="text-break margin-bottom-0">
         <bdi>{labelOf(root)}</bdi>
       </h1>
@@ -425,20 +426,12 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
   )
 }
 
-/** The generic `/editor` entry point when this tab has no working catalog. */
-function NoCatalog() {
-  usePageTitle('No catalog open')
+function AllCatalogsLink() {
   return (
-    <>
-      <h1 tabIndex={-1}>No catalog open</h1>
-      <p>
-        The editor keeps your catalog in this browser tab only, so it closes when you reload or leave. Import it again
-        to create a new working copy.
-      </p>
-      <Link to="/import" className="usa-button">
-        Import a catalog
-      </Link>
-    </>
+    <Link to="/" className="usa-link display-inline-flex flex-align-center gap-05 margin-top-1">
+      <Icon.ArrowBack aria-hidden="true" focusable={false} size={3} />
+      All catalogs
+    </Link>
   )
 }
 
@@ -447,14 +440,12 @@ function CatalogNotFound() {
   usePageTitle('Catalog not found')
   return (
     <>
+      <AllCatalogsLink />
       <h1 tabIndex={-1}>Catalog not found in this browser</h1>
       <p>
         This address identifies a specific catalog, but it is not available in this browser. It may belong to another
         browser or device, or its site data may have been cleared.
       </p>
-      <Link to="/import" className="usa-button">
-        Import a catalog
-      </Link>
     </>
   )
 }
@@ -469,11 +460,9 @@ function CatalogStorageUnavailable({ error }: { error: unknown }) {
   usePageTitle(heading)
   return (
     <>
+      <AllCatalogsLink />
       <h1 tabIndex={-1}>{heading}</h1>
       <p>The editor could not read this catalog from browser storage. {guidance}</p>
-      <Link to="/import" className="usa-button">
-        Import a catalog
-      </Link>
     </>
   )
 }
@@ -485,8 +474,7 @@ function RestoreCatalog({ catalogId }: { catalogId: string }) {
     let active = true
     restoreAndOpen(catalogId).then(
       (result) => {
-        if (!active) return
-        if (result === 'not-found') setState('missing')
+        if (active && result === 'not-found') setState('missing')
       },
       (error: unknown) => active && setState({ error }),
     )
@@ -510,29 +498,18 @@ function InvalidEditorAddress() {
   usePageTitle('Invalid editor address')
   return (
     <>
+      <AllCatalogsLink />
       <h1 tabIndex={-1}>Invalid editor address</h1>
       <p>This editor address is incomplete or malformed.</p>
-      <Link to="/editor/$" params={{ _splat: '' }} className="usa-button">
-        Open the editor
-      </Link>
     </>
   )
-}
-
-/** Replaces the generic `/editor` entry point with the open catalog's canonical address. */
-function CatalogRedirect({ catalogId }: { catalogId: string }) {
-  const navigate = useNavigate()
-  useEffect(() => {
-    void navigate({ to: '/editor/$', params: { _splat: catalogPath(catalogId) }, replace: true })
-  }, [catalogId, navigate])
-  return null
 }
 
 export default function Editor() {
   const { open } = useCatalog()
   const { _splat } = useParams({ from: '/editor/$' })
 
-  if (!_splat) return open ? <CatalogRedirect catalogId={open.id} /> : <NoCatalog />
+  if (!_splat) return <InvalidEditorAddress />
 
   const address = editorAddress(_splat)
   if (!address) return <InvalidEditorAddress />

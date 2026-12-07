@@ -4,7 +4,7 @@ import { openDB } from 'idb'
 import type { CatalogObject, CatalogWorkspace } from '../../src/catalog/types'
 import { decompose } from '../../src/catalog/decompose'
 import { identifyGraph } from '../../src/catalog/identify'
-import { CatalogStorageError } from '../../src/storage/CatalogRepository'
+import { CatalogStorageError, type SavedCatalogSummary } from '../../src/storage/CatalogRepository'
 import { IndexedDbCatalogRepository } from '../../src/storage/IndexedDbCatalogRepository'
 import { MIGRATIONS, type Migration } from '../../src/storage/migrations'
 import fixture from '../../fixtures/catalogs/valid/dataset-with-distributions.json?raw'
@@ -82,6 +82,12 @@ const laterMigrations = requestedNames.flatMap((requested) =>
 )
 const storage = new IndexedDbCatalogRepository(DATABASE, [...MIGRATIONS, ...laterMigrations.map(logged)])
 
+interface StoredRecordCounts {
+  catalogs: number
+  objects: number
+  references: number
+}
+
 const identifiedFixture = (): CatalogWorkspace => {
   let next = 0
   const catalog = identifyGraph(
@@ -123,6 +129,21 @@ async function readDatabase<T>(read: (database: Awaited<ReturnType<typeof openDB
   }
 }
 
+/** Test-only inspection of the physical stores, independent of repository load/list behavior. */
+const storedRecordCounts = (catalogId?: string): Promise<StoredRecordCounts> =>
+  readDatabase(async (database) => {
+    const transaction = database.transaction(['catalogs', 'metadataObjects', 'objectReferences'])
+    const [catalogs, objects, references] = await Promise.all([
+      transaction.objectStore('catalogs').count(catalogId),
+      transaction.objectStore('metadataObjects').index('catalogId').count(catalogId),
+      transaction.objectStore('objectReferences').index('catalogId').count(catalogId),
+    ])
+    return { catalogs, objects, references }
+  })
+
+const deleteStoredObject = (catalogId: string, objectId: string) =>
+  readDatabase(async (database) => void (await database.delete('metadataObjects', [catalogId, objectId])))
+
 globalThis.catalogRepository = {
   fixture: () => toSerializable(identifiedFixture()),
   create: (catalog) => storage.createCatalog(fromSerializable(catalog)),
@@ -147,6 +168,11 @@ globalThis.catalogRepository = {
     version: olderConnection!.version,
     catalog: await olderConnection!.get('catalogs', id),
   }),
+  list: () => storage.listCatalogs(),
+  delete: (ids) => storage.deleteCatalogs(ids),
+  deleteAll: () => storage.deleteAllCatalogs(),
+  storedRecordCounts,
+  deleteStoredObject,
 }
 
 declare global {
@@ -168,5 +194,10 @@ declare global {
     holdOlderConnection(): Promise<void>
     /** Reads through the held connection, which doesn't wait behind a pending upgrade as a new one would. */
     readOlderConnection(id: string): Promise<{ version: number; catalog: unknown }>
+    list(): Promise<SavedCatalogSummary[]>
+    delete(ids: string[]): Promise<void>
+    deleteAll(): Promise<void>
+    storedRecordCounts(catalogId?: string): Promise<StoredRecordCounts>
+    deleteStoredObject(catalogId: string, objectId: string): Promise<void>
   }
 }
