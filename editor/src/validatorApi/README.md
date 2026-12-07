@@ -1,0 +1,42 @@
+# Data.gov validator check
+
+"Check with Data.gov" sends the open catalog to the harvester's validator API, the authoritative DCAT-US validator
+([ADR 0014](../../../docs/decisions/0014-browser-only-metadata-editor.md)), and shows what it returns. It sits beside the in-browser advisory check
+(`src/validation/`) and is independent of it: its own state (`useValidatorApiCheck`), results region
+(`ValidatorApiResults`) and screen-reader status. It shares only `assemble()`, to send the catalog as it would export,
+and the busy-label timer `useDelayedFlag`. The export warning dialog still depends only on the advisory check.
+
+## The request
+
+`checkWithValidatorApi` in `client.ts`:
+
+```
+POST https://harvest.data.gov/api/v1/validate/document?schema=dcatus3.0%20catalog&fetch_method=paste
+Content-Type: application/json
+<the assembled catalog>
+```
+
+It is anonymous (`credentials: 'omit'`), and gives up after 30 s (`VALIDATOR_TIMEOUT_MS`), since CloudFront ends
+requests at 30 s and the validator stops at 25 s. The catalog leaves the browser only when the user asks, and a hint
+beside the button says where it goes. Leaving the catalog aborts the request without a result.
+
+## Outcomes
+
+| Response | Outcome | Shown |
+|---|---|---|
+| 200 with `validation_errors` and `validation_warnings` arrays | `checked` | "No errors found", or "Fix these N errors" listing each `path: message` |
+| Other 4xx | `refused` | The validator's `{error}` message, or a general one when the body is not JSON |
+| 429 | `unavailable` | "too many requests" |
+| 5xx, network or CORS failure, timeout, malformed 200 | `unavailable` | "Validation unavailable" |
+
+A catalog is valid only when a `checked` result has no errors; no failure is ever shown as a pass. DCAT-US 3.0 errors
+come as `["", "$.path, message"]` and are split into the JSON path and message; errors with no path, such as duplicate
+identifiers, are kept whole. Warnings are listed but never make the catalog invalid. `validation_incomplete` and
+`warnings_incomplete` (the validator's 1,000-item caps) add a note that the list stopped at its limit. Any edit after a
+check shows "Changed since last check".
+
+## CSP
+
+`connect-src https://harvest.data.gov` (`cf/security-headers.conf`, and the dev server in `vite.config.ts`) is the
+only connection the editor may make. `harvest-dev.data.gov` is behind basic auth, so the browser can't call it
+anonymously; there is one validator URL, production.
