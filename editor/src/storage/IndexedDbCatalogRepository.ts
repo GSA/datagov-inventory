@@ -195,23 +195,23 @@ export class IndexedDbCatalogRepository implements CatalogRepository {
       clearTimeout(slow)
       this.setWaitingForAnotherTab(false)
     }
-    const opening = openDB<CatalogDatabase>(this.databaseName, migrations.length, {
-      upgrade: (database, oldVersion, _newVersion, transaction) => {
-        stopWaiting()
-        migrated = runMigrations(
-          migrations,
-          database as unknown as MigrationDatabase,
-          transaction as unknown as MigrationTransaction,
-          oldVersion,
-        )
-      },
-      blocked: () => this.setWaitingForAnotherTab(true),
-      blocking: (_currentVersion, _blockedVersion, event) => {
-        ;(event.target as IDBDatabase).close()
-        this.database = undefined
-      },
-    })
     try {
+      const opening = openDB<CatalogDatabase>(this.databaseName, migrations.length, {
+        upgrade: (database, oldVersion, _newVersion, transaction) => {
+          stopWaiting()
+          migrated = runMigrations(
+            migrations,
+            database as unknown as MigrationDatabase,
+            transaction as unknown as MigrationTransaction,
+            oldVersion,
+          )
+        },
+        blocked: () => this.setWaitingForAnotherTab(true),
+        blocking: (_currentVersion, _blockedVersion, event) => {
+          ;(event.target as IDBDatabase).close()
+          this.database = undefined
+        },
+      })
       return await this.migratedConnection(opening, () => migrated)
     } finally {
       stopWaiting()

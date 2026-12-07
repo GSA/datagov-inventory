@@ -201,6 +201,23 @@ test('IndexedDbCatalogRepository reports an upgrade that failed after its transa
   expectSameGraph(await page.evaluate((id) => catalogRepository.load(id), saved.id), saved)
 })
 
+test('IndexedDbCatalogRepository does not report waiting for another tab when opening throws synchronously', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.goto(harness)
+  await page.evaluate(() => {
+    IDBFactory.prototype.open = () => {
+      throw new DOMException('Origin cannot use IndexedDB.', 'SecurityError')
+    }
+  })
+
+  expect(await page.evaluate(() => catalogRepository.loadError('any'))).toMatchObject({ code: 'failed' })
+  await page.clock.runFor(5000)
+
+  expect(await page.evaluate(() => catalogRepository.waitingForAnotherTab())).toBe(false)
+})
+
 test('IndexedDbCatalogRepository reports an upgrade blocked by another tab, and upgrades once that tab closes', async ({
   page,
   context,
