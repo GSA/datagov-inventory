@@ -236,11 +236,12 @@ export class IndexedDbCatalogRepository implements CatalogRepository {
       if (await migrated()) throw error
       throw new CatalogStorageError('upgrade-failed', 'Browser storage could not be upgraded.')
     }
-    const incompleteUpgrade = new IncompleteUpgrade(this.databaseName)
-    if (!(await migrated())) incompleteUpgrade.record(database.version)
-    if (incompleteUpgrade.blocks(database.version)) {
+    if (!(await migrated())) {
       database.close()
-      throw upgradeIncomplete()
+      throw new CatalogStorageError(
+        'upgrade-incomplete',
+        'A browser storage upgrade committed before its migrations finished.',
+      )
     }
     return database
   }
@@ -267,41 +268,6 @@ async function runMigrations(
     console.error(`Browser storage upgrade to version ${version + 1} failed: ${errorName(error)}`)
     abortQuietly(transaction)
     return false
-  }
-}
-
-const upgradeIncomplete = () =>
-  new CatalogStorageError('upgrade-incomplete', 'A browser storage upgrade committed before its migrations finished.')
-
-/**
- * Remembers a version whose upgrade committed before its migrations finished, so its half-migrated records stay closed
- * on every later open until a newer migration upgrades past it.
- */
-class IncompleteUpgrade {
-  private readonly key: string
-
-  constructor(databaseName: string) {
-    this.key = `${databaseName}:incomplete-upgrade`
-  }
-
-  record(version: number) {
-    this.storage()?.setItem(this.key, String(version))
-  }
-
-  blocks(version: number): boolean {
-    const storage = this.storage()
-    const incomplete = Number(storage?.getItem(this.key) ?? 0)
-    if (incomplete && version > incomplete) storage?.removeItem(this.key)
-    return version <= incomplete
-  }
-
-  /** `undefined` where the browser blocks local storage, which then can't record an incomplete upgrade. */
-  private storage(): Storage | undefined {
-    try {
-      return globalThis.localStorage
-    } catch {
-      return undefined
-    }
   }
 }
 

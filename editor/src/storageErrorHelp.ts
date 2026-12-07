@@ -20,11 +20,11 @@ const HELP: Partial<Record<CatalogStorageErrorCode, StorageErrorHelp>> = {
       'deletes them, and work from your last exported catalog file.',
   },
   'upgrade-incomplete': {
-    heading: 'Work from your last exported catalog file',
+    heading: 'Saved browser data may be incomplete',
     guidance:
-      'An update to browser storage did not finish, so the catalogs saved in this browser may be incomplete and the ' +
-      "editor won't open them. Don't clear this site's data, which deletes them. Work from your last exported catalog " +
-      'file until a fixed version of the editor is available.',
+      'The browser storage update failed after changes were committed. Your saved catalogs may be incomplete or ' +
+      "inconsistent. Reloading will not retry the failed update. Keep any exported catalog files, and don't clear " +
+      "this site's browser data, which deletes saved catalogs.",
   },
 }
 

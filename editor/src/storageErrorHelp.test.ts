@@ -13,8 +13,8 @@ describe('storageErrorHelp', () => {
       guidance: expect.stringMatching(/could not be upgraded.*don't clear this site's data/s),
     })
     expect(storageErrorHelp(new CatalogStorageError('upgrade-incomplete', 'Incomplete.'))).toEqual({
-      heading: 'Work from your last exported catalog file',
-      guidance: expect.not.stringMatching(/not been changed/),
+      heading: 'Saved browser data may be incomplete',
+      guidance: expect.stringMatching(/may be incomplete.*will not retry/s),
     })
   })
 
