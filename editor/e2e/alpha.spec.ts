@@ -19,9 +19,10 @@ async function expectBanner(page: Page) {
 
 test('every page says it is an alpha, and links to the help page', async ({ page }) => {
   for (const [path, heading] of [
-    ['/', 'Edit your DCAT-US 3.0 catalog in this browser'],
+    ['/', 'Edit your DCAT-US 3.0 catalog in this browser'],   // initial visit
+    ['/', 'Saved catalogs'],  // subsequent visit
     ['/import', 'Import a catalog'],
-    ['/editor', 'No catalog open'],
+    ['/editor', 'Invalid editor address'],
     ['/editor/byND73XUQ6eHsUP6ks4Kog', 'Catalog not found in this browser'],
     ['/editor/not-a-catalog-token', 'Invalid editor address'],
     ['/help', 'Help'],
