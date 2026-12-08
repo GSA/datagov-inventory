@@ -210,10 +210,12 @@ test('opens an object in a 3,000-dataset catalog and limits a filter that matche
   await expect(tree(page).getByRole('treeitem')).toHaveCount(1 + 3_000)
 
   await filter(page).fill('json download')
+  // The filter is deferred, so on a slow runner filtering 3,000 datasets can take longer than the default wait.
   await expect(page.getByRole('status').filter({ hasText: 'match' })).toHaveText(
     '3,000 objects match. Showing the first 200: type more to narrow them down.',
+    { timeout: 15_000 },
   )
-  await expect(tree(page).getByRole('treeitem')).toHaveCount(1 + 200 * 2)
+  await expect(tree(page).getByRole('treeitem')).toHaveCount(1 + 200 * 2, { timeout: 15_000 })
   await filter(page).fill('water use 2995')
   await expect(tree(page).getByRole('treeitem')).toHaveText([
     'Generated catalog of 3,000 datasets',

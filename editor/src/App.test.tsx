@@ -7,6 +7,8 @@ const { listCatalogs } = vi.hoisted(() => ({ listCatalogs: vi.fn() }))
 vi.mock('./storage/IndexedDbCatalogRepository', () => ({
   IndexedDbCatalogRepository: class {
     listCatalogs = listCatalogs
+    isWaitingForAnotherTab = () => false
+    subscribeToWaitingForAnotherTab = () => () => {}
   },
 }))
 

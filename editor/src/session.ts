@@ -43,6 +43,8 @@ export interface CatalogContextValue {
   saveStatus: SaveStatus
   /** Failure from the latest autosave attempt, when `saveStatus` is `not-saved`. */
   saveError?: Error
+  /** Whether browser storage is waiting for another tab to close its connection, as an upgrade does. */
+  waitingForAnotherTab: boolean
 }
 
 export const CatalogContext = createContext<CatalogContextValue | undefined>(undefined)

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { GovBanner, Header, Title } from '@trussworks/react-uswds'
 import {
   createRootRoute,
@@ -129,6 +129,7 @@ export default function App() {
   const hasUnsavedChangesRef = useRef(false)
   const catalogGeneration = useRef(0)
   useUnsavedChangesWarning(hasUnsavedChangesRef)
+  const waitingForAnotherTab = useSyncExternalStore(catalogStorage.subscribeToWaitingForAnotherTab, catalogStorage.isWaitingForAnotherTab)
 
   /**
    * Sets the open catalog (which could be no catalog) and resets save and undo state.
@@ -300,6 +301,7 @@ export default function App() {
       copyObject: handleCopyObject,
       saveStatus,
       saveError,
+      waitingForAnotherTab,
     }}>
       <ValidationProvider>
         <RouterProvider router={router} />
