@@ -279,9 +279,13 @@ for (const width of [375, 1440]) {
       const tree = await box(page, '.editor-nav')
 
       // Leaving a field without typing changes nothing.
-      await page.getByRole('form', { name: `Edit ${DATASET}` }).getByRole('textbox', { name: /^Title/ }).focus()
+      const form = page.getByRole('form', { name: `Edit ${DATASET}` })
+      const title = form.getByRole('textbox', { name: /^Title/ })
+      await expect(form.locator('.validation-badge--valid')).toBeVisible()
+      await title.focus()
       await page.keyboard.press('Tab')
       await expect(checkText(page)).toContainText('✓ No errors found')
+      await expect(form.locator('.validation-badge--valid')).toBeVisible()
 
       await editDescription(page)
       await expect(checkText(page)).toHaveText(new RegExp(`^Changed since last check \\(${TIME}\\)$`))

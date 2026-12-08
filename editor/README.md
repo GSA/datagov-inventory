@@ -99,8 +99,12 @@ services outside the catalog's own lists.
 An accepted catalog is stored in this browser's IndexedDB before the editor opens. Subsequent edits autosave; the
 editor reports Saving, Saved, or Not saved. Reloading an identified `/editor/<catalog-token>...` address restores that
 catalog and optional object from browser storage. The copy is per browser and device, is not a backup, and is lost if
-site data is cleared. When the path changes, focus moves to the new page's `h1` (or, within the editor, to the object's 
-heading) and the tab title changes.
+site data is cleared. Opening a catalog takes an exclusive Web Lock for that catalog ID, so a second tab cannot edit
+the same catalog; different catalogs can be edited in different tabs. A blocked tab offers Try again and All catalogs,
+and editing fails closed when Web Locks or a secure browser context is unavailable. The lock is held while its tab
+remains open, including while viewing Saved catalogs, and is released when that tab closes or opens a different
+catalog. Delete actions in another tab are not coordinated by this initial lock step. When the path changes, focus
+moves to the new page's `h1` (or, within the editor, to the object's heading) and the tab title changes.
 
 When saved catalogs exist, the start page lists them and supports confirmed deletion of one catalog or all browser-local
 catalogs.

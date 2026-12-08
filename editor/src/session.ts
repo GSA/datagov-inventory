@@ -8,7 +8,7 @@ import { editorPath } from './objectRoute'
 import type { SavedCatalogSummary } from './storage/CatalogRepository'
 
 export type SaveStatus = 'saved' | 'saving' | 'not-saved'
-export type RestoreResult = 'opened' | 'not-found'
+export type RestoreResult = 'opened' | 'not-found' | 'locked'
 
 export interface CatalogContextValue {
   /** The working copy open in this tab, if any. */

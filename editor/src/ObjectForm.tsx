@@ -58,6 +58,7 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
    * this render still holds the old one, which would put the removed or replaced value back.
    */
   const handleFieldBlur = (fieldName: string, value: unknown = formState[fieldName]) => {
+    if (Object.is(object.properties[fieldName], value)) return
     updateObject(object.id, { properties: { [fieldName]: value } })
     markStale(object.id)
   }
