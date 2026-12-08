@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { GovBanner, Header, SiteAlert, Title } from '@trussworks/react-uswds'
+import { GovBanner, Header, NavMenuButton, PrimaryNav, SiteAlert, Title } from '@trussworks/react-uswds'
 import {
   createRootRoute,
   createRoute,
@@ -39,6 +39,7 @@ const catalogStorage = new IndexedDbCatalogRepository()
  * catalog tree keeps focus in the tree, so the user can keep moving through it (#23).
  */
 function Layout() {
+  const [menuOpen, setMenuOpen] = useState(false)
   const router = useRouter()
   useEffect(
     () =>
@@ -53,6 +54,8 @@ function Layout() {
       }),
     [router],
   )
+  const close = () => setMenuOpen(false)
+
   return (
     <>
       <GovBanner />
@@ -65,15 +68,41 @@ function Layout() {
           </Link>
         </p>
       </SiteAlert>
-      <Header basic>
+      <Header basic showMobileOverlay={menuOpen}>
         <div className="usa-nav-container">
           <div className="usa-navbar">
             <Title>
-              <Link to="/">
+              <Link to="/" onClick={close}>
                 Inventory Editor
               </Link>
             </Title>
+            <NavMenuButton label="Menu" onClick={() => setMenuOpen(!menuOpen)} />
           </div>
+          <PrimaryNav
+            aria-label="Primary"
+            mobileExpanded={menuOpen}
+            onToggleMobileNav={close}
+            items={[
+              <Link
+                key="catalogs"
+                to="/"
+                className="usa-nav__link"
+                activeProps={{ className: 'usa-current' }}
+                onClick={close}
+              >
+                <span>Catalogs</span>
+              </Link>,
+              <Link
+                key="help"
+                to="/help"
+                className="usa-nav__link"
+                activeProps={{ className: 'usa-current' }}
+                onClick={close}
+              >
+                <span>Help</span>
+              </Link>,
+            ]}
+          />
         </div>
       </Header>
       <main id="main-content" className="grid-container-widescreen padding-bottom-8">
