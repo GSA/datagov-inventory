@@ -29,6 +29,7 @@ import Editor from './Editor'
 import CatalogsPage from './CatalogsPage'
 import Help from './Help'
 import { IndexedDbCatalogRepository } from './storage/IndexedDbCatalogRepository'
+import { acquireCatalogEditLock, type CatalogEditLease } from './storage/CatalogEditLock'
 import { useUnsavedChangesWarning } from './useUnsavedChangesWarning'
 
 const catalogStorage = new IndexedDbCatalogRepository()
@@ -168,6 +169,9 @@ export default function App() {
   const autosaveQueue = useRef(new AutosaveQueue<CatalogWorkspace>((catalog) => catalogStorage.saveCatalog(catalog)))
   const hasUnsavedChangesRef = useRef(false)
   const catalogGeneration = useRef(0)
+  const activeEditLease = useRef<{ id: string; lease: CatalogEditLease } | undefined>(undefined)
+  const pendingRestores = useRef(new Map<string, Promise<RestoreResult>>())
+  const ownershipTransitions = useRef(Promise.resolve())
   useUnsavedChangesWarning(hasUnsavedChangesRef)
   const waitingForAnotherTab = useSyncExternalStore(catalogStorage.subscribeToWaitingForAnotherTab, catalogStorage.isWaitingForAnotherTab)
 
@@ -190,19 +194,68 @@ export default function App() {
    */
   const flushAutosave = useCallback(() => autosaveQueue.current.flush(), [])
 
-  const createAndOpen = useCallback(async (catalog: CatalogWorkspace) => {
+  const runOwnershipTransition = useCallback(<T,>(transition: () => Promise<T>): Promise<T> => {
+    const operation = ownershipTransitions.current.then(transition)
+    ownershipTransitions.current = operation.then(() => undefined, () => undefined)
+    return operation
+  }, [])
+
+  const releaseCurrentCatalog = useCallback(async () => {
+    const active = activeEditLease.current
+    if (!active) return
     await flushAutosave()
-    await catalogStorage.createCatalog(catalog)
-    installDurableCatalog(catalog)
+    await active.lease.release()
+    if (activeEditLease.current === active) {
+      activeEditLease.current = undefined
+      installDurableCatalog(undefined)
+    }
   }, [flushAutosave, installDurableCatalog])
 
-  const restoreAndOpen = useCallback(async (id: string): Promise<RestoreResult> => {
-    await flushAutosave()
-    const catalog = await catalogStorage.loadCatalog(id)
-    if (!catalog) return 'not-found'
-    installDurableCatalog(catalog)
-    return 'opened'
-  }, [flushAutosave, installDurableCatalog])
+  const createAndOpen = useCallback((catalog: CatalogWorkspace) => runOwnershipTransition(async () => {
+    await releaseCurrentCatalog()
+    const lease = await acquireCatalogEditLock(catalog.id)
+    if (!lease) throw new Error('This catalog is already being edited in another tab.')
+    try {
+      await catalogStorage.createCatalog(catalog)
+      activeEditLease.current = { id: catalog.id, lease }
+      installDurableCatalog(catalog)
+    } catch (error) {
+      await lease.release()
+      throw error
+    }
+  }), [installDurableCatalog, releaseCurrentCatalog, runOwnershipTransition])
+
+  const restoreAndOpen = useCallback((id: string): Promise<RestoreResult> => {
+    const pending = pendingRestores.current.get(id)
+    if (pending) return pending
+
+    const restore = async (): Promise<RestoreResult> => {
+      if (activeEditLease.current?.id === id) return 'opened'
+      await releaseCurrentCatalog()
+      const lease = await acquireCatalogEditLock(id)
+      if (!lease) return 'locked'
+      try {
+        const catalog = await catalogStorage.loadCatalog(id)
+        if (!catalog) {
+          await lease.release()
+          return 'not-found'
+        }
+        activeEditLease.current = { id, lease }
+        installDurableCatalog(catalog)
+        return 'opened'
+      } catch (error) {
+        await lease.release()
+        throw error
+      }
+    }
+
+    const operation = runOwnershipTransition(restore)
+    pendingRestores.current.set(id, operation)
+    void operation.finally(() => {
+      if (pendingRestores.current.get(id) === operation) pendingRestores.current.delete(id)
+    }).catch(() => {})
+    return operation
+  }, [installDurableCatalog, releaseCurrentCatalog, runOwnershipTransition])
 
   const listCatalogs = useCallback(() => catalogStorage.listCatalogs(), [])
 
@@ -210,12 +263,22 @@ export default function App() {
     const deletesOpenCatalog = !!open && ids.includes(open.id)
     if (deletesOpenCatalog) await autosaveQueue.current.discardPendingAndWait()
     await catalogStorage.deleteCatalogs(ids)
+    const active = activeEditLease.current
+    if (active && ids.includes(active.id)) {
+      await active.lease.release()
+      if (activeEditLease.current === active) activeEditLease.current = undefined
+    }
     if (deletesOpenCatalog) installDurableCatalog(undefined)
   }, [open, installDurableCatalog])
 
   const deleteAllCatalogs = useCallback(async () => {
     await autosaveQueue.current.discardPendingAndWait()
     await catalogStorage.deleteAllCatalogs()
+    const active = activeEditLease.current
+    if (active) {
+      await active.lease.release()
+      if (activeEditLease.current === active) activeEditLease.current = undefined
+    }
     installDurableCatalog(undefined)
   }, [installDurableCatalog])
 
