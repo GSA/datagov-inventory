@@ -328,13 +328,19 @@ Generated models are committed to the repo (not in `.gitignore`) to avoid rebuil
 
 ## Deployment
 
-The [Deploy editor](../.github/workflows/deploy-editor.yml) workflow builds the app, copies `dist/` into `cf/public/` and pushes it to the cloud.gov `development` space as a static site served by nginx (`manifest.yml`, `cf/`). It runs on every push to `main` that touches `editor/` or the workflow, or by hand from the Actions tab (on `main` only: the job is skipped for any other branch). To roll back, revert the bad commit on `main`; the revert redeploys.
+The editor is a static site served by nginx (`manifest.yml`, `cf/`), deployed the same way as the other Data.gov apps. The [deploy action](../.github/actions/deploy/action.yml) builds the app, copies `dist/` into `cf/public/`, runs `cf push --strategy rolling` with the space's `vars.<space>.yml`, and smoke-tests the deployed URL.
+
+| Branch | Workflow (job) | Space | URL |
+|---|---|---|---|
+| `develop` | [Commit](../.github/workflows/commit.yml) (`deploy-development`) | `development` | https://inventory-editor-dev-datagov.app.cloud.gov |
+| `main` | [Deploy](../.github/workflows/deploy.yml) (`deploy-staging`) | `staging` | https://inventory-editor-stage-datagov.app.cloud.gov |
+| `main`, after staging passes | [Deploy](../.github/workflows/deploy.yml) (`deploy-prod`) | `prod` | https://inventory-next.data.gov |
+
+To try a branch on development, merge it into `develop` and push. Deploy can also be run by hand from the Actions tab (on `main` only: the jobs are skipped for any other branch). To roll back, revert the bad commit on `main`; the revert redeploys.
 
 The security headers, including the CSP, are set in [`cf/security-headers.conf`](cf/security-headers.conf). Paths outside `/assets/` that don't match a file serve `index.html`, so deep links work; missing files under `/assets/` return 404.
 
-URL: https://inventory-editor-dev-datagov.app.cloud.gov
-
-The workflow needs `CF_SERVICE_USER` and `CF_SERVICE_AUTH` secrets on the `development` GitHub environment: the credentials of a `space-deployer` [cloud.gov service account](https://cloud.gov/docs/services/cloud-gov-service-account/) in `gsa-datagov`/`development`. Limit that environment's deployment branches to `main`.
+Each GitHub environment (`development`, `staging`, `prod`) needs `CF_SERVICE_USER` and `CF_SERVICE_AUTH` secrets: the credentials of a `space-deployer` [cloud.gov service account](https://cloud.gov/docs/services/cloud-gov-service-account/) in the matching `gsa-datagov` space. Their passwords expire every 90 days. `inventory-next.data.gov` is an `external-domain` service in the `prod` space.
 
 ## Documentation
 
