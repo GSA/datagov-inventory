@@ -67,10 +67,6 @@ export default function Help() {
       <h2>Known limits</h2>
       <ul className="usa-list">
         <li>DCAT-US 3.0 JSON only. It does not open data.json (DCAT-US 1.1) or JSON-LD files.</li>
-        <li>
-          One catalog open at a time. Importing another opens it in place of the open one, and the earlier one stays in
-          this browser at its own address.
-        </li>
         <li>Tested with catalogs of up to 3,000 datasets.</li>
         <li>Automated tests run in Chromium, the engine in Chrome and Edge. Firefox and Safari are not tested yet.</li>
       </ul>

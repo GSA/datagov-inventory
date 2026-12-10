@@ -108,8 +108,6 @@ test('the help page explains how to give feedback, storage, the check, and the k
   await test.step('known limits and the browsers tested', async () => {
     await expect(main.locator('h2:has-text("Known limits") + ul > li')).toHaveText([
       'DCAT-US 3.0 JSON only. It does not open data.json (DCAT-US 1.1) or JSON-LD files.',
-      'One catalog open at a time. Importing another opens it in place of the open one, and the earlier one stays ' +
-        'in this browser at its own address.',
       'Tested with catalogs of up to 3,000 datasets.',
       'Automated tests run in Chromium, the engine in Chrome and Edge. Firefox and Safari are not tested yet.',
     ])
