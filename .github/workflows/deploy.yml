@@ -1,0 +1,61 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    name: deploy to staging space
+    # workflow_dispatch can be run on any branch; this skips the job there.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://inventory-editor-stage-datagov.app.cloud.gov
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true # the build bundles the DCAT-US schema from editor/schema/dcat-us
+
+      - name: Deploy via composite action
+        uses: ./.github/actions/deploy
+        with:
+          cf_space: staging
+          cf_username: ${{ secrets.CF_SERVICE_USER }}
+          cf_password: ${{ secrets.CF_SERVICE_AUTH }}
+          app_url: https://inventory-editor-stage-datagov.app.cloud.gov
+
+  deploy-prod:
+    name: deploy to prod space
+    needs: deploy-staging
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: prod
+      url: https://inventory-next.data.gov
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true # the build bundles the DCAT-US schema from editor/schema/dcat-us
+
+      - name: Deploy via composite action
+        uses: ./.github/actions/deploy
+        with:
+          cf_space: prod
+          cf_username: ${{ secrets.CF_SERVICE_USER }}
+          cf_password: ${{ secrets.CF_SERVICE_AUTH }}
+          app_url: https://inventory-next.data.gov
