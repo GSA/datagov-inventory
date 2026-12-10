@@ -17,6 +17,8 @@ export interface CatalogContextValue {
   createAndOpen: (catalog: CatalogWorkspace) => Promise<void>
   /** Loads and opens a workspace by stable id, or reports that browser storage has no match. */
   restoreAndOpen: (id: string) => Promise<RestoreResult>
+  /** Saves outstanding edits and releases this tab's ownership when it leaves the editor. */
+  leaveEditor: () => Promise<void>
   /** Lists all working copies saved by this editor in this browser. */
   listCatalogs: () => Promise<SavedCatalogSummary[]>
   /** Deletes the identified browser-local working copies. */

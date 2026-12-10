@@ -49,6 +49,46 @@ test('blocks a second tab from editing the same catalog and lets it retry after 
   }
 })
 
+test('opens a catalog from Saved catalogs after its previous owner closes', async ({ page }) => {
+  const ownerTab = await page.context().newPage()
+  await openSampleCatalog(ownerTab)
+  await page.goto('/')
+
+  try {
+    await page.getByRole('link', { name: 'Example Agency Catalog' }).click()
+    await expect(page.getByRole('heading', { name: 'Catalog already being edited' })).toBeVisible()
+
+    await ownerTab.close()
+    await page.getByRole('link', { name: 'All catalogs' }).click()
+    await page.getByRole('link', { name: 'Example Agency Catalog' }).click()
+    await expect(page.getByRole('form', { name: 'Edit Example Agency Catalog' })).toBeVisible()
+  } finally {
+    if (!ownerTab.isClosed()) await ownerTab.close()
+  }
+})
+
+test('releases ownership after saving when the owner navigates to Saved catalogs', async ({ page }) => {
+  const catalogUrl = await openSampleCatalog(page)
+  await page.getByRole('textbox', { name: /^Title/ }).fill('Saved before leaving editor')
+  await page.getByRole('textbox', { name: /^Title/ }).blur()
+
+  const secondTab = await page.context().newPage()
+  try {
+    await secondTab.goto(catalogUrl)
+    await expect(secondTab.getByRole('heading', { name: 'Catalog already being edited' })).toBeVisible()
+
+    await page.getByRole('link', { name: 'All catalogs' }).click()
+    await expect(page.getByRole('heading', { name: 'Saved catalogs' })).toBeVisible()
+    await secondTab.getByRole('button', { name: 'Try again' }).click()
+
+    const restoredForm = secondTab.getByRole('form', { name: 'Edit Saved before leaving editor' })
+    await expect(restoredForm).toBeVisible()
+    await expect(restoredForm.getByRole('textbox', { name: /^Title/ })).toHaveValue('Saved before leaving editor')
+  } finally {
+    await secondTab.close()
+  }
+})
+
 test('allows different catalogs to be edited in separate tabs', async ({ page }) => {
   await openSampleCatalog(page)
   const secondTab = await page.context().newPage()
