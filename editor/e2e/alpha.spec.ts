@@ -82,7 +82,7 @@ test('the help page explains how to give feedback, storage, the check, and the k
   await expect(main.getByRole('heading', { level: 2 })).toHaveText([
     'Give feedback',
     'Where your catalog is kept',
-    'What “Validate catalog” checks',
+    'How your catalog is checked',
     'Known limits',
   ])
 
@@ -96,13 +96,21 @@ test('the help page explains how to give feedback, storage, the check, and the k
     await expect(main.getByRole('link', { name: 'Saved catalogs' })).toHaveAttribute('href', '/')
   })
 
-  await test.step('the check: advisory, the schema version, not the official validator', async () => {
+  await test.step('both checks: the advisory one in this browser, and the Data.gov validator', async () => {
+    await expect(main.locator('h2:has-text("How your catalog is checked") ~ h3')).toHaveText([
+      'Validate catalog',
+      'Check with Data.gov',
+      'How they differ',
+    ])
     const pin = JSON.parse(readFileSync(new URL('../schema/dcat-us.pin.json', import.meta.url), 'utf8'))
-    const check = main.locator('h2:has-text("Validate catalog") + p')
+    const check = main.locator('h3:has-text("Validate catalog") + p')
     await expect(check).toContainText('The check is advisory.')
     await expect(check).toContainText('DCAT-US 3.0 schema as of')
     await expect(check).toContainText(`GSA/dcat-us commit ${pin.commit.slice(0, 7)}`)
     await expect(check).toContainText('It is not the official Data.gov validator')
+    const dataGov = main.locator('h3:has-text("Check with Data.gov") + p')
+    await expect(dataGov).toContainText('to the Data.gov validator at harvest.data.gov')
+    await expect(dataGov).toContainText('never reports a pass')
   })
 
   await test.step('known limits and the browsers tested', async () => {

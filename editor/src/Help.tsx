@@ -15,8 +15,8 @@ const pinnedOn = new Date(`${pin.date.slice(0, 10)}T00:00:00Z`).toLocaleDateStri
 })
 
 /**
- * What the alpha is, how to give feedback (first, as the banner promises it), where catalogs are kept, what the check
- * means, and its known limits (#32). `usa-prose measure-4` gives paragraphs the size and width of the lists' items.
+ * What the alpha is, how to give feedback (first, as the banner promises it), where catalogs are kept, how the two
+ * checks differ, and its known limits (#32). `usa-prose measure-4` gives paragraphs the size and width of the lists' items.
  */
 export default function Help() {
   usePageTitle('Help')
@@ -57,12 +57,33 @@ export default function Help() {
         </li>
       </ul>
 
-      <h2>What “Validate catalog” checks</h2>
+      <h2>How your catalog is checked</h2>
+      <p className="usa-prose measure-4">
+        The editor has two checks, both run from the buttons above the catalog. Neither changes your catalog.
+      </p>
+      <h3>Validate catalog</h3>
       <p className="usa-prose measure-4">
         The check is advisory. It compares your catalog with the DCAT-US 3.0 schema as of {pinnedOn} (GSA/dcat-us
-        commit {pin.commit.slice(0, 7)}), in this browser. It is not the official Data.gov validator, so Data.gov may
-        still report problems when it harvests your catalog.
+        commit {pin.commit.slice(0, 7)}), in this browser, so nothing is sent anywhere. Errors show on each dataset,
+        distribution and contact, and exporting warns you if the last check found any. It is not the official Data.gov
+        validator, so Data.gov may still report problems when it harvests your catalog.
       </p>
+      <h3>Check with Data.gov</h3>
+      <p className="usa-prose measure-4">
+        This sends your catalog, as it would be exported, to the Data.gov validator at harvest.data.gov: the same
+        checks Data.gov runs when it harvests your catalog. It lists the errors and warnings that the validator returns.
+        Only errors need fixing before you publish. If the validator can&apos;t be reached, it says so and never reports
+        a pass.
+      </p>
+      <h3>How they differ</h3>
+      <ul className="usa-list">
+        <li>Validate catalog runs in this browser. Check with Data.gov sends your catalog to harvest.data.gov.</li>
+        <li>
+          Validate catalog checks only the schema. Check with Data.gov is the official result, and can find problems
+          the schema alone does not, such as duplicate identifiers.
+        </li>
+        <li>Validate catalog works offline. Check with Data.gov needs a connection and can take up to 30 seconds.</li>
+      </ul>
 
       <h2>Known limits</h2>
       <ul className="usa-list">
