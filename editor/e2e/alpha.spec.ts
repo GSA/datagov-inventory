@@ -57,13 +57,15 @@ test('a first visit is told where the catalog is kept, before importing', async 
       await page.goto(path)
       await expect(notice(page)).toHaveText(
         'Where your catalog is kept: in this browser, on this device. It is not sent anywhere or backed up, so ' +
-          "export it to keep a copy. To remove it, clear this site's data in your browser settings. " +
+          "export it to keep a copy. To remove it, delete it on the Saved catalogs page or clear this site's data in " +
+          'your browser settings. ' +
           'More about where your catalog is kept',
       )
       await expect(notice(page).getByRole('link', { name: 'More about where your catalog is kept' })).toHaveAttribute(
         'href',
         '/help',
       )
+      await expect(notice(page).getByRole('link', { name: 'Saved catalogs' })).toHaveAttribute('href', '/')
       await expectNoAxeViolations(page)
     })
   }
@@ -88,7 +90,10 @@ test('the help page explains how to give feedback, storage, the check, and the k
     await expect(main).toContainText('Each catalog you import stays in this browser, on this device')
     await expect(main).toContainText('It is not uploaded or sent anywhere.')
     await expect(main).toContainText('It is not backed up.')
-    await expect(main).toContainText("To remove it, clear this site's data in your browser settings.")
+    await expect(main).toContainText(
+      "To remove it, delete it on the Saved catalogs page or clear this site's data in your browser settings.",
+    )
+    await expect(main.getByRole('link', { name: 'Saved catalogs' })).toHaveAttribute('href', '/')
   })
 
   await test.step('the check: advisory, the schema version, not the official validator', async () => {

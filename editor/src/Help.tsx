@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import pin from '../schema/dcat-us.pin.json'
 import { usePageTitle } from './session'
 
@@ -47,8 +48,12 @@ export default function Help() {
         <li>It is not uploaded or sent anywhere. The site&apos;s security settings block the editor from sending data.</li>
         <li>It is not backed up. Export it to keep a copy.</li>
         <li>
-          To remove it, clear this site&apos;s data in your browser settings. It is also lost if the browser clears site
-          data itself, for example when the device runs low on space, or when a private window closes.
+          To remove it, delete it on the{' '}
+          <Link to="/" className="usa-link">
+            Saved catalogs
+          </Link>{' '}
+          page or clear this site&apos;s data in your browser settings. It is also lost if the browser clears site data
+          itself, for example when the device runs low on space, or when a private window closes.
         </li>
       </ul>
 
