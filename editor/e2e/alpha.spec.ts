@@ -5,7 +5,7 @@ import { test, expect, expectNoAxeViolations } from './fixtures'
 // #32: the alpha banner on every page, the notice on where the catalog is kept, the help page, and the feedback link.
 
 const banner = (page: Page) => page.getByRole('region', { name: 'Alpha' })
-const notice = (page: Page) => page.locator('.usa-alert').filter({ hasText: 'Where your catalog is kept:' })
+const notice = (page: Page) => page.locator('.usa-alert').filter({ hasText: 'Where your catalogs are kept:' })
 const FEEDBACK_URL = 'https://github.com/GSA/datagov-inventory/issues/new?template=alpha-feedback.yml'
 
 async function expectBanner(page: Page) {
@@ -56,12 +56,12 @@ test('a first visit is told where the catalog is kept, before importing', async 
     await test.step(path, async () => {
       await page.goto(path)
       await expect(notice(page)).toHaveText(
-        'Where your catalog is kept: in this browser, on this device. It is not sent anywhere or backed up, so ' +
-          "export it to keep a copy. To remove it, delete it on the Saved catalogs page or clear this site's data in " +
-          'your browser settings. ' +
-          'More about where your catalog is kept',
+        'Where your catalogs are kept: Catalogs are saved only in this browser, on this device—not on a server. ' +
+          'Export them to keep a backup. You can delete catalogs from browser storage on the Saved catalogs page or ' +
+          "by clearing this site's data in your browser settings. " +
+          'More about where your catalogs are kept',
       )
-      await expect(notice(page).getByRole('link', { name: 'More about where your catalog is kept' })).toHaveAttribute(
+      await expect(notice(page).getByRole('link', { name: 'More about where your catalogs are kept' })).toHaveAttribute(
         'href',
         '/help',
       )

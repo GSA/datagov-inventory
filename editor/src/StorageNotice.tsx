@@ -10,14 +10,14 @@ export default function StorageNotice() {
   return (
     <Alert type="info" slim className="margin-y-3 maxw-tablet-lg">
       <AlertText>
-        <strong>Where your catalog is kept:</strong> in this browser, on this device. It is not sent anywhere or backed
-        up, so export it to keep a copy. To remove it, delete it on the{' '}
+        <strong>Where your catalogs are kept:</strong> Catalogs are saved only in this browser, on this device—not on a
+        server. Export them to keep a backup. You can delete catalogs from browser storage on the{' '}
         <Link to="/" className="usa-link">
           Saved catalogs
         </Link>{' '}
-        page or clear this site&apos;s data in your browser settings.{' '}
+        page or by clearing this site&apos;s data in your browser settings.{' '}
         <Link to="/help" className="usa-link">
-          More about where your catalog is kept
+          More about where your catalogs are kept
         </Link>
       </AlertText>
     </Alert>

@@ -90,7 +90,7 @@ test('import page alerts keep the icon clear of the text', async ({ page }) => {
   await page.goto('/import')
 
   // Info, slim: where the catalog is kept (#32).
-  await expectIconClearOfText(page, page.locator('.usa-alert--info').filter({ hasText: 'Where your catalog is kept:' }))
+  await expectIconClearOfText(page, page.locator('.usa-alert--info').filter({ hasText: 'Where your catalogs are kept:' }))
   // The alpha banner, a slim site alert (#32).
   await expectIconClearOfText(page, page.getByRole('region', { name: 'Alpha' }))
 
