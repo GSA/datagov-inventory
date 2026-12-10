@@ -69,6 +69,12 @@ test('a first visit is told where the catalog is kept, before importing', async 
       await expectNoAxeViolations(page)
     })
   }
+
+  await test.step('the Saved catalogs page, on a later visit', async () => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
+    await expect(notice(page)).toBeVisible()
+  })
 })
 
 test('the help page explains how to give feedback, storage, the check, and the known limits', async ({ page }) => {

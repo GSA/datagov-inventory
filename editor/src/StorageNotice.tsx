@@ -2,9 +2,9 @@ import { Alert, AlertText } from '@trussworks/react-uswds'
 import { Link } from '@tanstack/react-router'
 
 /**
- * Where catalogs are kept, shown on the start and import pages on every visit (#32), so it needs no "seen" flag in
- * storage. Below each page's main action, so a phone still shows it first. Catalogs are removed on the Saved catalogs
- * page (#85) or by clearing the browser's site data.
+ * Where catalogs are kept, shown on the start, import and Saved catalogs pages on every visit (#32), so it needs no
+ * "seen" flag in storage. Below each page's main action, so a phone still shows it first. Catalogs are removed on the
+ * Saved catalogs page (#85) or by clearing the browser's site data.
  */
 export default function StorageNotice() {
   return (
