@@ -39,21 +39,33 @@ export default function Help() {
         </a>
       </p>
 
-      <h2>Where your catalog is kept</h2>
+      <h2>Where your catalogs are kept</h2>
       <ul className="usa-list">
         <li>
-          Each catalog you import stays in this browser, on this device, until you clear this site&apos;s data. Another
-          browser or device can&apos;t see it.
+          Catalogs are saved in this browser, on this device—not on a server. Another browser or device cannot access
+          them.
         </li>
-        <li>It is not uploaded or sent anywhere. The site&apos;s security settings block the editor from sending data.</li>
-        <li>It is not backed up. Export it to keep a copy.</li>
         <li>
-          To remove it, delete it on the{' '}
+          Browser storage is isolated by origin. Other websites you visit in your browser cannot read your saved
+          catalogs.
+        </li>
+        <li>
+          Browser storage can be lost. Clearing this site&apos;s data, removing your browser profile, or closing a
+          private browsing session can erase your catalogs. Your browser may also clear stored data when your device
+          runs low on space.
+        </li>
+        <li>Your catalogs are not backed up anywhere. Export any catalog you can&apos;t afford to lose.</li>
+        <li>
+          You can delete one catalog or all catalogs from the{' '}
           <Link to="/" className="usa-link">
             Saved catalogs
           </Link>{' '}
-          page or clear this site&apos;s data in your browser settings. It is also lost if the browser clears site data
-          itself, for example when the device runs low on space, or when a private window closes.
+          page. Clearing this site&apos;s data in your browser settings also removes all catalogs saved here.
+        </li>
+        <li>
+          Catalogs only leave this browser to be validated and only on request. Validating with “Check with Data.gov”
+          sends your catalog to https://harvest.data.gov/api/v1/validate, which does not store metadata that is sent to
+          it for validation.
         </li>
       </ul>
 

@@ -87,18 +87,27 @@ test('the help page explains how to give feedback, storage, the check, and the k
   const main = page.getByRole('main')
   await expect(main.getByRole('heading', { level: 2 })).toHaveText([
     'Give feedback',
-    'Where your catalog is kept',
+    'Where your catalogs are kept',
     'How your catalog is checked',
     'Known limits',
   ])
 
-  await test.step('where the catalog is kept', async () => {
-    await expect(main).toContainText('Each catalog you import stays in this browser, on this device')
-    await expect(main).toContainText('It is not uploaded or sent anywhere.')
-    await expect(main).toContainText('It is not backed up.')
-    await expect(main).toContainText(
-      "To remove it, delete it on the Saved catalogs page or clear this site's data in your browser settings.",
-    )
+  await test.step('where the catalogs are kept', async () => {
+    await expect(main.locator('h2:has-text("Where your catalogs are kept") + ul > li')).toHaveText([
+      'Catalogs are saved in this browser, on this device—not on a server. Another browser or device cannot access ' +
+        'them.',
+      'Browser storage is isolated by origin. Other websites you visit in your browser cannot read your saved ' +
+        'catalogs.',
+      "Browser storage can be lost. Clearing this site's data, removing your browser profile, or closing a private " +
+        'browsing session can erase your catalogs. Your browser may also clear stored data when your device runs low ' +
+        'on space.',
+      "Your catalogs are not backed up anywhere. Export any catalog you can't afford to lose.",
+      "You can delete one catalog or all catalogs from the Saved catalogs page. Clearing this site's data in your " +
+        'browser settings also removes all catalogs saved here.',
+      'Catalogs only leave this browser to be validated and only on request. Validating with “Check with Data.gov” ' +
+        'sends your catalog to https://harvest.data.gov/api/v1/validate, which does not store metadata that is sent ' +
+        'to it for validation.',
+    ])
     await expect(main.getByRole('link', { name: 'Saved catalogs' })).toHaveAttribute('href', '/')
   })
 
