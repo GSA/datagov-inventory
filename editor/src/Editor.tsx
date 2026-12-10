@@ -481,11 +481,13 @@ function AllCatalogsLink() {
 
 /** A well-formed catalog address with no matching catalog in this browser's storage. */
 function CatalogNotFound() {
+  const heading = useRef<HTMLHeadingElement>(null)
   usePageTitle('Catalog not found')
+  useEffect(() => heading.current?.focus(), [])
   return (
     <>
       <AllCatalogsLink />
-      <h1 tabIndex={-1}>Catalog not found in this browser</h1>
+      <h1 ref={heading} tabIndex={-1}>Catalog not found in this browser</h1>
       <p>
         This address identifies a specific catalog, but it is not available in this browser. It may belong to another
         browser or device, or its site data may have been cleared.

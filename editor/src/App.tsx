@@ -9,7 +9,7 @@ import {
   RouterProvider,
   useRouter,
 } from '@tanstack/react-router'
-import { CatalogContext, RestoreResult, SaveStatus } from './session'
+import { CatalogContext, RestoreResult, SaveStatus, useCatalog } from './session'
 import { AutosaveQueue } from './storage/AutosaveQueue'
 import type { CatalogObject, CatalogWorkspace } from './catalog/types'
 import { keepIndex } from './catalog/uses'
@@ -30,9 +30,24 @@ import CatalogsPage from './CatalogsPage'
 import Help from './Help'
 import { IndexedDbCatalogRepository } from './storage/IndexedDbCatalogRepository'
 import { acquireCatalogEditLock, type CatalogEditLease } from './storage/CatalogEditLock'
+import { CatalogStorageError } from './storage/CatalogRepository'
 import { useUnsavedChangesWarning } from './useUnsavedChangesWarning'
 
 const catalogStorage = new IndexedDbCatalogRepository()
+const CATALOG_DELETION_CHANNEL = 'datagov-inventory-catalog-deletions'
+
+type CatalogDeletionMessage =
+  | { type: 'catalogs-deleted'; ids: string[] }
+  | { type: 'all-catalogs-deleted' }
+
+function isCatalogDeletionMessage(value: unknown): value is CatalogDeletionMessage {
+  if (!value || typeof value !== 'object' || !('type' in value)) return false
+  if (value.type === 'all-catalogs-deleted') return true
+  return value.type === 'catalogs-deleted' &&
+    'ids' in value &&
+    Array.isArray(value.ids) &&
+    value.ids.every((id) => typeof id === 'string')
+}
 
 /**
  * The page frame. When the path changes, focus moves to the new page's main heading, or within the editor to the
@@ -42,18 +57,25 @@ const catalogStorage = new IndexedDbCatalogRepository()
 function Layout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const router = useRouter()
+  const { leaveEditor } = useCatalog()
   useEffect(
     () =>
       router.subscribe('onRendered', ({ fromLocation, toLocation, pathChanged }) => {
-        if (!fromLocation || !pathChanged || document.activeElement?.closest('[role="tree"]')) return
+        if (!fromLocation || !pathChanged) return
         const inEditor = (path: string) => path.startsWith('/editor')
         const object = inEditor(fromLocation.pathname) && inEditor(toLocation.pathname)
+        if (inEditor(fromLocation.pathname) && !inEditor(toLocation.pathname)) {
+          void leaveEditor().catch((error) => {
+            console.error('Could not save changes and release catalog editing ownership:', error)
+          })
+        }
+        if (document.activeElement?.closest('[role="tree"]')) return
         const { focus } = toLocation.state
         ;((focus && document.getElementById(focus)) ||
           (object && document.getElementById('detail-heading')) ||
           document.querySelector('h1'))?.focus()
       }),
-    [router],
+    [leaveEditor, router],
   )
   const close = () => setMenuOpen(false)
 
@@ -163,6 +185,8 @@ declare module '@tanstack/react-router' {
 
 export default function App() {
   const [open, setOpen] = useState<CatalogWorkspace>()
+  const openRef = useRef(open)
+  openRef.current = open
   const [removalHistory, setRemovalHistory] = useState<RemovalRecord>()
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved')
   const [saveError, setSaveError] = useState<Error>()
@@ -170,6 +194,7 @@ export default function App() {
   const hasUnsavedChangesRef = useRef(false)
   const catalogGeneration = useRef(0)
   const activeEditLease = useRef<{ id: string; lease: CatalogEditLease } | undefined>(undefined)
+  const deletionChannel = useRef<BroadcastChannel | undefined>(undefined)
   const pendingRestores = useRef(new Map<string, Promise<RestoreResult>>())
   const ownershipTransitions = useRef(Promise.resolve())
   useUnsavedChangesWarning(hasUnsavedChangesRef)
@@ -211,6 +236,51 @@ export default function App() {
     }
   }, [flushAutosave, installDurableCatalog])
 
+  const leaveEditor = useCallback(() => runOwnershipTransition(releaseCurrentCatalog), [
+    releaseCurrentCatalog,
+    runOwnershipTransition,
+  ])
+
+  const invalidateDeletedCatalogs = useCallback((ids?: readonly string[]) => runOwnershipTransition(async () => {
+    const active = activeEditLease.current
+    const currentOpen = openRef.current
+    const wasOpenDeleted = !!currentOpen && (!ids || ids.includes(currentOpen.id))
+    const activeWasDeleted = !!active && (!ids || ids.includes(active.id))
+    if (!wasOpenDeleted && !activeWasDeleted) return
+
+    installDurableCatalog(undefined)
+    await autosaveQueue.current.discardPendingAndWait()
+    if (activeWasDeleted) {
+      await active.lease.release()
+      if (activeEditLease.current === active) activeEditLease.current = undefined
+    }
+  }), [installDurableCatalog, runOwnershipTransition])
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return
+    const channel = new BroadcastChannel(CATALOG_DELETION_CHANNEL)
+    deletionChannel.current = channel
+    channel.onmessage = ({ data }: MessageEvent<unknown>) => {
+      if (!isCatalogDeletionMessage(data)) return
+      const ids = data.type === 'catalogs-deleted' ? data.ids : undefined
+      void invalidateDeletedCatalogs(ids).catch((error) => {
+        console.error('Could not close the editor after catalog deletion:', error)
+      })
+    }
+    return () => {
+      channel.close()
+      if (deletionChannel.current === channel) deletionChannel.current = undefined
+    }
+  }, [invalidateDeletedCatalogs])
+
+  const announceCatalogDeletion = useCallback((message: CatalogDeletionMessage) => {
+    try {
+      deletionChannel.current?.postMessage(message)
+    } catch (error) {
+      console.error('Could not notify other tabs about catalog deletion:', error)
+    }
+  }, [])
+
   const createAndOpen = useCallback((catalog: CatalogWorkspace) => runOwnershipTransition(async () => {
     await releaseCurrentCatalog()
     const lease = await acquireCatalogEditLock(catalog.id)
@@ -230,7 +300,7 @@ export default function App() {
     if (pending) return pending
 
     const restore = async (): Promise<RestoreResult> => {
-      if (activeEditLease.current?.id === id) return 'opened'
+      if (activeEditLease.current?.id === id && openRef.current?.id === id) return 'opened'
       await releaseCurrentCatalog()
       const lease = await acquireCatalogEditLock(id)
       if (!lease) return 'locked'
@@ -269,7 +339,8 @@ export default function App() {
       if (activeEditLease.current === active) activeEditLease.current = undefined
     }
     if (deletesOpenCatalog) installDurableCatalog(undefined)
-  }, [open, installDurableCatalog])
+    announceCatalogDeletion({ type: 'catalogs-deleted', ids: [...new Set(ids)] })
+  }, [open, installDurableCatalog, announceCatalogDeletion])
 
   const deleteAllCatalogs = useCallback(async () => {
     await autosaveQueue.current.discardPendingAndWait()
@@ -280,7 +351,8 @@ export default function App() {
       if (activeEditLease.current === active) activeEditLease.current = undefined
     }
     installDurableCatalog(undefined)
-  }, [installDurableCatalog])
+    announceCatalogDeletion({ type: 'all-catalogs-deleted' })
+  }, [installDurableCatalog, announceCatalogDeletion])
 
   const autosave = useCallback((catalog: CatalogWorkspace) => {
     const generation = catalogGeneration.current
@@ -297,12 +369,18 @@ export default function App() {
       },
       (error) => {
         if (catalogGeneration.current === generation) {
+          if (error instanceof CatalogStorageError && error.code === 'not-found') {
+            void invalidateDeletedCatalogs([catalog.id]).catch((invalidationError) => {
+              console.error('Could not close the editor after its catalog was deleted:', invalidationError)
+            })
+            return
+          }
           setSaveError(error instanceof Error ? error : new Error(String(error)))
           setSaveStatus('not-saved')
         }
       },
     )
-  }, [])
+  }, [invalidateDeletedCatalogs])
 
   /**
    * All in-memory edits must use this path so the changed workspace is queued for autosave.
@@ -391,6 +469,7 @@ export default function App() {
       open,
       createAndOpen,
       restoreAndOpen,
+      leaveEditor,
       listCatalogs,
       deleteCatalogs,
       deleteAllCatalogs,
