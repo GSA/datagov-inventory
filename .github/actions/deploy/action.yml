@@ -41,8 +41,9 @@ runs:
     - name: Push to cloud.gov
       uses: cloud-gov/cg-cli-tools@8a9e968bbf7b6e798f338f90efcccfaaf4005fe5 # main
       with:
+        # No --no-wait: nginx starts so fast that the rollout finishes before the CLI polls the new process ("Process not found").
         command: >-
-          cf push --strategy rolling --no-wait
+          cf push --strategy rolling
           -f editor/manifest.yml
           --vars-file editor/vars.${{ inputs.cf_space }}.yml
         cf_org: ${{ inputs.cf_org }}
