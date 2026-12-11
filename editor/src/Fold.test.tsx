@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Fold, FOLD_OVER, useFold } from './Fold'
+import { Fold } from './Fold'
+import { FOLD_OVER, useFold } from './useFold'
 
 type Error_ = { message: string }
 
