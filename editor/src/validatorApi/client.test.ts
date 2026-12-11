@@ -116,6 +116,16 @@ describe('checkWithValidatorApi', () => {
     })
   })
 
+  it("reports the proxy's JSON rate-limit block as rate limiting, not unreachable", async () => {
+    const fetch = respond(429, {
+      error: 'Unusual activity detected from your network. Please wait a few minutes and try again.',
+    })
+    expect(await checkWithValidatorApi(catalog, { fetch })).toMatchObject({
+      outcome: 'unavailable',
+      message: RATE_LIMITED_MESSAGE,
+    })
+  })
+
   it.each([500, 502, 503, 504])('reports a %i as unavailable', async (status) => {
     expect(await checkWithValidatorApi(catalog, { fetch: respond(status, { error: 'busy' }) })).toEqual({
       outcome: 'unavailable',

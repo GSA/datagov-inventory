@@ -9,6 +9,7 @@ const TITLE_MISSING = {
   validation_warnings: [],
   issue_summary: [],
 }
+const WAF_BLOCK = { error: 'Unusual activity detected from your network. Please wait a few minutes and try again.' }
 
 async function openSample(page: Page) {
   await page.goto('/import')
@@ -67,6 +68,24 @@ test.describe('Check with Data.gov', () => {
     await checkWithDataGov(page)
 
     await expect(results(page)).toContainText('too many requests')
+  })
+
+  test('reports a rate-limited check without a pass, and the in-browser check still works', async ({ page }) => {
+    await page.route(VALIDATOR, answer(429, WAF_BLOCK))
+    await openSample(page)
+    await checkWithDataGov(page)
+
+    await expect(results(page)).toContainText(
+      'The Data.gov validator is getting too many requests. Try again in a minute.',
+    )
+    await expect(results(page)).not.toContainText('could not be reached')
+    await expect(results(page)).not.toContainText('No errors found')
+
+    await page.getByRole('button', { name: 'Validate catalog' }).click()
+    await expect(page.locator('.catalog-check')).toContainText('No errors found')
+    await page.getByRole('treeitem', { name: 'Air quality readings Dataset' }).click()
+    await expect(page.getByRole('textbox', { name: /^Title/ })).toBeEditable()
+    await expectNoAxeViolations(page)
   })
 
   test("shows the validator's reason when it refuses the catalog", async ({ page }) => {
