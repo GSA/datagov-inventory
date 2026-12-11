@@ -104,7 +104,7 @@ test.describe('Check with Data.gov', () => {
     await expect(button).toHaveAccessibleDescription(/wait a minute/i)
     await expectNoAxeViolations(page)
 
-    await button.click()
+    await button.click({ force: true })
     expect(requests).toBe(1)
 
     await page.clock.fastForward(60_000)
