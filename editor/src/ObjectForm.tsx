@@ -140,7 +140,7 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
           />
         )
       case 'link':
-        return open && <LinkField key={field.name} field={field} object={object} open={open} error={fieldError?.message} />
+        return open && <LinkField key={`${object.id} ${field.name}`} field={field} object={object} open={open} error={fieldError} />
     }
   }
 

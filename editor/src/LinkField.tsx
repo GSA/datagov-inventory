@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Alert, AlertText, Button, ButtonGroup, Label } from '@trussworks/react-uswds'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import type { CatalogGraph, CatalogObject, CatalogWorkspace } from './catalog/types'
 import { usesOf } from './catalog/uses'
 import { candidatesFor, classesFor, linkModeOf, rowId, search } from './links'
 import type { FormField } from './schema'
 import { useCatalog, useEditCopy } from './session'
 import { useValidationContext } from './validation/ValidationContext'
+import type { ValidationError } from './validation/types'
+import { Fold } from './Fold'
+import { FOLD_OVER, useFold } from './useFold'
 import { classLabel } from './labels'
 import { count, isolate, labelOf } from './tree'
 import { editorPath } from './objectRoute'
@@ -29,8 +32,8 @@ export function LinkField({
   field: FormField
   object: CatalogObject
   open: CatalogWorkspace
-  /** The schema check's message for this field, such as that a required one is empty. */
-  error?: string
+  /** The schema check's first error for this field, such as that a required one is empty; a new one opens the list. */
+  error?: ValidationError
 }) {
   const { removeLink, linkObject, createObject } = useCatalog()
   const catalog = open.catalog
@@ -50,6 +53,12 @@ export function LinkField({
   const section = useRef<HTMLDivElement>(null)
   /** The row to focus once it renders: the object just added. */
   const focusRow = useRef<string>(undefined)
+  const message = error?.message
+  const focus = useRouterState({ select: (s) => s.location.state.focus })
+  // Decided once, so the toggle doesn't come or go as objects are added or removed.
+  const [long] = useState(() => ids.length > FOLD_OVER)
+  // A row that focus is going to ("Back to …") must be shown, or focus would fall to the page.
+  const fold = useFold(long, { revealOn: error, opened: ids.some((id) => rowId(field.name, id) === focus) })
 
   const handleRemove = (index: number, childId: string, label: string) => {
     removeLink(object.id, field.name, childId)
@@ -66,6 +75,7 @@ export function LinkField({
     linkObject(object.id, field.name, picked.id, single)
     markStale(object.id)
     focusRow.current = picked.id
+    fold.reveal()
     const n = (uses.get(picked.id)?.length ?? 0) + 1
     setStatus(`Added ${isolate(labelOf(picked))} to ${field.label}.${n > 1 ? ` It is now used in ${places(n)}.` : ''}`)
   }
@@ -84,84 +94,98 @@ export function LinkField({
   return (
     // A group, not a region: a form with 40 class-valued fields would fill the landmarks list.
     <div ref={section} role="group" aria-labelledby={headingId} className="margin-top-4 padding-top-3 border-top-1px border-base-lighter">
-      <h3 id={headingId} className="font-sans-md margin-y-0">
-        {field.label}
-        {field.required && <abbr title="required" className="usa-hint usa-hint--required"> *</abbr>}
-      </h3>
-      {field.helpText && <p className="usa-hint margin-y-05">{field.helpText}</p>}
-      <p className="usa-hint margin-top-05 margin-bottom-0">
-        Holds {single ? 'one' : 'one or more'}: {classList(classes)}.
-      </p>
-      {error && (
-        <span id={`field-${field.name}-error`} className="usa-error-message" role="alert">
-          {error}
-        </span>
-      )}
-      {field.required && ids.length === 0 && !error && (
-        <Alert type="warning" slim className="margin-top-1">
-          <AlertText>This required field has no values</AlertText>
-        </Alert>
-      )}
-      {ids.length > 0 && (
-        <ul className="usa-list usa-list--unstyled">
-          {ids.map((childId, index) => {
-            const child = catalog.objects.get(childId)
-            // Do not expose an internal UUID when a dangling link is encountered.
-            const label = child ? labelOf(child) : 'Missing linked object'
-            const n = uses.get(childId)?.length ?? 0
-            return (
-              <li key={childId} className="link-row margin-top-1">
-                {child ? (
-                  <Link
-                    id={rowId(field.name, childId)}
-                    ref={(el) => {
-                      if (el && focusRow.current === childId) {
-                        focusRow.current = undefined
-                        el.focus()
-                      }
-                    }}
-                    to="/editor/$"
-                    params={{ _splat: editorPath(open, child) }}
-                    state={{ from: object.id }}
-                    className="usa-link text-bold"
-                  >
+      <Fold
+        {...fold}
+        id={`field-${field.name}-list`}
+        level="h3"
+        headingClassName="font-sans-md margin-y-0"
+        count={ids.length}
+        title={
+          <span id={headingId}>
+            {field.label}
+            {field.required && <abbr title="required" className="usa-hint usa-hint--required"> *</abbr>}
+          </span>
+        }
+        details={
+          <>
+            {field.helpText && <p className="usa-hint margin-y-05">{field.helpText}</p>}
+            <p className="usa-hint margin-top-05 margin-bottom-0">
+              Holds {single ? 'one' : 'one or more'}: {classList(classes)}.
+            </p>
+            {message && (
+              <span id={`field-${field.name}-error`} className="usa-error-message" role="alert">
+                {message}
+              </span>
+            )}
+            {field.required && ids.length === 0 && !message && (
+              <Alert type="warning" slim className="margin-top-1">
+                <AlertText>This required field has no values</AlertText>
+              </Alert>
+            )}
+          </>
+        }
+      >
+        {ids.length > 0 && (
+          <ul className="usa-list usa-list--unstyled">
+            {ids.map((childId, index) => {
+              const child = catalog.objects.get(childId)
+              // Do not expose an internal UUID when a dangling link is encountered.
+              const label = child ? labelOf(child) : 'Missing linked object'
+              const n = uses.get(childId)?.length ?? 0
+              return (
+                <li key={childId} className="link-row margin-top-1">
+                  {child ? (
+                    <Link
+                      id={rowId(field.name, childId)}
+                      ref={(el) => {
+                        if (el && focusRow.current === childId) {
+                          focusRow.current = undefined
+                          el.focus()
+                        }
+                      }}
+                      to="/editor/$"
+                      params={{ _splat: editorPath(open, child) }}
+                      state={{ from: object.id }}
+                      className="usa-link text-bold"
+                    >
+                      <bdi>{label}</bdi>
+                    </Link>
+                  ) : (
                     <bdi>{label}</bdi>
-                  </Link>
-                ) : (
-                  <bdi>{label}</bdi>
-                )}
-                <span className="text-base-dark">
-                  {child && ` ${classLabel(child.dcatClass)}`}
-                  {n > 1 && ` · Used in ${places(n)}`}
-                </span>
-                <span className="link-row__actions">
-                  {child && n > 1 && (
+                  )}
+                  <span className="text-base-dark">
+                    {child && ` ${classLabel(child.dcatClass)}`}
+                    {n > 1 && ` · Used in ${places(n)}`}
+                  </span>
+                  <span className="link-row__actions">
+                    {child && n > 1 && (
+                      <Button
+                        type="button"
+                        unstyled
+                        onClick={() => editCopy(object, field.name, child)}
+                        aria-label={`Edit a copy for this one: ${label}`}
+                      >
+                        Edit a copy for this one
+                      </Button>
+                    )}
                     <Button
+                      ref={(el) => {
+                        removeRefs.current[index] = el
+                      }}
                       type="button"
                       unstyled
-                      onClick={() => editCopy(object, field.name, child)}
-                      aria-label={`Edit a copy for this one: ${label}`}
+                      onClick={() => handleRemove(index, childId, label)}
+                      aria-label={`Remove ${label} from ${field.label}`}
                     >
-                      Edit a copy for this one
+                      Remove
                     </Button>
-                  )}
-                  <Button
-                    ref={(el) => {
-                      removeRefs.current[index] = el
-                    }}
-                    type="button"
-                    unstyled
-                    onClick={() => handleRemove(index, childId, label)}
-                    aria-label={`Remove ${label} from ${field.label}`}
-                  >
-                    Remove
-                  </Button>
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Fold>
       {single && ids.length > 0 ? (
         <p className="usa-hint">Holds one {classList(classes)}. To use a different one, remove this one first.</p>
       ) : (
