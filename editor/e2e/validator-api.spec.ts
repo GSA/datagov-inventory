@@ -88,6 +88,32 @@ test.describe('Check with Data.gov', () => {
     await expectNoAxeViolations(page)
   })
 
+  test('waits a minute after rate limiting before it checks again, then checks normally', async ({ page }) => {
+    await page.clock.install()
+    let requests = 0
+    await page.route(VALIDATOR, (route) => {
+      requests += 1
+      return requests === 1 ? answer(429, WAF_BLOCK)(route) : answer(200, NO_ERRORS)(route)
+    })
+    await openSample(page)
+    const button = page.getByRole('button', { name: 'Check with Data.gov' })
+
+    await button.click()
+    await expect(results(page)).toContainText('too many requests')
+    await expect(button).toHaveAttribute('aria-disabled', 'true')
+    await expect(button).toHaveAccessibleDescription(/wait a minute/i)
+    await expectNoAxeViolations(page)
+
+    await button.click()
+    expect(requests).toBe(1)
+
+    await page.clock.fastForward(60_000)
+    await expect(button).not.toHaveAttribute('aria-disabled')
+    await button.click()
+    await expect(results(page)).toContainText('No errors found')
+    expect(requests).toBe(2)
+  })
+
   test("shows the validator's reason when it refuses the catalog", async ({ page }) => {
     await page.route(VALIDATOR, answer(422, { error: 'This catalog took too long to check.' }))
     await openSample(page)
