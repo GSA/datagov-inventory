@@ -357,3 +357,7 @@ a:focus:not(:focus-visible) {
 .object-form button:focus-visible {
   outline-offset: 0.25rem;
 }
+/* USWDS removes the required star's underline only inside .usa-form, which would narrow this form to 20rem. */
+.object-form abbr[title='required'] {
+  text-decoration: none;
+}
