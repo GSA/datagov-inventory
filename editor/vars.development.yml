@@ -1,0 +1,4 @@
+---
+app_name: inventory-editor
+instances: 1
+route_external: inventory-editor-dev-datagov.app.cloud.gov

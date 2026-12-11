@@ -1,12 +1,13 @@
 ---
-# Deployed by .github/workflows/deploy-editor.yml, which builds dist/ into cf/public/ first.
+# Deployed by .github/actions/deploy, which builds dist/ into cf/public/ first.
 applications:
-  - name: inventory-editor
+  - name: ((app_name))
     buildpacks:
       - nginx_buildpack
     path: cf
     memory: 64M
+    instances: ((instances))
     health-check-type: http
     health-check-http-endpoint: /
     routes:
-      - route: inventory-editor-dev-datagov.app.cloud.gov
+      - route: ((route_external))
