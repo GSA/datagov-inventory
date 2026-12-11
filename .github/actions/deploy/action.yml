@@ -1,0 +1,78 @@
+name: "Deploy inventory-editor"
+description: "Build the editor and deploy it to cloud.gov"
+
+inputs:
+  cf_space:
+    description: "Cloud Foundry space (development, staging, prod)"
+    required: true
+  cf_org:
+    description: "Cloud Foundry org"
+    required: false
+    default: "gsa-datagov"
+  cf_username:
+    description: "Cloud Foundry service user"
+    required: true
+  cf_password:
+    description: "Cloud Foundry service auth"
+    required: true
+  app_url:
+    description: "Base URL for the smoke test (set per environment)"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Node
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: editor/.nvmrc
+        cache: npm
+        cache-dependency-path: editor/package-lock.json
+
+    - name: Build
+      shell: bash
+      working-directory: editor
+      run: |
+        npm ci
+        npm run schema:check # fails if the schema submodule is missing
+        npm run build
+        cp -R dist cf/public
+
+    - name: Push to cloud.gov
+      uses: cloud-gov/cg-cli-tools@8a9e968bbf7b6e798f338f90efcccfaaf4005fe5 # main
+      with:
+        # No --no-wait: nginx starts so fast that the rollout finishes before the CLI polls the new process ("Process not found").
+        command: >-
+          cf push --strategy rolling
+          -f editor/manifest.yml
+          --vars-file editor/vars.${{ inputs.cf_space }}.yml
+        cf_org: ${{ inputs.cf_org }}
+        cf_space: ${{ inputs.cf_space }}
+        cf_username: ${{ inputs.cf_username }}
+        cf_password: ${{ inputs.cf_password }}
+
+    - name: Smoke test
+      shell: bash
+      env:
+        APP_URL: ${{ inputs.app_url }}
+      run: |
+        check() { # url, then header patterns that must all be present
+          headers=$(curl -fsS --compressed --retry 3 --retry-all-errors -o /dev/null -D - "$1")
+          echo "== $1"; echo "$headers"
+          shift
+          for h in "$@"; do grep -qi "^$h" <<<"$headers" || { echo "missing: $h"; exit 1; }; done
+          if grep -qi '^set-cookie:' <<<"$headers"; then echo "unexpected cookie"; exit 1; fi
+        }
+        for path in / /smoke-test/deep/link; do
+          check "$APP_URL$path" 'HTTP/[0-9.]* 200' 'content-type: text/html' \
+            "content-security-policy: .*connect-src https://harvest\.data\.gov;" 'strict-transport-security:' \
+            'x-content-type-options: nosniff' 'referrer-policy: no-referrer' 'x-frame-options: deny'
+        done
+        asset=$(curl -fsS "$APP_URL/" | grep -oE '/assets/[^"]+\.js' | head -1)
+        test -n "$asset"
+        check "$APP_URL$asset" 'content-type: text/javascript' 'cache-control: .*immutable' \
+          'content-encoding: gzip' 'vary: accept-encoding'
+        # The entry bundle must carry the DCAT-US schema (the submodule was checked out) and no source map URL.
+        js=$(curl -fsS --compressed "$APP_URL$asset")
+        grep -q 'dcat-us/3.0.0/definitions/dataset' <<<"$js" || { echo "DCAT-US schema not bundled"; exit 1; }
+        if grep -q 'sourceMappingURL' <<<"$js"; then echo "unexpected sourceMappingURL"; exit 1; fi
