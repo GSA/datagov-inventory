@@ -48,7 +48,7 @@ export async function checkWithValidatorApi(document: unknown, options: Options 
 }
 
 async function resultOf(response: Response): Promise<ValidatorApiResult> {
-  if (response.status === 429) return { outcome: 'unavailable', message: RATE_LIMITED_MESSAGE }
+  if (response.status === 429) return { outcome: 'unavailable', message: RATE_LIMITED_MESSAGE, rateLimited: true }
   if (response.status >= 500) return { outcome: 'unavailable', message: UNAVAILABLE_MESSAGE }
   const body: unknown = await response.json().catch(() => undefined)
   if (!response.ok) return { outcome: 'refused', message: refusalOf(body) }
