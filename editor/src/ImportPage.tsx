@@ -5,12 +5,12 @@ import {
   AlertText,
   Button,
   FileInput,
-  type FileInputRef, Icon,
+  type FileInputRef,
   Label,
   Select,
   Textarea,
 } from '@trussworks/react-uswds'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { loadCatalog } from './loadCatalog'
 import { useCatalog, usePageTitle } from './session'
 import type { DecomposedCatalog } from './catalog/decompose'
@@ -89,14 +89,11 @@ export default function ImportPage() {
 
   return (
     <>
-      <Link to="/" className="usa-link display-inline-flex flex-align-center gap-05 margin-top-1">
-        <Icon.ArrowBack aria-hidden="true" focusable={false} size={3}/>
-        All catalogs
-      </Link>
       <h1 tabIndex={-1}>Import a catalog</h1>
       <p className="usa-intro">
         Choose your organization&apos;s DCAT-US 3.0 catalog: one JSON file with all its datasets, even thousands.
       </p>
+      <StorageNotice className="maxw-tablet-lg" />
       <div className="tablet:grid-col-8 margin-top-4">
         <Label htmlFor="catalog-file" className="text-bold">
           Choose a DCAT-US 3.0 JSON file
@@ -118,7 +115,6 @@ export default function ImportPage() {
           }}
         />
       </div>
-      <StorageNotice />
 
       <div id="loading" className={loading ? 'margin-top-4' : undefined}>
         {/* Always rendered, so screen readers announce the text when it appears. */}

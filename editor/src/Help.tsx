@@ -21,7 +21,7 @@ const pinnedOn = new Date(`${pin.date.slice(0, 10)}T00:00:00Z`).toLocaleDateStri
 export default function Help() {
   usePageTitle('Help')
   return (
-    <div className="tablet:grid-col-8">
+    <div className="tablet:grid-col-8 text-break">
       <h1 tabIndex={-1}>Help</h1>
       <p className="usa-intro">
         This editor is an alpha, so keep your original file and check the file you export before you publish it.
@@ -39,8 +39,8 @@ export default function Help() {
         </a>
       </p>
 
-      <h2>Where your catalogs are kept</h2>
-      <ul className="usa-list">
+      <h2 id="catalog-storage" tabIndex={-1}>Where your catalogs are stored</h2>
+      <ul className="usa-list font-body-sm">
         <li>
           Catalogs are saved in this browser, on this device—not on a server. Another browser or device cannot access
           them.
@@ -88,7 +88,7 @@ export default function Help() {
         a pass.
       </p>
       <h3>How they differ</h3>
-      <ul className="usa-list">
+      <ul className="usa-list font-body-sm">
         <li>Validate catalog runs in this browser. Check with Data.gov sends your catalog to harvest.data.gov.</li>
         <li>
           Validate catalog checks only the schema. Check with Data.gov is the official result, and can find problems
@@ -98,7 +98,7 @@ export default function Help() {
       </ul>
 
       <h2>Known limits</h2>
-      <ul className="usa-list">
+      <ul className="usa-list font-body-sm">
         <li>DCAT-US 3.0 JSON only. It does not open data.json (DCAT-US 1.1) or JSON-LD files.</li>
         <li>Tested with catalogs of up to 3,000 datasets.</li>
         <li>Automated tests run in Chromium, the engine in Chrome and Edge. Firefox and Safari are not tested yet.</li>

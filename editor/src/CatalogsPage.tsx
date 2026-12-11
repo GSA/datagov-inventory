@@ -5,7 +5,6 @@ import { useCatalog, usePageTitle } from './session'
 import { catalogPath } from './objectRoute'
 import type { SavedCatalogSummary } from './storage/CatalogRepository'
 import StartPage from './StartPage'
-import StorageNotice from './StorageNotice'
 import { readUiSession, updateUiSession } from './storage/uiSession'
 
 type CatalogsState =
@@ -81,7 +80,7 @@ export default function CatalogsPage() {
   usePageTitle('Saved catalogs')
   const { listCatalogs, deleteCatalogs, deleteAllCatalogs } = useCatalog()
   const [state, setState] = useState<CatalogsState>({ status: 'loading' })
-  const [firstRootVisit] = useState(() => !readUiSession().hasVisitedRoot)
+  const [hasHadCatalog, setHasHadCatalog] = useState(() => Boolean(readUiSession().hasHadCatalog))
   const [confirm, setConfirm] = useState<{ type: 'catalog'; id: string } | { type: 'all' }>()
   const [result, setResult] = useState<string>()
   const [actionError, setActionError] = useState<Error>()
@@ -91,13 +90,18 @@ export default function CatalogsPage() {
   const load = useCallback(() => {
      setState({ status: 'loading' })
      void listCatalogs().then(
-       (catalogs) => setState({ status: 'ready', catalogs }),
+        (catalogs) => {
+          if (catalogs.length > 0) {
+            updateUiSession((current) => ({ ...current, hasHadCatalog: true }))
+            setHasHadCatalog(true)
+          }
+          setState({ status: 'ready', catalogs })
+        },
        (error) => setState({ status: 'error', error: error instanceof Error ? error : new Error(String(error)) }),
      )
   }, [listCatalogs])
 
   useEffect(load, [load])
-  useEffect(() => updateUiSession((current) => ({ ...current, hasVisitedRoot: true })), [])
 
   useEffect(() => {
     if (confirm?.type === 'all') keepCatalogsButton.current?.focus()
@@ -125,18 +129,25 @@ export default function CatalogsPage() {
 
   return (
     <>
-      {firstRootVisit && !result && state.status === 'ready' && state.catalogs.length === 0 ? <StartPage /> : (
+      {!hasHadCatalog && !result && state.status === 'ready' && state.catalogs.length === 0 ? <StartPage /> : (
         <>
           <div className="catalog-page-heading">
             <h1 tabIndex={-1} className="margin-y-0">Saved catalogs</h1>
             <Link to="/import" className="usa-button margin-0">Add a catalog</Link>
           </div>
-          <StorageNotice />
+          <Alert type="info" slim className="margin-y-3 width-full maxw-tablet-lg">
+            <AlertText>
+              Your catalogs are saved only in this browser, on this device. Export backups in case your browser data is cleared.{' '}
+              <Link to="/help" hash="catalog-storage" state={{ focus: 'catalog-storage' }} className="usa-link">
+                More about catalog storage
+              </Link>
+            </AlertText>
+          </Alert>
         </>
       )}
       {result && <Alert type="success" slim role="status"><AlertText>{result}</AlertText></Alert>}
       {actionError && <Alert type="error" slim role="alert"><AlertText>Catalogs could not be deleted. {actionError.message}</AlertText></Alert>}
-      {state.status === 'ready' && state.catalogs.length === 0 && (!firstRootVisit || result) && (
+      {state.status === 'ready' && state.catalogs.length === 0 && (hasHadCatalog || result) && (
         <p>No catalogs are saved in this browser.</p>
       )}
 

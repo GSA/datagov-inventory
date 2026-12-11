@@ -24,7 +24,7 @@ describe('App', () => {
       await screen.findByRole('heading', { level: 1, name: 'Edit your DCAT-US 3.0 catalog in this browser' }),
     ).toBeInTheDocument()
     expect(screen.getByText(/An official website of the United States government/i)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Add a catalog' })).toHaveAttribute('href', '/import')
+    expect(screen.getByRole('link', { name: 'Import your catalog' })).toHaveAttribute('href', '/import')
     expect(screen.getByRole('link', { name: 'Catalogs' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/help')
   })
