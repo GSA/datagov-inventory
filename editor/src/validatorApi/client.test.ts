@@ -109,10 +109,11 @@ describe('checkWithValidatorApi', () => {
     expect(await checkWithValidatorApi(catalog, { fetch })).toEqual({ outcome: 'refused', message: NOT_CHECKED_MESSAGE })
   })
 
-  it('reports rate limiting as unavailable', async () => {
+  it('reports rate limiting as unavailable, marked as rate limited', async () => {
     expect(await checkWithValidatorApi(catalog, { fetch: respond(429, '') })).toEqual({
       outcome: 'unavailable',
       message: RATE_LIMITED_MESSAGE,
+      rateLimited: true,
     })
   })
 
