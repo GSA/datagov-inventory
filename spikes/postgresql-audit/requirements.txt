@@ -1,0 +1,10 @@
+alembic==1.20.1
+Mako==1.4.3
+MarkupSafe==3.0.4
+postgresql-audit==0.18.0
+psycopg==3.3.10
+psycopg-binary==3.3.10
+SQLAlchemy==2.1.10
+SQLAlchemy-Utils==0.43.0
+typing_extensions==4.16.0
+tzdata==2026.6
