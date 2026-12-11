@@ -29,6 +29,7 @@ import Editor from './Editor'
 import CatalogsPage from './CatalogsPage'
 import Help from './Help'
 import { IndexedDbCatalogRepository } from './storage/IndexedDbCatalogRepository'
+import { updateUiSession } from './storage/uiSession'
 import { useUnsavedChangesWarning } from './useUnsavedChangesWarning'
 
 const catalogStorage = new IndexedDbCatalogRepository()
@@ -176,6 +177,7 @@ export default function App() {
    * Call only after a successful storage operation, not for in-memory edits.
    */
   const installDurableCatalog = useCallback((catalog: CatalogWorkspace | undefined) => {
+    if (catalog) updateUiSession((current) => ({ ...current, hasHadCatalog: true }))
     catalogGeneration.current++
     hasUnsavedChangesRef.current = false
     setOpen(catalog)
