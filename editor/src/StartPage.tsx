@@ -9,8 +9,8 @@ export default function StartPage() {
       <p className="usa-intro">
         Open your organization&apos;s catalog, review its datasets, and download a file ready for Data.gov to harvest.
       </p>
-      <Link to="/import" className="usa-button margin-y-3">Add a catalog</Link>
-      <StorageNotice />
+      <Link to="/import" className="usa-button margin-y-1">Import your catalog</Link>
+      <StorageNotice className="maxw-tablet" />
       <ol className="usa-process-list">
         <li className="usa-process-list__item">
           <h2 className="usa-process-list__heading">Import your catalog</h2>

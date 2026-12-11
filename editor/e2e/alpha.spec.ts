@@ -5,7 +5,8 @@ import { test, expect, expectNoAxeViolations } from './fixtures'
 // #32: the alpha banner on every page, the notice on where the catalog is kept, the help page, and the feedback link.
 
 const banner = (page: Page) => page.getByRole('region', { name: 'Alpha' })
-const notice = (page: Page) => page.locator('.usa-alert').filter({ hasText: 'Where your catalogs are kept:' })
+const storageLink = (page: Page) => page.getByRole('link', { name: 'More about catalog storage', exact: true })
+const notice = (page: Page) => storageLink(page).locator('..')
 const FEEDBACK_URL = 'https://github.com/GSA/datagov-inventory/issues/new?template=alpha-feedback.yml'
 
 async function expectBanner(page: Page) {
@@ -20,7 +21,7 @@ async function expectBanner(page: Page) {
 test('every page says it is an alpha, and links to the help page', async ({ page }) => {
   for (const [path, heading] of [
     ['/', 'Edit your DCAT-US 3.0 catalog in this browser'],   // initial visit
-    ['/', 'Saved catalogs'],  // subsequent visit
+    ['/', 'Edit your DCAT-US 3.0 catalog in this browser'],  // still no catalog in this session
     ['/import', 'Import a catalog'],
     ['/editor', 'Invalid editor address'],
     ['/editor/byND73XUQ6eHsUP6ks4Kog', 'Catalog not found in this browser'],
@@ -56,26 +57,119 @@ test('a first visit is told where the catalog is kept, before importing', async 
     await test.step(path, async () => {
       await page.goto(path)
       await expect(notice(page)).toHaveText(
-        'Where your catalogs are kept: Catalogs are saved only in this browser, on this device—not on a server. ' +
-          'Export them to keep a backup. You can delete catalogs from browser storage on the Saved catalogs page or ' +
-          "by clearing this site's data in your browser settings. " +
-          'More about where your catalogs are kept',
+        "Your catalogs are saved only in this browser, on this device. They aren't uploaded when you import them. More about catalog storage",
       )
-      await expect(notice(page).getByRole('link', { name: 'More about where your catalogs are kept' })).toHaveAttribute(
+      await expect(storageLink(page)).toHaveAttribute(
         'href',
-        '/help',
+        '/help#catalog-storage',
       )
-      await expect(notice(page).getByRole('link', { name: 'Saved catalogs' })).toHaveAttribute('href', '/')
+      const comesBefore = await notice(page).evaluate((element, path) => {
+        const action = path === '/' ? document.querySelector('a.usa-button[href="/import"]') : document.getElementById('catalog-file')
+        return Boolean(action && (element.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING))
+      }, path)
+      expect(comesBefore).toBe(path === '/import')
       await expectNoAxeViolations(page)
     })
   }
 
   await test.step('the Saved catalogs page, on a later visit', async () => {
+    await page.getByLabel('Sample catalog').selectOption('minimal-catalog.json')
+    await page.getByRole('button', { name: 'Load sample' }).click()
+    await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
-    await expect(notice(page)).toBeVisible()
+    await expect(notice(page)).toHaveText('Your catalogs are saved only in this browser, on this device. Export backups in case your browser data is cleared. More about catalog storage')
+    await storageLink(page).focus()
+    await expect(storageLink(page)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL('/help#catalog-storage')
+    await expect(page.getByRole('heading', { level: 2, name: 'Where your catalogs are stored' })).toBeFocused()
+    await expectNoAxeViolations(page)
   })
 })
+
+test('saved catalogs show the backup notice with and without catalogs', async ({ page }) => {
+  await page.goto('/import')
+  await page.getByLabel('Sample catalog').selectOption('minimal-catalog.json')
+  await page.getByRole('button', { name: 'Load sample' }).click()
+  await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
+  await page.getByRole('link', { name: 'All catalogs', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
+  await expect(notice(page)).toHaveText('Your catalogs are saved only in this browser, on this device. Export backups in case your browser data is cleared. More about catalog storage')
+  await expect(storageLink(page)).toHaveAttribute('href', '/help#catalog-storage')
+  for (const width of [320, 375, 1440]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await expectNoAxeViolations(page)
+  }
+  await page.getByRole('button', { name: 'Delete all catalogs', exact: true }).click()
+  await page.getByRole('button', { name: 'Delete all catalogs', exact: true }).click()
+  await expect(page.getByText('No catalogs are saved in this browser.')).toBeVisible()
+  await expect(notice(page)).toContainText('Export backups in case your browser data is cleared.')
+  for (const width of [320, 375, 1440]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await expectNoAxeViolations(page)
+  }
+})
+
+for (const width of [320, 375, 1440]) {
+  test(`storage alerts use their page width caps and reflow at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 })
+    for (const path of ['/', '/import']) {
+      await page.goto(path)
+      await expect(page.locator(path === '/' ? '.usa-process-list' : '.usa-file-input')).toBeVisible()
+      await expect(storageLink(page)).toBeVisible()
+      const dimensions = await page.evaluate((path) => {
+        const alert = document.querySelector('.usa-alert--info')!
+        const content = document.querySelector(path === '/' ? '.usa-process-list' : '.usa-file-input')!
+        return {
+          alert: alert.getBoundingClientRect().width,
+          content: content.getBoundingClientRect().width,
+          available: document.getElementById('main-content')!.clientWidth -
+            parseFloat(getComputedStyle(document.getElementById('main-content')!).paddingLeft) -
+            parseFloat(getComputedStyle(document.getElementById('main-content')!).paddingRight),
+          cap: parseFloat(getComputedStyle(document.documentElement).fontSize) * (path === '/' ? 40 : 55),
+          overflow: document.documentElement.scrollWidth > innerWidth,
+        }
+      }, path)
+      expect(Math.abs(dimensions.alert - Math.min(dimensions.available, dimensions.cap))).toBeLessThan(1)
+      if (path === '/import' && width === 1440) expect(dimensions.alert).toBeGreaterThan(dimensions.content)
+      expect(dimensions.overflow).toBe(false)
+      await expectNoAxeViolations(page)
+    }
+  })
+}
+
+for (const width of [320, 375, 1440]) {
+  test(`Help body typography is consistent and reflows at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 })
+    await page.goto('/help')
+    await expect(page.getByRole('heading', { level: 1, name: 'Help' })).toBeVisible()
+    const typography = await page.getByRole('main').evaluate((main) => {
+      const styles = Array.from(main.querySelectorAll('p:not(.usa-intro), li')).map((element) => {
+        const style = getComputedStyle(element)
+        return { size: style.fontSize, family: style.fontFamily, lineHeight: style.lineHeight }
+      })
+      return {
+        styles,
+        listSpacing: Array.from(main.querySelectorAll('li')).map((element) => {
+          const style = getComputedStyle(element)
+          return { margin: parseFloat(style.marginTop) + parseFloat(style.marginBottom), size: parseFloat(style.fontSize) }
+        }),
+        introSize: getComputedStyle(main.querySelector('.usa-intro')!).fontSize,
+        overflow: document.documentElement.scrollWidth > innerWidth,
+      }
+    })
+    expect(typography.styles.length).toBeGreaterThan(1)
+    for (const style of typography.styles) expect(style).toEqual(typography.styles[0])
+    for (const spacing of typography.listSpacing) expect(spacing.margin).toBeLessThanOrEqual(spacing.size * 0.25 + 0.1)
+    expect(parseFloat(typography.introSize)).toBeGreaterThan(parseFloat(typography.styles[0].size))
+    expect(typography.overflow).toBe(false)
+    await expectNoAxeViolations(page)
+    await page.screenshot({ path: `/tmp/opencode/help-typography-${width}.png`, fullPage: true })
+  })
+}
 
 test('the help page explains how to give feedback, storage, the check, and the known limits', async ({ page }) => {
   await page.goto('/')
@@ -87,13 +181,13 @@ test('the help page explains how to give feedback, storage, the check, and the k
   const main = page.getByRole('main')
   await expect(main.getByRole('heading', { level: 2 })).toHaveText([
     'Give feedback',
-    'Where your catalogs are kept',
+    'Where your catalogs are stored',
     'How your catalog is checked',
     'Known limits',
   ])
 
   await test.step('where the catalogs are kept', async () => {
-    await expect(main.locator('h2:has-text("Where your catalogs are kept") + ul > li')).toHaveText([
+    await expect(main.locator('h2:has-text("Where your catalogs are stored") + ul > li')).toHaveText([
       'Catalogs are saved in this browser, on this device—not on a server. Another browser or device cannot access ' +
         'them.',
       'Browser storage is isolated by origin. Other websites you visit in your browser cannot read your saved ' +

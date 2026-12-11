@@ -1,7 +1,18 @@
 import type { Page } from '@playwright/test'
 import { expect, expectCatalogSaved, expectNoAxeViolations, test } from './fixtures'
 
-async function saveSample(page: import('@playwright/test').Page, sample = 'minimal-catalog.json') {
+const startHeading = (page: Page) => page.getByRole('heading', { level: 1, name: 'Edit your DCAT-US 3.0 catalog in this browser' })
+const savedCatalogsHeading = (page: Page) => page.getByRole('heading', { level: 1, name: 'Saved catalogs' })
+
+async function confirmDeleteAll(page: Page) {
+  await page.getByRole('button', { name: 'Delete all catalogs', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Delete all catalogs?' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Keep catalogs', exact: true })).toBeFocused()
+  await page.getByRole('button', { name: 'Delete all catalogs', exact: true }).click()
+  await expect(page.getByText('No catalogs are saved in this browser.')).toBeVisible()
+}
+
+async function saveSample(page: Page, sample = 'minimal-catalog.json') {
   await page.goto('/import')
   await page.getByLabel('Sample catalog').selectOption(sample)
   await page.getByRole('button', { name: 'Load sample' }).click()
@@ -21,7 +32,7 @@ async function saveTwoCatalogs(page: Page) {
   const firstUrl = await saveNamedCatalog(page, 'First catalog')
   const secondUrl = await saveNamedCatalog(page, 'Second catalog')
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
+  await expect(savedCatalogsHeading(page)).toBeVisible()
   await expect(page.getByText('2 catalogs', { exact: true })).toBeVisible()
   return { firstUrl, secondUrl }
 }
@@ -63,10 +74,7 @@ test('canceling delete-all preserves both saved catalogs after reload', async ({
 
 test('accepting delete-all removes both saved catalogs after reload', async ({ page }) => {
   const { firstUrl, secondUrl } = await saveTwoCatalogs(page)
-  await page.getByRole('button', { name: 'Delete all catalogs', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 2, name: 'Delete all catalogs?' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Keep catalogs', exact: true })).toBeFocused()
-  await page.getByRole('button', { name: 'Delete all catalogs', exact: true }).click()
+  await confirmDeleteAll(page)
   await expect(
     page.getByRole('status').filter({
       hasText: '2 catalogs were deleted from this browser.',
@@ -75,7 +83,7 @@ test('accepting delete-all removes both saved catalogs after reload', async ({ p
   await expect(page.getByText('No catalogs are saved in this browser.')).toBeVisible()
 
   await page.reload()
-  await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
+  await expect(savedCatalogsHeading(page)).toBeVisible()
   for (const url of [firstUrl, secondUrl]) {
     await page.goto(url)
     await expect(page.getByRole('heading', { level: 1, name: 'Catalog not found in this browser' })).toBeVisible()
@@ -116,22 +124,53 @@ test('accepting deletion of one catalog preserves the other after reload', async
   await expect(page.getByRole('heading', { level: 1, name: 'Catalog not found in this browser' })).toBeVisible()
 })
 
-test('the empty catalog launcher shows first-run content', async ({ page }) => {
+test('Start offers an import before the tab has had a catalog', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit your DCAT-US 3.0 catalog in this browser' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Add a catalog' })).toHaveAttribute('href', '/import')
+  await expect(startHeading(page)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Import your catalog' })).toHaveAttribute('href', '/import')
 })
 
-test('an empty launcher shows concise content on later visits in the same tab', async ({ page }) => {
+test('Start remains available on return and reload until the tab has had a catalog', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit your DCAT-US 3.0 catalog in this browser' })).toBeVisible()
-  await page.getByRole('link', { name: 'Add a catalog', exact: true }).click()
-  await page.getByRole('link', { name: 'All catalogs', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
-  await expect(page.getByText('No catalogs are saved in this browser.')).toBeVisible()
+  await expect(startHeading(page)).toBeVisible()
+  await page.getByRole('link', { name: 'Import your catalog', exact: true }).click()
+  await page.getByRole('link', { name: 'Catalogs', exact: true }).click()
+  await expect(startHeading(page)).toBeVisible()
+  await page.getByRole('link', { name: 'Help', exact: true }).click()
+  await page.getByRole('link', { name: 'Catalogs', exact: true }).click()
+  await expect(startHeading(page)).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Add a catalog', exact: true })).toBeVisible()
+  await expect(startHeading(page)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Import your catalog', exact: true })).toBeVisible()
+})
+
+test('finding existing catalogs ends onboarding even after the last catalog is deleted', async ({ page }) => {
+  await saveSample(page)
+  await page.evaluate(() => sessionStorage.clear())
+  await page.goto('/')
+  await expect(savedCatalogsHeading(page)).toBeVisible()
+  await confirmDeleteAll(page)
+  await page.reload()
+  await expect(savedCatalogsHeading(page)).toBeVisible()
+})
+
+test('a direct import records catalog history before the first visit to Saved catalogs', async ({ page }) => {
+  await saveSample(page)
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('datagov-inventory:ui-session')!).hasHadCatalog)).toBe(true)
+  await page.goto('/')
+  await confirmDeleteAll(page)
+  await page.reload()
+  await expect(savedCatalogsHeading(page)).toBeVisible()
+})
+
+test('an unsuccessful import does not dismiss Start', async ({ page }) => {
+  await page.goto('/import')
+  await page.getByLabel('Paste JSON').fill('not JSON')
+  await page.getByRole('button', { name: 'Load pasted JSON' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.getByRole('link', { name: 'Catalogs', exact: true }).click()
+  await expect(startHeading(page)).toBeVisible()
+  await expectNoAxeViolations(page)
 })
 
 test('returns to saved catalogs and reopens the same catalog', async ({ page }) => {
@@ -140,18 +179,13 @@ test('returns to saved catalogs and reopens the same catalog', async ({ page }) 
 
   await page.getByRole('link', { name: 'All catalogs', exact: true }).click()
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
+  await expect(savedCatalogsHeading(page)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Add a catalog' })).toHaveAttribute('href', '/import')
   await page.getByRole('link', { name: 'Example Agency Catalog', exact: true }).click()
   await expect(page).toHaveURL(editorUrl)
   await expect(page.getByRole('heading', { level: 1, name: 'Example Agency Catalog' })).toBeVisible()
 })
 
-test('the import page links back when a catalog has been saved', async ({ page }) => {
-  await saveSample(page)
-  await page.goto('/import')
-  await expect(page.getByRole('link', { name: 'All catalogs' })).toHaveAttribute('href', '/')
-})
 
 test('canonical catalog addresses restore after reload', async ({ page }) => {
   await saveSample(page)
@@ -177,7 +211,7 @@ test('deletes one catalog from the listing after inline confirmation', async ({ 
     }),
   ).toBeVisible()
   await expect(page.getByText('No catalogs are saved in this browser.')).toBeVisible()
-  await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
+  await expect(savedCatalogsHeading(page)).toBeVisible()
 })
 
 test('catalog management reflows and passes automated accessibility checks', async ({ page }) => {
@@ -185,7 +219,7 @@ test('catalog management reflows and passes automated accessibility checks', asy
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
+  await expect(savedCatalogsHeading(page)).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   await expectNoAxeViolations(page)
 })
