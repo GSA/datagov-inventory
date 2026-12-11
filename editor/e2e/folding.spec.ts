@@ -104,3 +104,47 @@ test('starts each object with its own folds', async ({ page }) => {
   await page.getByRole('treeitem', { name: `${LONG} Dataset` }).click()
   await expect(page.getByRole('button', { name: 'Keyword · 42' })).toHaveAttribute('aria-expanded', 'false')
 })
+
+const field = (page: Page, name: string) => page.getByRole('group', { name: new RegExp(`^${name}( \\*)?$`) })
+
+test('folds a long list of linked objects, and keeps the picker and Create new in view', async ({ page }) => {
+  await openDataset(page)
+  const distributions = field(page, 'Distribution')
+  const toggle = distributions.getByRole('button', { name: 'Distribution · 12' })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(distributions.getByRole('link', { name: 'File 1', exact: true })).toBeHidden()
+  await expect(distributions.getByRole('button', { name: /^Create new Distribution/ })).toBeVisible()
+
+  await toggle.focus()
+  await page.keyboard.press('Enter')
+  await expect(distributions.getByRole('link', { name: 'File 12' })).toBeVisible()
+  await expectNoAxeViolations(page)
+})
+
+test('opens a folded list of linked objects to return focus to a row', async ({ page }) => {
+  await openDataset(page)
+  await field(page, 'Distribution').getByRole('button', { name: /^Create new Distribution/ }).click()
+  await page.getByRole('link', { name: `Back to ${LONG}` }).click()
+
+  const distributions = field(page, 'Distribution')
+  await expect(distributions.getByRole('button', { name: 'Distribution · 13' })).toHaveAttribute('aria-expanded', 'true')
+  await expect(distributions.getByRole('link', { name: 'Untitled Distribution' })).toBeFocused()
+})
+
+test('opens a folded list of linked objects to show the object just picked', async ({ page }) => {
+  await openDataset(
+    page,
+    LONG,
+    catalog({
+      contributor: range(11).map((i) => ({ '@type': 'Organization', name: `Org ${i}` })),
+      publisher: { '@type': 'Organization', name: 'Example Agency' },
+    }),
+  )
+  const contributors = field(page, 'Contributor')
+  await expect(contributors.getByRole('button', { name: 'Contributor · 11' })).toHaveAttribute('aria-expanded', 'false')
+  await contributors.getByRole('combobox').fill('Example')
+  await page.getByRole('option', { name: /^Example Agency/ }).click()
+
+  await expect(contributors.getByRole('button', { name: 'Contributor · 12' })).toHaveAttribute('aria-expanded', 'true')
+  await expect(contributors.getByRole('link', { name: 'Example Agency' })).toBeFocused()
+})
