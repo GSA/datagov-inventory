@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { ValidatorApiResults } from './ValidatorApiResults'
 import type { ValidatorApiResult } from './types'
 
@@ -12,6 +13,7 @@ const checked: Extract<ValidatorApiResult, { outcome: 'checked' }> = {
 }
 
 const region = () => screen.getByRole('region', { name: 'Data.gov validator results' })
+const many = <T,>(n: number, make: (i: number) => T) => Array.from({ length: n }, (_, i) => make(i))
 
 describe('ValidatorApiResults', () => {
   it('says no errors were found by the Data.gov validator', () => {
@@ -39,6 +41,24 @@ describe('ValidatorApiResults', () => {
     render(<ValidatorApiResults result={{ ...checked, warnings }} stale={false} />)
     expect(region()).toHaveTextContent('No errors found')
     expect(screen.getByRole('listitem')).toHaveTextContent('Air quality: Spatial value could not be resolved')
+  })
+
+  it('folds more than 10 warnings under their count', async () => {
+    const warnings = many(11, (i) => ({ recordType: 'dataset', title: `Dataset ${i}`, message: 'Spatial value could not be resolved' }))
+    render(<ValidatorApiResults result={{ ...checked, warnings }} stale={false} />)
+    const toggle = screen.getByRole('button', { name: '11 warnings' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByText('Dataset 0:')).not.toBeVisible()
+
+    await userEvent.click(toggle)
+    expect(screen.getAllByRole('listitem')).toHaveLength(11)
+  })
+
+  it('never folds errors, so none is hidden', () => {
+    const errors = many(11, (i) => ({ path: `$.dataset[${i}]`, message: "'title' is a required property" }))
+    render(<ValidatorApiResults result={{ ...checked, errors }} stale={false} />)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(11)
   })
 
   it("shows the validator's reason when it refused the catalog", () => {
