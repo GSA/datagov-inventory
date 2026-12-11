@@ -247,7 +247,7 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
   }
 
   const handleCheckWithDataGov = async () => {
-    if (dataGov.checking || showChecking) return
+    if (dataGov.checking || showChecking || dataGov.coolingDown) return
     setDataGovStatus('')
     try {
       setDataGovStatus(dataGovStatusOf(await dataGov.check()))
@@ -366,7 +366,7 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
               key="data-gov"
               type="button"
               onClick={handleCheckWithDataGov}
-              aria-disabled={showChecking || undefined}
+              aria-disabled={showChecking || dataGov.coolingDown || undefined}
               aria-describedby="data-gov-hint"
               outline
             >
@@ -392,7 +392,9 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
         )}
       </div>
       <p id="data-gov-hint" className="usa-hint margin-top-1 margin-bottom-0">
-        Check with Data.gov sends this catalog to the Data.gov validator at harvest.data.gov.
+        {dataGov.coolingDown
+          ? 'Wait a minute, then check with Data.gov again.'
+          : 'Check with Data.gov sends this catalog to the Data.gov validator at harvest.data.gov.'}
       </p>
       {/* One polite announcement when a slow check starts, and one when any check ends; never a progress bar in the page.
           An out-of-date result is cleared, which announces nothing, so it is not read later as current. */}
