@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Alert, AlertHeading, AlertText, Button, ButtonGroup, Icon } from '@trussworks/react-uswds'
+import { Accordion, Alert, AlertHeading, AlertText, Button, ButtonGroup, Icon } from '@trussworks/react-uswds'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import type { CatalogObject, CatalogWorkspace } from './catalog/types'
 import { getFormModel } from './schema'
@@ -17,6 +17,7 @@ import { useDelayedFlag } from './validation/useDelayedFlag'
 import { ExportWarningDialog } from './validation/ExportWarningDialog'
 import { storageErrorHelp, type StorageErrorHelp } from './storageErrorHelp'
 import { WaitingForAnotherTabNotice } from './WaitingForAnotherTabNotice'
+import { FOLD_OVER } from './useFold'
 import { useValidatorApiCheck } from './validatorApi/useValidatorApiCheck'
 import { ValidatorApiResults } from './validatorApi/ValidatorApiResults'
 import type { ValidatorApiResult } from './validatorApi/types'
@@ -131,6 +132,16 @@ function DeleteObject({ object, open }: { object: CatalogObject; open: CatalogWo
     navigate({ to: '/editor/$', params: { _splat: catalogPath(open.id) } })
   }
 
+  const placeList = places && (
+    <ul className="usa-list">
+      {places.map((place) => (
+        <li key={place.key}>
+          <bdi>{place.parent}</bdi> › {place.field}
+        </li>
+      ))}
+    </ul>
+  )
+
   return (
     <div className="maxw-tablet margin-top-5 padding-top-3 border-top-1px border-base-lighter">
       {confirming ? (
@@ -141,13 +152,15 @@ function DeleteObject({ object, open }: { object: CatalogObject; open: CatalogWo
           <AlertText>
             <bdi>{labelOf(object)}</bdi> is used in {count(places.length)} places:
           </AlertText>
-          <ul className="usa-list">
-            {places.map((place) => (
-              <li key={place.key}>
-                <bdi>{place.parent}</bdi> › {place.field}
-              </li>
-            ))}
-          </ul>
+          {/* Folded when there are many, as "Used in" folds them; the line above gives the count. */}
+          {places.length > FOLD_OVER ? (
+            <Accordion
+              bordered={false}
+              items={[{ id: 'delete-places', title: 'Places', headingLevel: 'h4', expanded: false, content: placeList }]}
+            />
+          ) : (
+            placeList
+          )}
           <AlertText>Deleting it removes it from all of them. Undo, at the top of the page, puts it back.</AlertText>
           <ButtonGroup className="margin-top-2">
             <Button type="button" secondary onClick={handleConfirmDelete}>
