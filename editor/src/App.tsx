@@ -202,7 +202,7 @@ function AppContent() {
   const pendingRestores = useRef(new Map<string, Promise<RestoreResult>>())
   const ownershipTransitions = useRef(Promise.resolve())
   useUnsavedChangesWarning(hasUnsavedChangesRef)
-  const waitingForAnotherTab = useSyncExternalStore(catalogStorage.subscribeToWaitingForAnotherTab, catalogStorage.isWaitingForAnotherTab)
+  const storageOpenDelayed = useSyncExternalStore(catalogStorage.subscribeToStorageOpenDelay, catalogStorage.isStorageOpenDelayed)
 
   /**
    * Sets the open catalog (which could be no catalog) and resets save and undo state.
@@ -494,7 +494,7 @@ function AppContent() {
       copyObject: handleCopyObject,
       saveStatus,
       saveError,
-      waitingForAnotherTab,
+      storageOpenDelayed,
     }}>
       <RouterProvider router={router} />
     </CatalogContext.Provider>

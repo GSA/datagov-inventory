@@ -457,9 +457,9 @@ const openNextVersion = (page: Page) =>
   })
 
 const waitingNotice = (page: Page) =>
-  page.getByRole('status').filter({ hasText: 'open in another tab or window' })
+  page.getByRole('status').filter({ hasText: 'Browser storage is taking longer than usual to open' })
 
-test('asks the user to close another tab that blocks a storage upgrade, then restores the catalog', async ({ page }) => {
+test('shows a storage-open delay when an existing connection blocks an upgrade, then restores the catalog', async ({ page }) => {
   await loadSample(page, 'minimal-catalog.json')
   const olderTab = await holdOlderTab(page)
   await openNextVersion(page)
@@ -467,11 +467,11 @@ test('asks the user to close another tab that blocks a storage upgrade, then res
   await page.reload()
 
   await expect(page.getByText('Loading catalog…')).toBeVisible()
-  await expect(waitingNotice(page)).toContainText('close or reload it')
+  await expect(waitingNotice(page)).toContainText('close or reload that page')
   expect((await axe(page).analyze()).violations).toEqual([])
   // Reloading queues behind the first blocked open, which gets the only `blocked` event.
   await page.reload()
-  await expect(waitingNotice(page)).toContainText('close or reload it')
+  await expect(waitingNotice(page)).toContainText('close or reload that page')
 
   await olderTab.close()
 
@@ -479,7 +479,7 @@ test('asks the user to close another tab that blocks a storage upgrade, then res
   await expect(waitingNotice(page)).toHaveCount(0)
 })
 
-test('asks the user to close another tab that blocks a storage upgrade, then finishes the import', async ({ page }) => {
+test('shows a storage-open delay when an existing connection blocks an upgrade, then finishes the import', async ({ page }) => {
   await loadSample(page, 'minimal-catalog.json')
   const olderTab = await holdOlderTab(page)
   await openNextVersion(page)
@@ -489,7 +489,7 @@ test('asks the user to close another tab that blocks a storage upgrade, then fin
   await page.getByRole('button', { name: 'Load sample' }).click()
 
   await expect(page.getByText('Loading dataset-with-distributions.json…')).toBeVisible()
-  await expect(waitingNotice(page)).toContainText('close or reload it')
+  await expect(waitingNotice(page)).toContainText('close or reload that page')
   expect((await axe(page).analyze()).violations).toEqual([])
 
   await olderTab.close()

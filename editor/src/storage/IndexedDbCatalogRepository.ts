@@ -4,7 +4,7 @@ import { CatalogStorageError, type CatalogRepository, type SavedCatalogSummary }
 import { MIGRATIONS, type Migration, type MigrationDatabase, type MigrationTransaction } from './migrations'
 
 const DATABASE = 'datagov-inventory-editor'
-/** Opening takes milliseconds, so an open still pending after this is waiting for another tab's connection. */
+/** Opening takes milliseconds, so report an open that is still pending after this duration. */
 const SLOW_OPEN_MS = 2000
 const CATALOGS = 'catalogs'
 const OBJECTS = 'metadataObjects'
@@ -77,21 +77,21 @@ type WritableReferenceStore = IDBPObjectStore<
 /** Stores one record per metadata object and one per ordered graph edge. */
 export class IndexedDbCatalogRepository implements CatalogRepository {
   private database?: Promise<IDBPDatabase<CatalogDatabase>>
-  private waitingForAnotherTab = false
-  private readonly waitingListeners = new Set<() => void>()
+  private storageOpenDelayed = false
+  private readonly storageOpenListeners = new Set<() => void>()
 
   constructor(
     private readonly databaseName = DATABASE,
     private readonly migrations: readonly Migration[] = MIGRATIONS,
   ) {}
 
-  /** Whether opening storage is waiting for another tab to close its connection, as an upgrade does. */
-  readonly isWaitingForAnotherTab = () => this.waitingForAnotherTab
+  /** Whether opening browser storage is taking longer than usual. */
+  readonly isStorageOpenDelayed = () => this.storageOpenDelayed
 
-  /** Calls `listener` when {@link isWaitingForAnotherTab} changes, until the returned function is called. */
-  readonly subscribeToWaitingForAnotherTab = (listener: () => void) => {
-    this.waitingListeners.add(listener)
-    return () => void this.waitingListeners.delete(listener)
+  /** Calls `listener` when {@link isStorageOpenDelayed} changes, until the returned function is called. */
+  readonly subscribeToStorageOpenDelay = (listener: () => void) => {
+    this.storageOpenListeners.add(listener)
+    return () => void this.storageOpenListeners.delete(listener)
   }
 
   async listCatalogs(): Promise<SavedCatalogSummary[]> {
@@ -240,18 +240,18 @@ export class IndexedDbCatalogRepository implements CatalogRepository {
 
   /**
    * Opens the database, running any migrations newer than the saved version.
-   * - `blocking`: another tab is upgrading, so close this connection; the next operation fails as `outdated`.
-   * - `blocked`: another tab's connection holds the upgrade, so report it and wait until that tab closes it. An open
-   *   queued behind another blocked one, as after a reload, gets no `blocked` event, so a slow open is reported too,
-   *   until the upgrade itself starts.
+   * - `blocking`: another browser context is upgrading, so close this connection; the next operation fails as `outdated`.
+   * - `blocked`: another connection holds the upgrade, so report the delay and wait until that connection closes. An
+   *   open queued behind another blocked one, as after a reload, gets no `blocked` event, so a slow open is reported
+   *   too, until the upgrade itself starts.
    */
   private async open(): Promise<IDBPDatabase<CatalogDatabase>> {
     const migrations = this.migrations
     let migrated = Promise.resolve(true)
-    const slow = setTimeout(() => this.setWaitingForAnotherTab(true), SLOW_OPEN_MS)
+    const slow = setTimeout(() => this.setStorageOpenDelayed(true), SLOW_OPEN_MS)
     const stopWaiting = () => {
       clearTimeout(slow)
-      this.setWaitingForAnotherTab(false)
+      this.setStorageOpenDelayed(false)
     }
     try {
       const opening = openDB<CatalogDatabase>(this.databaseName, migrations.length, {
@@ -264,7 +264,7 @@ export class IndexedDbCatalogRepository implements CatalogRepository {
             oldVersion,
           )
         },
-        blocked: () => this.setWaitingForAnotherTab(true),
+        blocked: () => this.setStorageOpenDelayed(true),
         blocking: (_currentVersion, _blockedVersion, event) => {
           ;(event.target as IDBDatabase).close()
           this.database = undefined
@@ -276,10 +276,10 @@ export class IndexedDbCatalogRepository implements CatalogRepository {
     }
   }
 
-  private setWaitingForAnotherTab(blocked: boolean) {
-    if (this.waitingForAnotherTab === blocked) return
-    this.waitingForAnotherTab = blocked
-    for (const listener of this.waitingListeners) listener()
+  private setStorageOpenDelayed(delayed: boolean) {
+    if (this.storageOpenDelayed === delayed) return
+    this.storageOpenDelayed = delayed
+    for (const listener of this.storageOpenListeners) listener()
   }
 
   /** The opened connection, once its migrations have finished, or why it can't be used. */
