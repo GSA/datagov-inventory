@@ -15,11 +15,11 @@ import { ValidationSummary } from './validation/ValidationSummary'
 import { CatalogCheckStatus } from './validation/CatalogCheckStatus'
 import { useDelayedFlag } from './validation/useDelayedFlag'
 import { ExportWarningDialog } from './validation/ExportWarningDialog'
-import { CatalogEditLockUnavailableError } from './storage/CatalogEditLock'
 import { storageErrorHelp, type StorageErrorHelp } from './storageErrorHelp'
-import { WaitingForAnotherTabNotice } from './WaitingForAnotherTabNotice'
+import { StorageOpenDelayNotice } from './StorageOpenDelayNotice'
 import { useValidatorApiCheck } from './validatorApi/useValidatorApiCheck'
 import { ValidatorApiResults } from './validatorApi/ValidatorApiResults'
+import { CatalogEditLockUnavailableError } from './storage/CatalogEditLock'
 import type { ValidatorApiResult } from './validatorApi/types'
 
 function dataGovStatusOf(result: ValidatorApiResult) {
@@ -548,44 +548,9 @@ function CatalogEditingUnavailable() {
   )
 }
 
-function CatalogAlreadyBeingEdited({ onRetry }: { onRetry: () => void }) {
-  const heading = useRef<HTMLHeadingElement>(null)
-  usePageTitle('Catalog already being edited')
-  useEffect(() => heading.current?.focus(), [])
-  return (
-    <>
-      <AllCatalogsLink />
-      <h1 ref={heading} tabIndex={-1}>Catalog already being edited</h1>
-      <Alert type="warning" role="alert">
-        <AlertText>This catalog is already being edited in another tab. Close that editor before editing here.</AlertText>
-      </Alert>
-      <ButtonGroup className="margin-top-2">
-        <Button type="button" onClick={onRetry}>Try again</Button>
-      </ButtonGroup>
-    </>
-  )
-}
-
-function CatalogEditingUnavailable() {
-  const heading = useRef<HTMLHeadingElement>(null)
-  usePageTitle('Catalog editing unavailable')
-  useEffect(() => heading.current?.focus(), [])
-  return (
-    <>
-      <AllCatalogsLink />
-      <h1 ref={heading} tabIndex={-1}>Catalog editing unavailable</h1>
-      <Alert type="error" role="alert">
-        <AlertText>
-          This browser cannot safely lock catalog editing. Use a secure browser context with Web Locks support.
-        </AlertText>
-      </Alert>
-    </>
-  )
-}
-
 function RestoreCatalog({ catalogId }: { catalogId: string }) {
-  const { restoreAndOpen } = useCatalog()
-  const [state, setState] = useState<'loading' | 'locked' | 'missing' | 'error' | 'unavailable'>('loading')
+  const { restoreAndOpen, storageOpenDelayed } = useCatalog()
+  const [state, setState] = useState<'loading' | 'locked' | 'missing' | 'unavailable' | { error: unknown }>('loading')
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let active = true
@@ -593,16 +558,23 @@ function RestoreCatalog({ catalogId }: { catalogId: string }) {
       (result) => {
         if (active && result !== 'opened') setState(result === 'locked' ? 'locked' : 'missing')
       },
-      (error) => {
+      (error: unknown) => {
         if (!active) return
-        setState(error instanceof CatalogEditLockUnavailableError ? 'unavailable' : 'error')
+        setState(error instanceof CatalogEditLockUnavailableError ? 'unavailable' : { error })
       },
     )
     return () => {
       active = false
     }
   }, [attempt, catalogId, restoreAndOpen])
-  if (state === 'loading') return <p role="status">Loading catalog…</p>
+  if (state === 'loading') {
+    return (
+      <>
+        <p role="status">Loading catalog…</p>
+        <StorageOpenDelayNotice delayed={storageOpenDelayed} />
+      </>
+    )
+  }
   if (state === 'locked') {
     return (
       <CatalogAlreadyBeingEdited
@@ -614,7 +586,7 @@ function RestoreCatalog({ catalogId }: { catalogId: string }) {
     )
   }
   if (state === 'unavailable') return <CatalogEditingUnavailable />
-  if (state === 'error') return <CatalogStorageUnavailable />
+  if (typeof state === 'object') return <CatalogStorageUnavailable error={state.error} />
   return <CatalogNotFound />
 }
 
