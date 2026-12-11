@@ -12,6 +12,7 @@ import {
 import { CatalogContext, RestoreResult, SaveStatus, useCatalog } from './session'
 import { AutosaveQueue } from './storage/AutosaveQueue'
 import type { CatalogObject, CatalogWorkspace } from './catalog/types'
+import { catalogGraphsEqual } from './catalog/equality'
 import { keepIndex } from './catalog/uses'
 import {
   copyFor,
@@ -23,7 +24,7 @@ import {
   updateObject as updateCatalogObject,
   type RemovalRecord,
 } from './catalog/edit'
-import { ValidationProvider } from './validation/ValidationContext'
+import { ValidationProvider, useValidationContext } from './validation/ValidationContext'
 import ImportPage from './ImportPage'
 import Editor from './Editor'
 import CatalogsPage from './CatalogsPage'
@@ -183,7 +184,10 @@ declare module '@tanstack/react-router' {
   }
 }
 
-export default function App() {
+function AppContent() {
+  const { catalogSummary, setCatalogSummary } = useValidationContext()
+  const catalogSummaryRef = useRef(catalogSummary)
+  catalogSummaryRef.current = catalogSummary
   const [open, setOpen] = useState<CatalogWorkspace>()
   const openRef = useRef(open)
   openRef.current = open
@@ -310,6 +314,13 @@ export default function App() {
           await lease.release()
           return 'not-found'
         }
+        const previousCheck = catalogSummaryRef.current
+        if (
+          previousCheck?.catalogId === catalog.id &&
+          catalogGraphsEqual(previousCheck.catalog, catalog.catalog)
+        ) {
+          setCatalogSummary({ ...previousCheck, catalog: catalog.catalog })
+        }
         activeEditLease.current = { id, lease }
         installDurableCatalog(catalog)
         return 'opened'
@@ -325,7 +336,7 @@ export default function App() {
       if (pendingRestores.current.get(id) === operation) pendingRestores.current.delete(id)
     }).catch(() => {})
     return operation
-  }, [installDurableCatalog, releaseCurrentCatalog, runOwnershipTransition])
+  }, [installDurableCatalog, releaseCurrentCatalog, runOwnershipTransition, setCatalogSummary])
 
   const listCatalogs = useCallback(() => catalogStorage.listCatalogs(), [])
 
@@ -485,9 +496,15 @@ export default function App() {
       saveError,
       waitingForAnotherTab,
     }}>
-      <ValidationProvider>
-        <RouterProvider router={router} />
-      </ValidationProvider>
+      <RouterProvider router={router} />
     </CatalogContext.Provider>
+  )
+}
+
+export default function App() {
+  return (
+    <ValidationProvider>
+      <AppContent />
+    </ValidationProvider>
   )
 }
