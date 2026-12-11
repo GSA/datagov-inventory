@@ -148,3 +148,28 @@ test('opens a folded list of linked objects to show the object just picked', asy
   await expect(contributors.getByRole('button', { name: 'Contributor · 12' })).toHaveAttribute('aria-expanded', 'true')
   await expect(contributors.getByRole('link', { name: 'Example Agency' })).toBeFocused()
 })
+
+test('folds the places of an object shared by many, when asked to delete it', async ({ page }) => {
+  const shared = { '@type': 'Kind', fn: 'Shared team', hasEmail: 'mailto:team@example.gov' }
+  await page.goto('/import')
+  await page.getByLabel('Paste JSON').fill(
+    JSON.stringify({
+      '@type': 'Catalog',
+      title: 'Shared',
+      dataset: range(11).map((i) => ({ '@type': 'Dataset', title: `D${i}`, contactPoint: shared })),
+    }),
+  )
+  await page.getByRole('button', { name: 'Load pasted JSON' }).click()
+  await page.getByRole('treeitem', { name: 'D1 Dataset' }).click()
+  await field(page, 'Contact point').getByRole('link', { name: 'Shared team' }).click()
+  await page.getByRole('button', { name: 'Delete object' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Delete this shared object?' })).toBeFocused()
+  const question = page.locator('.usa-alert').filter({ hasText: 'Delete this shared object?' })
+  await expect(question).toContainText('is used in 11 places')
+  const places = question.getByRole('button', { name: 'Places' })
+  await expect(places).toHaveAttribute('aria-expanded', 'false')
+  await places.click()
+  await expect(question.getByRole('listitem')).toHaveCount(11)
+  await expectNoAxeViolations(page)
+})
