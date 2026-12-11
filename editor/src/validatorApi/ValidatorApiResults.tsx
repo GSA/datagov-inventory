@@ -1,5 +1,7 @@
 import { Alert, AlertHeading, AlertText } from '@trussworks/react-uswds'
 import { count } from '../tree'
+import { Fold } from '../Fold'
+import { FOLD_OVER, useFold } from '../useFold'
 import type { ValidatorApiResult } from './types'
 
 type Checked = Extract<ValidatorApiResult, { outcome: 'checked' }>
@@ -32,6 +34,7 @@ export function ValidatorApiResults({ result, stale }: { result: ValidatorApiRes
 
 function CheckedResults({ result }: { result: Checked }) {
   const { errors, warnings, errorsIncomplete, warningsIncomplete } = result
+  const warningsFold = useFold(warnings.length > FOLD_OVER)
   return (
     <>
       {errors.length === 0 ? (
@@ -61,11 +64,14 @@ function CheckedResults({ result }: { result: Checked }) {
         </>
       )}
       {warnings.length > 0 && (
-        <>
-          <h3 className="font-sans-sm margin-bottom-0">
-            {warnings.length === 1 ? '1 warning' : `${count(warnings.length)} warnings`}
-          </h3>
-          <p className="margin-top-05">Warnings do not make the catalog invalid.</p>
+        <Fold
+          {...warningsFold}
+          id="data-gov-warnings"
+          level="h3"
+          headingClassName="font-sans-sm margin-bottom-0"
+          title={warnings.length === 1 ? '1 warning' : `${count(warnings.length)} warnings`}
+          details={<p className="margin-top-05">Warnings do not make the catalog invalid.</p>}
+        >
           <ul className="usa-list text-break">
             {warnings.map((warning, index) => (
               <li key={index}>
@@ -75,7 +81,7 @@ function CheckedResults({ result }: { result: Checked }) {
             ))}
           </ul>
           {warningsIncomplete && <p>The validator stopped listing warnings at its limit.</p>}
-        </>
+        </Fold>
       )}
       <p className="usa-hint font-sans-2xs">Checked by the Data.gov validator against DCAT-US 3.0.</p>
     </>
