@@ -116,7 +116,10 @@ test('shows every object above the open one in the breadcrumb, through single li
 test('loads a chosen file in the browser', async ({ page }) => {
   await chooseFile(page, fixture('minimal-catalog.json'))
   await expectOpened(page, 'minimal-catalog.json')
-  expect(await treeRows(page)).toEqual(['Untitled Catalog', 'Minimal dataset Dataset · 1 item'])
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('minimal-catalog')
+  await expect(page.locator('#detail-heading')).toHaveText('minimal-catalog')
+  await expect(page.getByRole('form').getByRole('textbox', { name: /^Title/ })).toHaveValue('minimal-catalog')
+  expect(await treeRows(page)).toEqual(['minimal-catalog', 'Minimal dataset Dataset · 1 item'])
 })
 
 test('a newer load cancels a file still being read', async ({ page }) => {
@@ -151,6 +154,25 @@ test('starts a blank catalog', async ({ page }) => {
   expect(await treeRows(page)).toEqual(['Untitled Catalog'])
   // Issue #24: Now shows editable form, not "No links" message
   await expect(page.getByRole('form', { name: 'Edit Untitled Catalog' })).toBeVisible()
+})
+
+test('uses a title-less JSON filename as the catalog title', async ({ page }) => {
+  await loadSample(page, 'nullable-optional-properties.json')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('nullable-optional-properties')
+  await expect(page.locator('#detail-heading')).toHaveText('nullable-optional-properties')
+  await expect(page.getByRole('form').getByRole('textbox', { name: /^Title/ })).toHaveValue('nullable-optional-properties')
+  await expect(tree(page).getByRole('treeitem').first()).toHaveText('nullable-optional-properties')
+  expect((await axe(page).analyze()).violations).toEqual([])
+  await page.setViewportSize({ width: 375, height: 812 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  await page.getByRole('link', { name: 'All catalogs' }).click()
+  await page.getByRole('link', { name: 'nullable-optional-properties', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('nullable-optional-properties')
+  await expect(page.locator('#detail-heading')).toHaveText('nullable-optional-properties')
+  await expect(page.getByRole('form').getByRole('textbox', { name: /^Title/ })).toHaveValue('nullable-optional-properties')
+  expect((await treeRows(page))[0]).toBe('nullable-optional-properties')
 })
 
 test('loads a dropped file', async ({ page }) => {
