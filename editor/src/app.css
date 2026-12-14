@@ -361,3 +361,8 @@ a:focus:not(:focus-visible) {
 .object-form abbr[title='required'] {
   text-decoration: none;
 }
+
+/* USWDS caps list items at 68ex for prose; validator messages are one per line, so the cap only leaves empty space. */
+.validator-api-results li {
+  max-width: none;
+}
