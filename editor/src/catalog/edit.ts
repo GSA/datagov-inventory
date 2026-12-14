@@ -8,24 +8,6 @@ export interface ParentLink {
   position: number
 }
 
-interface LinkRemovalRecord {
-  type: 'link'
-  parentId: string
-  property: string
-  childId: string
-  position: number
-  wasSingleLink: boolean
-}
-
-interface ObjectRemovalRecord {
-  type: 'object'
-  object: CatalogObject
-  children: CatalogObject[]
-  parentLinks: ParentLink[]
-}
-
-export type RemovalRecord = LinkRemovalRecord | ObjectRemovalRecord
-
 /** Replaces an object's requested fields without mutating the input graph. */
 export function updateObject(graph: CatalogGraph, id: string, updates: Partial<CatalogObject>): CatalogGraph {
   const object = graph.objects.get(id)
@@ -77,7 +59,7 @@ export function removeLink(
   parentId: string,
   property: string,
   childId: string,
-): { catalog: CatalogGraph; undoRecord: LinkRemovalRecord } {
+): { catalog: CatalogGraph } {
   const objects = new Map(graph.objects)
   const parent = objects.get(parentId)
   if (!parent) throw new Error(`Parent object ${parentId} not found`)
@@ -86,7 +68,6 @@ export function removeLink(
   const position = childIds.indexOf(childId)
   if (position === -1) throw new Error(`Child ${childId} not found in ${parentId}.${property}`)
   childIds.splice(position, 1)
-  const wasSingleLink = parent.singleLinks.includes(property)
   if (childIds.length === 0) delete links[property]
   else links[property] = childIds
   objects.set(parentId, {
@@ -96,14 +77,13 @@ export function removeLink(
   })
   return {
     catalog: { ...graph, objects },
-    undoRecord: { type: 'link', parentId, property, childId, position, wasSingleLink },
   }
 }
 
 export function deleteObject(
   graph: CatalogGraph,
   objectId: string,
-): { catalog: CatalogGraph; undoRecord: ObjectRemovalRecord } {
+): { catalog: CatalogGraph } {
   const parentLinks = findParentLinks(graph, objectId)
   const object = graph.objects.get(objectId)
   if (!object) throw new Error(`Object ${objectId} not found`)
@@ -132,46 +112,7 @@ export function deleteObject(
   for (const id of objectsToDelete) objects.delete(id)
   return {
     catalog: { ...graph, objects },
-    undoRecord: {
-      type: 'object',
-      object,
-      children: children.filter((child) => !sharedChildren.includes(child)),
-      parentLinks,
-    },
   }
-}
-
-export function undoRemoval(graph: CatalogGraph, record: RemovalRecord): CatalogGraph {
-  const objects = new Map(graph.objects)
-  if (record.type === 'link') {
-    const parent = objects.get(record.parentId)
-    if (!parent) throw new Error(`Parent object ${record.parentId} not found`)
-    const links = { ...parent.links }
-    const childIds = [...(links[record.property] || [])]
-    childIds.splice(record.position, 0, record.childId)
-    links[record.property] = childIds
-    objects.set(record.parentId, {
-      ...parent,
-      links,
-      singleLinks:
-        record.wasSingleLink && childIds.length === 1
-          ? [...parent.singleLinks, record.property]
-          : parent.singleLinks,
-    })
-  } else {
-    objects.set(record.object.id, record.object)
-    for (const child of record.children) objects.set(child.id, child)
-    for (const { parentId, property, position } of record.parentLinks) {
-      const parent = objects.get(parentId)
-      if (!parent) continue
-      const links = { ...parent.links }
-      const childIds = [...(links[property] || [])]
-      childIds.splice(position, 0, record.object.id)
-      links[property] = childIds
-      objects.set(parentId, { ...parent, links })
-    }
-  }
-  return { ...graph, objects }
 }
 
 /** A copy of `records` merged, without a prototype, as decompose makes them, so a `__proto__` key stays data. */

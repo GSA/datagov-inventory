@@ -45,7 +45,7 @@ describe('usesOf', () => {
     const catalog = catalogOf(
       object('catalog-root', 'Catalog', {}, { dataset: ['active-dataset'] }),
       object('active-dataset', 'Dataset', {}, { publisher: ['organization'] }),
-      object('removed-dataset', 'Dataset', {}, { publisher: ['organization'] }), // removed from the catalog, kept for Undo
+      object('removed-dataset', 'Dataset', {}, { publisher: ['organization'] }), // detached, kept for picking
       object('organization', 'Organization'),
     )
     expect(usesOf(catalog).get('organization')).toEqual([{ parentId: 'active-dataset', property: 'publisher' }])
