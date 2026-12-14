@@ -357,3 +357,7 @@ a:focus:not(:focus-visible) {
 .object-form button:focus-visible {
   outline-offset: 0.25rem;
 }
+/* USWDS caps list items at 68ex for prose; validator messages are one per line, so the cap only leaves empty space. */
+.validator-api-results li {
+  max-width: none;
+}
