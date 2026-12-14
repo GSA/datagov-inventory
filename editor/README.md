@@ -101,7 +101,7 @@ Undo. Removing an object from a field always asks for inline confirmation and ke
 storage. Detached objects are not exported unless they are linked to the catalog again.
 
 An accepted catalog is stored in this browser's IndexedDB before the editor opens. Subsequent edits autosave; the
-editor reports Saving, Saved, or Not saved. Reloading an identified `/editor/<catalog-token>...` address restores that
+editor reports Saving, Saved, or Error. Reloading an identified `/editor/<catalog-token>...` address restores that
 catalog and optional object from browser storage. The copy is per browser and device, is not a backup, and is lost if
 site data is cleared. When the path changes, focus moves to the new page's `h1` (or, within the editor, to the object's 
 heading) and the tab title changes.

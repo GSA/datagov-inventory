@@ -233,7 +233,7 @@ export default function App() {
       (error) => {
         if (catalogGeneration.current === generation) {
           setSaveError(error instanceof Error ? error : new Error(String(error)))
-          setSaveStatus('not-saved')
+          setSaveStatus('error')
         }
       },
     )

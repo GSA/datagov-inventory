@@ -18,6 +18,19 @@ async function loadSample(page: Page) {
   await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
 }
 
+for (const width of [320, 375, 1440]) {
+  test(`keeps catalog navigation usable at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await loadSample(page)
+    const nav = page.getByRole('navigation', { name: 'Catalog contents' })
+    await expect(nav.getByRole('heading', { name: 'Catalog contents' })).toBeVisible()
+    await expect(nav.getByLabel('Filter by title or name')).toBeVisible()
+    await expect(nav.getByRole('tree', { name: 'Catalog' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
+  })
+}
+
 test('browses the catalog tree with the mouse and the keyboard', async ({ page }) => {
   await loadSample(page)
   const catalog = item(page, 'Example Agency Catalog')
@@ -195,6 +208,37 @@ test('cuts a long label to one line, and keeps all of it in the name and on hove
   // One line: as tall as a short row.
   const height = (name: string, first = false) => (first ? item(page, name).first() : item(page, name)).evaluate((li) => li.getBoundingClientRect().height)
   expect(await height(`${long} Dataset`)).toBe(await height(PUBLISHER, true))
+})
+
+test('keeps catalog navigation sticky while the tree scrolls independently', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/import')
+  await page.getByLabel('Choose a DCAT-US 3.0 JSON file').setInputFiles({
+    name: 'scrolling.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(largeCatalog(50))),
+  })
+  await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
+  await expect(tree(page).getByRole('treeitem')).toHaveCount(51)
+  const nav = page.getByRole('navigation', { name: 'Catalog contents' })
+  await nav.evaluate((element) => element.scrollIntoView({ block: 'start' }))
+  const pageBefore = await page.evaluate(() => window.scrollY)
+  await page.evaluate(() => window.scrollBy(0, window.innerHeight / 2))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(pageBefore)
+  await expect(async () => {
+    const box = await nav.boundingBox()
+    expect(Math.abs(box!.y)).toBeLessThanOrEqual(1)
+  }).toPass()
+  await expect(filter(page)).toBeInViewport()
+
+  const scroll = await page.locator('.catalog-tree').evaluate((pane) => {
+    pane.scrollTop = 0
+    const before = window.scrollY
+    pane.scrollTop = pane.scrollHeight
+    return { top: pane.scrollTop, pageBefore: before, pageAfter: window.scrollY }
+  })
+  expect(scroll.top).toBeGreaterThan(0)
+  expect(scroll.pageAfter).toBe(scroll.pageBefore)
 })
 
 test('opens an object in a 3,000-dataset catalog and limits a filter that matches thousands', async ({ page }, testInfo) => {
