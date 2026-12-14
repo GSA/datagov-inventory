@@ -146,38 +146,60 @@ describe('deleteObject', () => {
     expect(result.catalog.objects.get('dataset-one')?.links.contactPoint).toBeUndefined()
   })
 
-  it('recursively deletes child objects when parent deleted', () => {
-    const catalog = createCatalog([
-      createObject('catalog-root', 'Catalog', {}, { dataset: ['dataset-zero'] }),
-      createObject('dataset-zero', 'Dataset', { title: 'Dataset' }, {
-        distribution: ['distribution-zero', 'distribution-one']
-      }),
-      createObject('distribution-zero', 'Distribution', { title: 'Dist 0' }),
-      createObject('distribution-one', 'Distribution', { title: 'Dist 1' }),
-    ])
-
-    const result = deleteObject(catalog, 'dataset-zero')
-
-    expect(result.catalog.objects.has('dataset-zero')).toBe(false)
-    expect(result.catalog.objects.has('distribution-zero')).toBe(false)
-    expect(result.catalog.objects.has('distribution-one')).toBe(false)
-  })
-
-  it('does not delete shared child objects', () => {
+  it('retains all descendants for reuse when their ancestor is deleted', () => {
     const catalog = createCatalog([
       createObject('catalog-root', 'Catalog', {}, { dataset: ['dataset-zero', 'dataset-one'] }),
-      createObject('dataset-zero', 'Dataset', {}, { publisher: ['shared-organization'] }),
-      createObject('dataset-one', 'Dataset', {}, { publisher: ['shared-organization'] }),
+      createObject('dataset-zero', 'Dataset', { title: 'Dataset' }, {
+        distribution: ['distribution-zero', 'distribution-one'], publisher: ['shared-organization'],
+      }),
+      createObject('dataset-one', 'Dataset', { title: 'Another Dataset' }, { publisher: ['shared-organization'] }),
+      createObject('distribution-zero', 'Distribution', { title: 'Dist 0' }, { checksum: ['checksum-zero'] }),
+      createObject('distribution-one', 'Distribution', { title: 'Dist 1' }),
+      createObject('checksum-zero', 'Checksum', { algorithm: 'sha256' }),
       createObject('shared-organization', 'Organization', { name: 'Shared Org' }),
     ])
 
     const result = deleteObject(catalog, 'dataset-zero')
 
     expect(result.catalog.objects.has('dataset-zero')).toBe(false)
-    expect(result.catalog.objects.has('shared-organization')).toBe(true)
-    expect(result.catalog.objects.get('dataset-one')?.links.publisher).toEqual(['shared-organization'])
+    expect(result.catalog.objects.get('catalog-root')?.links.dataset).toEqual(['dataset-one'])
+    for (const id of ['dataset-one', 'distribution-zero', 'distribution-one', 'checksum-zero', 'shared-organization']) {
+      expect(result.catalog.objects.get(id)).toBe(catalog.objects.get(id))
+    }
+    const reused = linkObject(result.catalog, 'dataset-one', 'distribution', 'distribution-zero')
+    expect(reused.objects.get('dataset-one')?.links.distribution).toEqual(['distribution-zero'])
   })
 
+  it('removes repeated references across fields and disconnected parents while preserving other links', () => {
+    const catalog = createCatalog([
+      createObject('catalog-root', 'Catalog', {}, { dataset: ['parent'] }),
+      createObject('parent', 'Dataset', {}, {
+        hasPart: ['other', 'selected', 'selected', 'other', 'selected'],
+        previousVersion: ['selected'],
+        hasCurrentVersion: ['other'],
+      }),
+      createObject('selected', 'Dataset', {}, { distribution: ['child'] }),
+      createObject('other', 'Dataset'),
+      createObject('child', 'Distribution'),
+      createObject('disconnected', 'Dataset', {}, { source: ['selected', 'other'] }),
+    ])
+    catalog.objects.get('parent')!.singleLinks = ['previousVersion', 'hasCurrentVersion']
+
+    const { catalog: deleted } = deleteObject(catalog, 'selected')
+
+    expect(deleted.objects.get('parent')?.links).toEqual({ hasPart: ['other', 'other'], hasCurrentVersion: ['other'] })
+    expect(deleted.objects.get('parent')?.singleLinks).toEqual(['hasCurrentVersion'])
+    expect(deleted.objects.get('disconnected')?.links.source).toEqual(['other'])
+    expect(deleted.objects.get('child')).toBe(catalog.objects.get('child'))
+    expect(deleted.objects.has('selected')).toBe(false)
+  })
+
+  it('rejects deletion of an object that does not exist', () => {
+    const catalog = createCatalog([createObject('catalog-root', 'Catalog')])
+
+    expect(() => deleteObject(catalog, 'missing')).toThrow('Object missing not found')
+    expect([...catalog.objects.keys()]).toEqual(['catalog-root'])
+  })
 })
 
 describe('findParentLinks', () => {
