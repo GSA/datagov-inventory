@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Alert, AlertText, Button, ButtonGroup, Label } from '@trussworks/react-uswds'
+import { Alert, AlertHeading, AlertText, Button, ButtonGroup, Label } from '@trussworks/react-uswds'
 import { Link, useNavigate } from '@tanstack/react-router'
 import type { CatalogGraph, CatalogObject, CatalogWorkspace } from './catalog/types'
 import { usesOf } from './catalog/uses'
@@ -46,12 +46,18 @@ export function LinkField({
   const mode = linkModeOf(object.dcatClass, field.name, allowed)
   const headingId = `field-${field.name}-heading`
   const [status, setStatus] = useState('')
+  const [pendingRemoval, setPendingRemoval] = useState<string>()
+  const confirmationHeadingId = `field-${field.name}-remove-heading`
+  useEffect(() => {
+    if (pendingRemoval) document.getElementById(confirmationHeadingId)?.focus()
+  }, [pendingRemoval, confirmationHeadingId])
   const removeRefs = useRef<(HTMLButtonElement | null)[]>([])
   const section = useRef<HTMLDivElement>(null)
   /** The row to focus once it renders: the object just added. */
   const focusRow = useRef<string>(undefined)
 
   const handleRemove = (index: number, childId: string, label: string) => {
+    setPendingRemoval(undefined)
     removeLink(object.id, field.name, childId)
     markStale(object.id)
     setStatus(`Removed ${isolate(label)} from ${field.label}.`)
@@ -151,12 +157,31 @@ export function LinkField({
                     }}
                     type="button"
                     unstyled
-                    onClick={() => handleRemove(index, childId, label)}
+                    onClick={() => setPendingRemoval(childId)}
                     aria-label={`Remove ${label} from ${field.label}`}
                   >
                     Remove
                   </Button>
                 </span>
+                {pendingRemoval === childId && (
+                  <Alert type="warning" className="margin-top-1 width-full">
+                    <AlertHeading level="h4" id={confirmationHeadingId} tabIndex={-1}>
+                      Remove this object from the field?
+                    </AlertHeading>
+                    <AlertText>
+                      This removes <strong><bdi>{label}</bdi></strong> from the <strong>{field.label}</strong> field, but does not delete the object or its nested data.
+                    </AlertText>
+                    <ButtonGroup className="confirmation-actions margin-top-2">
+                      <Button type="button" outline onClick={() => {
+                        setPendingRemoval(undefined)
+                        removeRefs.current[index]?.focus()
+                      }}>Keep in field</Button>
+                      <Button type="button" secondary onClick={() => handleRemove(index, childId, label)}>
+                        Remove from field
+                      </Button>
+                    </ButtonGroup>
+                  </Alert>
+                )}
               </li>
             )
           })}

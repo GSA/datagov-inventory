@@ -103,7 +103,10 @@ test('accepting deletion of one catalog preserves the other after reload', async
   await expect(page.getByRole('heading', { level: 3, name: 'Delete First catalog?' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Keep catalog', exact: true })).toBeFocused()
   await page.getByRole('button', { name: 'Delete catalog', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText('1 catalog was deleted from this browser.')
+  const deletionStatus = page.getByRole('status').filter({
+    hasText: '1 catalog was deleted from this browser.',
+  })
+  await expect(deletionStatus).toBeVisible()
   await expect(catalogLinks(page)).toHaveText(['Second catalog'])
 
   await page.reload()
