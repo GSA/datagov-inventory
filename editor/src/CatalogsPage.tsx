@@ -6,7 +6,7 @@ import { catalogPath } from './objectRoute'
 import type { SavedCatalogSummary } from './storage/CatalogRepository'
 import StartPage from './StartPage'
 import StorageNotice from './StorageNotice'
-import { readUiSession, updateUiSession } from './storage/uiSession'
+import { readUiSession, dismissSessionStartPage } from './storage/uiSession'
 
 type CatalogsState =
   | { status: 'loading' }
@@ -81,7 +81,7 @@ export default function CatalogsPage() {
   usePageTitle('Saved catalogs')
   const { listCatalogs, deleteCatalogs, deleteAllCatalogs } = useCatalog()
   const [state, setState] = useState<CatalogsState>({ status: 'loading' })
-  const [hasHadCatalog, setHasHadCatalog] = useState(() => Boolean(readUiSession().hasHadCatalog))
+  const [startPageDismissed, setStartPageDismissed] = useState(() => Boolean(readUiSession().startPageDismissed))
   const [confirm, setConfirm] = useState<{ type: 'catalog'; id: string } | { type: 'all' }>()
   const [result, setResult] = useState<string>()
   const [actionError, setActionError] = useState<Error>()
@@ -93,8 +93,8 @@ export default function CatalogsPage() {
      void listCatalogs().then(
         (catalogs) => {
           if (catalogs.length > 0) {
-            updateUiSession((current) => ({ ...current, hasHadCatalog: true }))
-            setHasHadCatalog(true)
+            dismissSessionStartPage()
+            setStartPageDismissed(true)
           }
           setState({ status: 'ready', catalogs })
         },
@@ -130,7 +130,7 @@ export default function CatalogsPage() {
 
   return (
     <>
-      {!hasHadCatalog && !result && state.status === 'ready' && state.catalogs.length === 0 ? <StartPage /> : (
+      {!startPageDismissed && !result && state.status === 'ready' && state.catalogs.length === 0 ? <StartPage /> : (
         <>
           <div className="catalog-page-heading">
             <h1 tabIndex={-1} className="margin-y-0">Saved catalogs</h1>
@@ -144,7 +144,7 @@ export default function CatalogsPage() {
       )}
       {result && <Alert type="success" slim role="status"><AlertText>{result}</AlertText></Alert>}
       {actionError && <Alert type="error" slim role="alert"><AlertText>Catalogs could not be deleted. {actionError.message}</AlertText></Alert>}
-      {state.status === 'ready' && state.catalogs.length === 0 && (hasHadCatalog || result) && (
+      {state.status === 'ready' && state.catalogs.length === 0 && (startPageDismissed || result) && (
         <p>No catalogs are saved in this browser.</p>
       )}
 

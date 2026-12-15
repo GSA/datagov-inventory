@@ -109,8 +109,8 @@ heading) and the tab title changes.
 When saved catalogs exist, the start page lists them and supports confirmed deletion of one catalog or all browser-local
 catalogs.
 
-First-run guidance appears when no catalogs are saved and the tab has not yet successfully saved, opened, or found a
-catalog. Returning from Import or Help does not dismiss it. After the tab has had a catalog, empty visits show the
+First-run guidance appears when no catalogs are saved and the saved catalogs page has not yet found a catalog in this
+tab. Once the listing finds a catalog, empty visits show the
 Saved catalogs heading and an Add a catalog action, even after deleting every catalog. A sessionStorage flag survives
 tab reloads; if storage is unavailable, this history falls back to memory for the current application lifetime.
 

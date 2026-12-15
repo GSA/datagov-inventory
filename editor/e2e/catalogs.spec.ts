@@ -157,25 +157,6 @@ test('finding existing catalogs ends onboarding even after the last catalog is d
   await expect(savedCatalogsHeading(page)).toBeVisible()
 })
 
-test('a direct import records catalog history before the first visit to Saved catalogs', async ({ page }) => {
-  await saveSample(page)
-  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('datagov-inventory:ui-session')!).hasHadCatalog)).toBe(true)
-  await page.goto('/')
-  await confirmDeleteAll(page)
-  await page.reload()
-  await expect(savedCatalogsHeading(page)).toBeVisible()
-})
-
-test('an unsuccessful import does not dismiss Start', async ({ page }) => {
-  await page.goto('/import')
-  await page.getByLabel('Paste JSON').fill('not JSON')
-  await page.getByRole('button', { name: 'Load pasted JSON' }).click()
-  await expect(page.getByRole('alert')).toBeVisible()
-  await page.getByRole('link', { name: 'Catalogs', exact: true }).click()
-  await expect(startHeading(page)).toBeVisible()
-  await expectNoAxeViolations(page)
-})
-
 test('returns to saved catalogs and reopens the same catalog', async ({ page }) => {
   await saveSample(page, 'dataset-with-distributions.json')
   const editorUrl = page.url()
