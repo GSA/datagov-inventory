@@ -96,6 +96,10 @@ reuse, so `linkModeOf` follows the 2026-11-06 huddle: Create new only for a cata
 distributions and value-like classes (a period of time, a checksum), and Add an existing only for datasets, series and
 services outside the catalog's own lists.
 
+Deleting an object always asks for inline confirmation; shared objects list the affected places. There is no global
+Undo. Removing an object from a field always asks for inline confirmation and keeps its data and nested objects in browser
+storage. Detached objects are not exported unless they are linked to the catalog again.
+
 An accepted catalog is stored in this browser's IndexedDB before the editor opens. Subsequent edits autosave; the
 editor reports Saving, Saved, or Not saved. Reloading an identified `/editor/<catalog-token>...` address restores that
 catalog and optional object from browser storage. The copy is per browser and device, is not a backup, and is lost if

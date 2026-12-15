@@ -6,6 +6,8 @@ applications:
       - nginx_buildpack
     path: cf
     memory: 64M
+    services:
+      - logstack-space-drain
     instances: ((instances))
     health-check-type: http
     health-check-http-endpoint: /

@@ -5,6 +5,7 @@ import { useCatalog, usePageTitle } from './session'
 import { catalogPath } from './objectRoute'
 import type { SavedCatalogSummary } from './storage/CatalogRepository'
 import StartPage from './StartPage'
+import StorageNotice from './StorageNotice'
 import { readUiSession, updateUiSession } from './storage/uiSession'
 
 type CatalogsState =
@@ -73,15 +74,6 @@ function CatalogSummary({ catalog, confirming, deleting, onRequestDelete, onCanc
             </Alert>
       )}
     </li>
-  )
-}
-
-function StorageNotice() {
-  return (
-    <p className="usa-intro margin-top-1 margin-bottom-1">
-      Saved only in this browser on this device. Clearing site data or browser storage cleanup can remove catalogs.
-      Export catalogs you need to keep.
-    </p>
   )
 }
 

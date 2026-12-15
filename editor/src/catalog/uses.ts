@@ -30,7 +30,7 @@ function indexOf({ objects, rootId }: CatalogGraph): Index {
         }
       }
     }
-    // An object removed from its field stays in `objects` (so Undo can restore it), but its links are no longer uses.
+    // Detached objects remain saved for reuse. Their references do not count toward the catalog's "Used in" counts or lists.
     const inCatalog = new Set([rootId])
     for (const stack = [rootId]; stack.length > 0; ) {
       for (const id of Object.values(objects.get(stack.pop()!)?.links ?? {}).flat()) {
@@ -66,8 +66,8 @@ export function keepIndex(from: CatalogGraph['objects'], to: CatalogGraph['objec
 export const usesOf = (catalog: CatalogGraph): ReadonlyMap<string, readonly Use[]> => indexOf(catalog).uses
 
 /**
- * The object and every object that links down to it, removed ones included: linking any of them under it would make
- * a loop, now or once Undo or a pick brings the removed one back.
+ * The object itself and every object that references it directly or indirectly, including detached objects.
+ * Linking the object itself or any of its referencing ancestors beneath it would create a cycle.
  */
 export function linkersOf(id: string, catalog: CatalogGraph): Set<string> {
   const { all } = indexOf(catalog)

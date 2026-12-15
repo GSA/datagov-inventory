@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { GovBanner, Header, Title } from '@trussworks/react-uswds'
+import { GovBanner, Header, NavMenuButton, PrimaryNav, SiteAlert, Title } from '@trussworks/react-uswds'
 import {
   createRootRoute,
   createRoute,
@@ -19,14 +19,13 @@ import {
   deleteObject,
   linkObject,
   removeLink,
-  undoRemoval,
   updateObject as updateCatalogObject,
-  type RemovalRecord,
 } from './catalog/edit'
 import { ValidationProvider } from './validation/ValidationContext'
 import ImportPage from './ImportPage'
 import Editor from './Editor'
 import CatalogsPage from './CatalogsPage'
+import Help from './Help'
 import { IndexedDbCatalogRepository } from './storage/IndexedDbCatalogRepository'
 import { useUnsavedChangesWarning } from './useUnsavedChangesWarning'
 
@@ -38,6 +37,7 @@ const catalogStorage = new IndexedDbCatalogRepository()
  * catalog tree keeps focus in the tree, so the user can keep moving through it (#23).
  */
 function Layout() {
+  const [menuOpen, setMenuOpen] = useState(false)
   const router = useRouter()
   useEffect(
     () =>
@@ -52,18 +52,55 @@ function Layout() {
       }),
     [router],
   )
+  const close = () => setMenuOpen(false)
+
   return (
     <>
       <GovBanner />
-      <Header basic>
+      {/* Every page says this is an alpha, and where to read its limits and give feedback (#32). */}
+      <SiteAlert variant="info" slim aria-label="Alpha">
+        <p className="usa-alert__text">
+          <strong>Alpha:</strong> an early test version.{' '}
+          <Link to="/help" className="usa-link" onClick={close}>
+            Limits and feedback
+          </Link>
+        </p>
+      </SiteAlert>
+      <Header basic showMobileOverlay={menuOpen}>
         <div className="usa-nav-container">
           <div className="usa-navbar">
             <Title>
-              <Link to="/">
+              <Link to="/" onClick={close}>
                 Inventory Editor
               </Link>
             </Title>
+            <NavMenuButton label="Menu" onClick={() => setMenuOpen(!menuOpen)} />
           </div>
+          <PrimaryNav
+            aria-label="Primary"
+            mobileExpanded={menuOpen}
+            onToggleMobileNav={close}
+            items={[
+              <Link
+                key="catalogs"
+                to="/"
+                className="usa-nav__link"
+                activeProps={{ className: 'usa-current' }}
+                onClick={close}
+              >
+                <span>Catalogs</span>
+              </Link>,
+              <Link
+                key="help"
+                to="/help"
+                className="usa-nav__link"
+                activeProps={{ className: 'usa-current' }}
+                onClick={close}
+              >
+                <span>Help</span>
+              </Link>,
+            ]}
+          />
         </div>
       </Header>
       <main id="main-content" className="grid-container-widescreen padding-bottom-8">
@@ -98,6 +135,7 @@ const routeTree = root.addChildren([
     path: 'editor/$',
     component: Editor,
   }),
+  createRoute({ getParentRoute: () => root, path: 'help', component: Help }),
 ])
 
 const router = createRouter({ routeTree })
@@ -122,7 +160,6 @@ declare module '@tanstack/react-router' {
 
 export default function App() {
   const [open, setOpen] = useState<CatalogWorkspace>()
-  const [removalHistory, setRemovalHistory] = useState<RemovalRecord>()
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved')
   const [saveError, setSaveError] = useState<Error>()
   const autosaveQueue = useRef(new AutosaveQueue<CatalogWorkspace>((catalog) => catalogStorage.saveCatalog(catalog)))
@@ -132,14 +169,13 @@ export default function App() {
   const waitingForAnotherTab = useSyncExternalStore(catalogStorage.subscribeToWaitingForAnotherTab, catalogStorage.isWaitingForAnotherTab)
 
   /**
-   * Sets the open catalog (which could be no catalog) and resets save and undo state.
+   * Sets the open catalog (which could be no catalog) and resets save state.
    * Call only after a successful storage operation, not for in-memory edits.
    */
   const installDurableCatalog = useCallback((catalog: CatalogWorkspace | undefined) => {
     catalogGeneration.current++
     hasUnsavedChangesRef.current = false
     setOpen(catalog)
-    setRemovalHistory(undefined)
     setSaveError(undefined)
     setSaveStatus('saved')
   }, [])
@@ -203,14 +239,9 @@ export default function App() {
 
   /**
    * All in-memory edits must use this path so the changed workspace is queued for autosave.
-   * Property edits preserve Undo; remove/delete replace it; undo and add/link/copy explicitly clear it.
    */
-  const installEdit = useCallback((
-    catalog: CatalogWorkspace,
-    history: RemovalRecord | 'preserve' | 'clear' = 'preserve',
-  ) => {
+  const installEdit = useCallback((catalog: CatalogWorkspace) => {
     setOpen(catalog)
-    if (history !== 'preserve') setRemovalHistory(history === 'clear' ? undefined : history)
     autosave(catalog)
   }, [autosave])
 
@@ -227,59 +258,34 @@ export default function App() {
   const handleRemoveLink = useCallback((parentId: string, property: string, childId: string) => {
     if (!open) return
 
-    const { catalog: updatedCatalog, undoRecord } = removeLink(
-      open.catalog,
-      parentId,
-      property,
-      childId
-    )
-
-    installEdit({
-      ...open,
-      catalog: updatedCatalog
-      },
-      undoRecord
-    )
+    const { catalog } = removeLink(open.catalog, parentId, property, childId)
+    installEdit({ ...open, catalog })
   }, [installEdit, open])
 
   const handleDeleteObject = useCallback((id: string) => {
     if (!open) return
 
-    const { catalog: updatedCatalog, undoRecord } = deleteObject(
-      open.catalog,
-      id
-    )
-    installEdit({
-      ...open,
-      catalog: updatedCatalog
-      },
-      undoRecord
-    )
+    const { catalog } = deleteObject(open.catalog, id)
+    installEdit({ ...open, catalog })
   }, [installEdit, open])
-
-  const handleUndoRemoval = useCallback(() => {
-    if (!open || !removalHistory) return
-    const catalog = undoRemoval(open.catalog, removalHistory)
-    installEdit({ ...open, catalog }, 'clear')
-  }, [installEdit, open, removalHistory])
 
   const handleLinkObject = useCallback((parentId: string, property: string, childId: string, single: boolean) => {
     if (!open) return
     const catalog = linkObject(open.catalog, parentId, property, childId, single)
-    installEdit({ ...open, catalog }, 'clear')
+    installEdit({ ...open, catalog })
   }, [installEdit, open])
 
   const handleCreateObject = useCallback((parentId: string, property: string, dcatClass: string, single: boolean) => {
     if (!open) return undefined
     const { catalog, id } = createLinked(open.catalog, parentId, property, dcatClass, single)
-    installEdit({ ...open, catalog }, 'clear')
+    installEdit({ ...open, catalog })
     return id
   }, [installEdit, open])
 
   const handleCopyObject = useCallback((parentId: string, property: string, targetId: string) => {
     if (!open) return undefined
     const { catalog, id } = copyFor(open.catalog, parentId, property, targetId)
-    installEdit({ ...open, catalog }, 'clear')
+    installEdit({ ...open, catalog })
     return id
   }, [installEdit, open])
 
@@ -294,8 +300,6 @@ export default function App() {
       updateObject,
       removeLink: handleRemoveLink,
       deleteObject: handleDeleteObject,
-      undoRemoval: handleUndoRemoval,
-      canUndo: removalHistory !== undefined,
       linkObject: handleLinkObject,
       createObject: handleCreateObject,
       copyObject: handleCopyObject,

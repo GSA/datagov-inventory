@@ -62,6 +62,22 @@ test('shows required marker on required fields', async ({ page }) => {
   await expect(label.locator('abbr')).toHaveAttribute('title', 'required')
 })
 
+test('shows each required star without an underline, still marked required', async ({ page }) => {
+  await loadSample(page)
+
+  await page.getByRole('treeitem', { name: 'Air quality readings Dataset' }).click()
+
+  const form = page.getByRole('form', { name: 'Edit Air quality readings' })
+  await expect(form.locator('p.usa-hint abbr[title="required"]')).toHaveCount(1)
+  await expect(form.locator('label abbr[title="required"]').first()).toBeVisible()
+  await expect(form.locator('h3 abbr[title="required"]').first()).toBeVisible()
+
+  const stars = await form.locator('abbr[title="required"]').all()
+  for (const star of stars) {
+    await expect(star).toHaveCSS('text-decoration-line', 'none')
+  }
+})
+
 test('shows help text below fields', async ({ page }) => {
   await loadSample(page)
 
