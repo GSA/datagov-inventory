@@ -189,7 +189,6 @@ function AppContent() {
   const [open, setOpen] = useState<CatalogWorkspace>()
   const openRef = useRef(open)
   openRef.current = open
-  const [removalHistory, setRemovalHistory] = useState<RemovalRecord>()
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved')
   const [saveError, setSaveError] = useState<Error>()
   const autosaveQueue = useRef(new AutosaveQueue<CatalogWorkspace>((catalog) => catalogStorage.saveCatalog(catalog)))
