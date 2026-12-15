@@ -174,6 +174,21 @@ function DeleteObject({ object, open }: { object: CatalogObject; open: CatalogWo
   )
 }
 
+/** The catalog root is deleted with its whole catalog, on the Saved catalogs page. */
+function DeleteCatalogHelp() {
+  return (
+    <div className="maxw-tablet margin-top-5 padding-top-3 border-top-1px border-base-lighter">
+      <p className="margin-y-0">
+        To delete this whole catalog, go to{' '}
+        <Link to="/" className="usa-link">
+          Saved catalogs
+        </Link>
+        .
+      </p>
+    </div>
+  )
+}
+
 function ObjectDetail({
   object,
   open,
@@ -184,6 +199,8 @@ function ObjectDetail({
   parents: Map<string, string[]>
 }) {
   const model = getFormModel(object.dcatClass)
+  const deletion =
+    object.id === open.catalog.rootId ? <DeleteCatalogHelp /> : <DeleteObject object={object} open={open} />
 
   if (!model) {
     return (
@@ -193,7 +210,7 @@ function ObjectDetail({
           {labelOf(object)}
         </h2>
         <p>No form model available for {classLabel(object.dcatClass)}</p>
-        <DeleteObject object={object} open={open} />
+        {deletion}
       </section>
     )
   }
@@ -202,7 +219,7 @@ function ObjectDetail({
     <>
       <Breadcrumb object={object} open={open} parents={parents} />
       <ObjectForm object={object} model={model} parentId={ancestorIds(object.id, parents).pop()} />
-      <DeleteObject object={object} open={open} />
+      {deletion}
     </>
   )
 }
