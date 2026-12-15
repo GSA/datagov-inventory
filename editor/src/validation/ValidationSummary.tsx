@@ -1,10 +1,8 @@
 import { Accordion, Alert, AlertHeading } from '@trussworks/react-uswds'
 import { classLabel } from '../labels'
 import { count } from '../tree'
+import { FOLD_OVER } from '../useFold'
 import { ValidationDisclaimer } from './ValidationDisclaimer'
-
-/** Longer lists of objects start folded. */
-const FOLD_OVER = 10
 
 interface ValidationSummaryProps {
   /** The element's id, for the button that hides and shows it. */

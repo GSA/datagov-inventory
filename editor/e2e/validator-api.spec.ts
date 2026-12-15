@@ -121,6 +121,7 @@ test.describe('Check with Data.gov', () => {
     await page.route(VALIDATOR, answer(200, MANY_ISSUES))
     await openSample(page)
     await checkWithDataGov(page)
+    await results(page).getByRole('button', { name: '12 warnings' }).click()
 
     const section = (await results(page).boundingBox())!
     const items = await results(page).getByRole('listitem').all()
@@ -138,6 +139,7 @@ test.describe('Check with Data.gov', () => {
     await page.route(VALIDATOR, answer(200, MANY_ISSUES))
     await openSample(page)
     await checkWithDataGov(page)
+    await results(page).getByRole('button', { name: '12 warnings' }).click()
 
     for (const item of await results(page).getByRole('listitem').all()) {
       expect(await item.evaluate((li) => li.scrollWidth <= li.clientWidth)).toBe(true)

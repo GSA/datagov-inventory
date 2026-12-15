@@ -15,6 +15,9 @@ import { ValidationStatusBadge } from './validation/ValidationStatusBadge'
 import { useValidationContext } from './validation/ValidationContext'
 import { ValidationDisclaimer } from './validation/ValidationDisclaimer'
 import { getFieldLabel } from './validation/messages'
+import type { ValidationError } from './validation/types'
+import { Fold } from './Fold'
+import { FOLD_OVER, useFold } from './useFold'
 
 interface ObjectFormProps {
   object: CatalogObject
@@ -99,7 +102,7 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
   )
 
   /** One field, as its kind shows it. */
-  const renderField = (kind: (typeof ordered)[number]['kind'], field: FormField, fieldError?: { message: string }) => {
+  const renderField = (kind: (typeof ordered)[number]['kind'], field: FormField, fieldError?: ValidationError) => {
     switch (kind) {
       case 'text':
         return (
@@ -115,10 +118,10 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
       case 'multi':
         return (
           <MultiValueField
-            key={field.name}
+            key={`${object.id} ${field.name}`}
             field={field}
             value={formState[field.name]}
-            error={fieldError?.message}
+            error={fieldError}
             onChange={value => handleFieldChange(field.name, value)}
             onBlur={value => handleFieldBlur(field.name, value)}
           />
@@ -137,7 +140,7 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
           />
         )
       case 'link':
-        return open && <LinkField key={field.name} field={field} object={object} open={open} error={fieldError?.message} />
+        return open && <LinkField key={`${object.id} ${field.name}`} field={field} object={object} open={open} error={fieldError} />
     }
   }
 
@@ -224,22 +227,39 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
       })}
 
       {unknownProperties.length > 0 && (
-        <section aria-labelledby="other-props-heading" className="margin-top-4">
-          <h3 id="other-props-heading">Other properties</h3>
-          <p className="text-base-dark">
-            The DCAT-US 3.0 schema does not define these for {classLabel(object.dcatClass)}. They are preserved as-is.
-          </p>
-          {unknownProperties.map(([key, value]) => (
-            <div key={key} className="margin-top-2">
-              <Label htmlFor={`unknown-${key}`}>{key}</Label>
-              <div id={`unknown-${key}`} className="usa-input height-auto padding-1 text-base-darker bg-base-lightest">
-                {typeof value === 'string' ? value : JSON.stringify(value)}
-              </div>
-            </div>
-          ))}
-        </section>
+        <OtherProperties key={object.id} properties={unknownProperties} dcatClass={object.dcatClass} />
       )}
     </form>
+  )
+}
+
+/** Properties the schema doesn't define, shown read-only, folded when there are many. */
+function OtherProperties({ properties, dcatClass }: { properties: [string, unknown][]; dcatClass: string }) {
+  const fold = useFold(properties.length > FOLD_OVER)
+  return (
+    <section aria-labelledby="other-props-heading" className="margin-top-4">
+      <Fold
+        {...fold}
+        id="other-props-list"
+        level="h3"
+        count={properties.length}
+        title={<span id="other-props-heading">Other properties</span>}
+        details={
+          <p className="text-base-dark">
+            The DCAT-US 3.0 schema does not define these for {classLabel(dcatClass)}. They are preserved as-is.
+          </p>
+        }
+      >
+        {properties.map(([key, value]) => (
+          <div key={key} className="margin-top-2">
+            <Label htmlFor={`unknown-${key}`}>{key}</Label>
+            <div id={`unknown-${key}`} className="usa-input height-auto padding-1 text-base-darker bg-base-lightest">
+              {typeof value === 'string' ? value : JSON.stringify(value)}
+            </div>
+          </div>
+        ))}
+      </Fold>
+    </section>
   )
 }
 
@@ -341,7 +361,8 @@ function TextField({ field, value, error, onChange, onBlur }: TextFieldProps) {
 interface MultiValueFieldProps {
   field: FormField
   value: unknown
-  error?: string
+  /** The schema check's first error for this field; a new one opens the list. */
+  error?: ValidationError
   onChange: (value: unknown) => void
   /** Saves the field: the values typed so far, or `value` when a change saves at once. */
   onBlur: (value?: unknown) => void
@@ -351,9 +372,15 @@ function MultiValueField({ field, value, error, onChange, onBlur }: MultiValueFi
   // A string-or-list field (e.g. language) may hold one string.
   const items = Array.isArray(value) ? value : typeof value === 'string' ? [value] : []
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
+  // Decided once, like the textarea: a toggle coming or going as values are added or removed would move the list.
+  const [long] = useState(() => items.length > FOLD_OVER)
+  const fold = useFold(long, { revealOn: error })
+  const headingId = `field-${field.name}-heading`
+  const message = error?.message
 
   const handleAdd = () => {
     onChange([...items, ''])
+    fold.reveal()
   }
 
   const handleRemove = (index: number) => {
@@ -374,48 +401,62 @@ function MultiValueField({ field, value, error, onChange, onBlur }: MultiValueFi
   }
 
   return (
-    <section aria-labelledby={`field-${field.name}-heading`} className="margin-top-4 padding-top-3 border-top-1px border-base-lighter">
-      <h3 id={`field-${field.name}-heading`} className="font-sans-md margin-y-0">
-        {field.label}
-        {field.required && <abbr title="required" className="usa-hint usa-hint--required"> *</abbr>}
-      </h3>
-      {field.helpText && (
-        <p className="usa-hint margin-top-05 margin-bottom-0">{field.helpText}</p>
-      )}
-      <FieldError id={`field-${field.name}-error`} error={error} />
-      {field.required && items.length === 0 && !error && (
-        <Alert type="warning" slim className="margin-top-1">
-          <AlertText>This required field has no values</AlertText>
-        </Alert>
-      )}
-      <ul className="usa-list usa-list--unstyled margin-top-1">
-        {items.map((item, index) => (
-          <li key={index} className="display-flex flex-align-center margin-top-1">
-            <TextInput
-              ref={el => { inputRefs.current[index] = el }}
-              id={`field-${field.name}-${index}`}
-              name={`${field.name}-${index}`}
-              type="text"
-              value={typeof item === 'string' ? item : ''}
-              onChange={e => handleChange(index, e.target.value)}
-              onBlur={() => onBlur()}
-              validationStatus={error ? 'error' : undefined}
-              className="flex-fill margin-top-0 margin-right-1"
-              aria-label={`${field.label} ${index + 1}`}
-              aria-describedby={error ? `field-${field.name}-error` : undefined}
-            />
-            <Button
-              type="button"
-              onClick={() => handleRemove(index)}
-              unstyled
-              className="usa-button--secondary"
-              aria-label={`Remove ${field.label} ${index + 1}`}
-            >
-              Remove
-            </Button>
-          </li>
-        ))}
-      </ul>
+    <section aria-labelledby={headingId} className="margin-top-4 padding-top-3 border-top-1px border-base-lighter">
+      <Fold
+        {...fold}
+        id={`field-${field.name}-list`}
+        level="h3"
+        headingClassName="font-sans-md margin-y-0"
+        count={items.length}
+        title={
+          <span id={headingId}>
+            {field.label}
+            {field.required && <abbr title="required" className="usa-hint usa-hint--required"> *</abbr>}
+          </span>
+        }
+        details={
+          <>
+            {field.helpText && (
+              <p className="usa-hint margin-top-05 margin-bottom-0">{field.helpText}</p>
+            )}
+            <FieldError id={`field-${field.name}-error`} error={message} />
+            {field.required && items.length === 0 && !message && (
+              <Alert type="warning" slim className="margin-top-1">
+                <AlertText>This required field has no values</AlertText>
+              </Alert>
+            )}
+          </>
+        }
+      >
+        <ul className="usa-list usa-list--unstyled margin-top-1">
+          {items.map((item, index) => (
+            <li key={index} className="display-flex flex-align-center margin-top-1">
+              <TextInput
+                ref={el => { inputRefs.current[index] = el }}
+                id={`field-${field.name}-${index}`}
+                name={`${field.name}-${index}`}
+                type="text"
+                value={typeof item === 'string' ? item : ''}
+                onChange={e => handleChange(index, e.target.value)}
+                onBlur={() => onBlur()}
+                validationStatus={message ? 'error' : undefined}
+                className="flex-fill margin-top-0 margin-right-1"
+                aria-label={`${field.label} ${index + 1}`}
+                aria-describedby={message ? `field-${field.name}-error` : undefined}
+              />
+              <Button
+                type="button"
+                onClick={() => handleRemove(index)}
+                unstyled
+                className="usa-button--secondary"
+                aria-label={`Remove ${field.label} ${index + 1}`}
+              >
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </Fold>
       <Button type="button" onClick={handleAdd} outline className="margin-top-2">
         Add {field.label.toLowerCase()}
       </Button>
