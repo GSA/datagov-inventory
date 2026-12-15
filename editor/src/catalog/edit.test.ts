@@ -200,6 +200,16 @@ describe('deleteObject', () => {
     expect(() => deleteObject(catalog, 'missing')).toThrow('Object missing not found')
     expect([...catalog.objects.keys()]).toEqual(['catalog-root'])
   })
+
+  it('rejects deletion of the catalog root', () => {
+    const catalog = createCatalog([
+      createObject('catalog-root', 'Catalog', {}, { dataset: ['dataset-zero'] }),
+      createObject('dataset-zero', 'Dataset'),
+    ])
+
+    expect(() => deleteObject(catalog, 'catalog-root')).toThrow('The catalog root cannot be deleted')
+    expect([...catalog.objects.keys()]).toEqual(['catalog-root', 'dataset-zero'])
+  })
 })
 
 describe('findParentLinks', () => {

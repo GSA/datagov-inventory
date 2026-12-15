@@ -24,6 +24,19 @@ test.describe('Delete object', () => {
     await expect(page.getByRole('button', { name: 'Delete object' })).toBeVisible()
   })
 
+  test('the catalog root has no delete button and says where to delete the catalog', async ({ page }) => {
+    await loadSample(page)
+    await expect(page.locator('#detail-heading')).toHaveText('Example Agency Catalog')
+
+    await expect(page.getByRole('button', { name: 'Delete object' })).toHaveCount(0)
+    await expect(page.getByText('To delete this whole catalog, go to Saved catalogs.')).toBeVisible()
+    const AxeBuilder = (await import('@axe-core/playwright')).default
+    expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([])
+
+    await page.getByRole('link', { name: 'Saved catalogs', exact: true }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
+  })
+
   test('deletes object', async ({ page }) => {
     await loadSample(page)
     await page.getByRole('treeitem', { name: /Air quality readings/ }).click()
