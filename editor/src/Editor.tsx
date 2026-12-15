@@ -436,7 +436,7 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
         </Alert>
       )}
       <div className="grid-row grid-gap-lg margin-top-3">
-        <nav aria-labelledby="tree-heading" className="editor-nav tablet:grid-col-5 desktop:grid-col-4">
+        <div className="editor-nav tablet:grid-col-5 desktop:grid-col-4">
           <div className="display-flex flex-row flex-wrap flex-align-center">
             <h2 id="tree-heading" className="font-sans-md margin-y-0 margin-right-1">
               Catalog contents
@@ -461,13 +461,15 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
               </AlertText>
             </Alert>
           )}
-          <CatalogTree
-            catalog={open.catalog}
-            pathFor={(objectId) => editorPath(open, open.catalog.objects.get(objectId)!)}
-            parents={parents}
-            selectedId={id}
-          />
-        </nav>
+          <nav aria-labelledby="tree-heading" className="catalog-tree-panel">
+            <CatalogTree
+              catalog={open.catalog}
+              pathFor={(objectId) => editorPath(open, open.catalog.objects.get(objectId)!)}
+              parents={parents}
+              selectedId={id}
+            />
+          </nav>
+        </div>
         <div className="tablet:grid-col-7 desktop:grid-col-8 margin-top-4 tablet:margin-top-0 tablet:padding-top-2">
           {object ? (
             <ObjectDetail key={object.id} object={object} open={open} parents={parents} />

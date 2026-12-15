@@ -159,7 +159,7 @@ export function CatalogTree({
   }
 
   return (
-    <div className="catalog-tree-panel">
+    <>
       <Label htmlFor="tree-filter" className="margin-top-0">
         Filter by title or name
       </Label>
@@ -189,7 +189,7 @@ export function CatalogTree({
           </ul>
         </div>
       )}
-    </div>
+    </>
   )
 }
 
