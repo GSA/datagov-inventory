@@ -344,20 +344,6 @@ test('goes back to the place it came from when an object is used in several', as
   await expect(field(page, 'Distribution').getByRole('link', { name: 'Untitled Distribution' })).toBeFocused()
 })
 
-test('ends the undo of a removal once something is added', async ({ page }) => {
-  await loadSample(page)
-  await page.getByRole('treeitem', { name: /^Air quality readings/ }).click()
-  await field(page, 'Distribution').getByRole('link', { name: 'Readings API' }).click()
-  await page.getByRole('button', { name: 'Delete object' }).click()
-  const undo = page.getByRole('button', { name: 'Undo' })
-  await expect(undo).toBeEnabled()
-
-  await page.getByRole('treeitem', { name: /^Air quality readings/ }).click()
-  await field(page, 'Distribution').getByRole('button', { name: /^Create new Distribution/ }).click()
-  await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}\/distribution\/[A-Za-z0-9_-]{22}$/)
-  await expect(undo).toBeDisabled()
-})
-
 test('exports every object added to a list field that was read as one object', async ({ page }) => {
   await page.goto('/import')
   await page.getByLabel('Paste JSON').fill(
@@ -389,6 +375,7 @@ test('counts only places still in the catalog, and keeps focus in a field emptie
   await page.getByRole('button', { name: 'Places and copy options' }).click()
   await page.getByRole('link', { name: 'Example Agency Catalog › Publisher' }).click()
   await field(page, 'Dataset').getByRole('button', { name: 'Remove Air quality readings from Dataset' }).click()
+  await field(page, 'Dataset').getByRole('button', { name: 'Remove from field', exact: true }).click()
   await expect(field(page, 'Dataset').getByRole('button', { name: /^Create new Dataset/ })).toBeFocused()
   await expect(field(page, 'Dataset').getByRole('status')).toHaveText(`Removed ${iso('Air quality readings')} from Dataset.`)
   await expect(field(page, 'Publisher').getByText(/^Organization · Used in/)).toHaveCount(0)

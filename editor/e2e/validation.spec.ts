@@ -101,6 +101,7 @@ test('marks an empty required link field in the field itself', async ({ page }) 
   // An empty required link field.
   const contacts = form.getByRole('group', { name: /^Contact point/ })
   await contacts.getByRole('button', { name: /^Remove Air Quality Team/ }).click()
+  await contacts.getByRole('button', { name: 'Remove from field', exact: true }).click()
   await form.getByRole('button', { name: `Validate ${DATASET}` }).click()
   await expect(contacts.locator('.usa-error-message')).toHaveText('Contact point is required')
   await expect(contacts.getByText('This required field has no values')).toHaveCount(0)
@@ -350,16 +351,18 @@ for (const width of [375, 1440]) {
   })
 }
 
-test('any change to the catalog, an undo too, makes the check out of date', async ({ page }) => {
+test('removing and reattaching an object makes the catalog check out of date', async ({ page }) => {
   const form = await openDataset(page)
   await validateCatalog(page, 'Validation finished: no errors found.')
 
   await form.getByRole('group', { name: /^Contact point/ }).getByRole('button', { name: /^Remove Air Quality Team/ }).click()
+  await form.getByRole('group', { name: /^Contact point/ }).getByRole('button', { name: 'Remove from field', exact: true }).click()
   await expect(checkText(page)).toContainText('Changed since last check')
   await validateCatalog(page, 'Validation finished: 1 error found.')
   await expect(checkText(page)).toContainText('✕ 1 error found')
 
-  await page.getByRole('button', { name: 'Undo' }).click()
+  await form.getByRole('group', { name: /^Contact point/ }).getByRole('combobox').fill('air')
+  await page.getByRole('option', { name: /Air Quality Team/ }).click()
   await expect(checkText(page)).toContainText('Changed since last check')
   await expect(page.getByRole('region', { name: 'The catalog has changed since this check' })).toBeVisible()
 })

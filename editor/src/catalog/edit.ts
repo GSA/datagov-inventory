@@ -8,24 +8,6 @@ export interface ParentLink {
   position: number
 }
 
-interface LinkRemovalRecord {
-  type: 'link'
-  parentId: string
-  property: string
-  childId: string
-  position: number
-  wasSingleLink: boolean
-}
-
-interface ObjectRemovalRecord {
-  type: 'object'
-  object: CatalogObject
-  children: CatalogObject[]
-  parentLinks: ParentLink[]
-}
-
-export type RemovalRecord = LinkRemovalRecord | ObjectRemovalRecord
-
 /** Replaces an object's requested fields without mutating the input graph. */
 export function updateObject(graph: CatalogGraph, id: string, updates: Partial<CatalogObject>): CatalogGraph {
   const object = graph.objects.get(id)
@@ -56,28 +38,12 @@ export function findParentLinks(graph: CatalogGraph, targetId: string): ParentLi
   return parents
 }
 
-function findAllChildren(graph: CatalogGraph, objectId: string): CatalogObject[] {
-  const children: CatalogObject[] = []
-  const object = graph.objects.get(objectId)
-  if (!object) return children
-  for (const childIds of Object.values(object.links)) {
-    for (const childId of childIds) {
-      const child = graph.objects.get(childId)
-      if (child) {
-        children.push(child)
-        children.push(...findAllChildren(graph, childId))
-      }
-    }
-  }
-  return children
-}
-
 export function removeLink(
   graph: CatalogGraph,
   parentId: string,
   property: string,
   childId: string,
-): { catalog: CatalogGraph; undoRecord: LinkRemovalRecord } {
+): { catalog: CatalogGraph } {
   const objects = new Map(graph.objects)
   const parent = objects.get(parentId)
   if (!parent) throw new Error(`Parent object ${parentId} not found`)
@@ -86,7 +52,6 @@ export function removeLink(
   const position = childIds.indexOf(childId)
   if (position === -1) throw new Error(`Child ${childId} not found in ${parentId}.${property}`)
   childIds.splice(position, 1)
-  const wasSingleLink = parent.singleLinks.includes(property)
   if (childIds.length === 0) delete links[property]
   else links[property] = childIds
   objects.set(parentId, {
@@ -96,82 +61,46 @@ export function removeLink(
   })
   return {
     catalog: { ...graph, objects },
-    undoRecord: { type: 'link', parentId, property, childId, position, wasSingleLink },
   }
 }
 
+/** Deletes only the selected object and its incoming links; descendants remain available for reuse. */
 export function deleteObject(
   graph: CatalogGraph,
   objectId: string,
-): { catalog: CatalogGraph; undoRecord: ObjectRemovalRecord } {
-  const parentLinks = findParentLinks(graph, objectId)
+): { catalog: CatalogGraph } {
   const object = graph.objects.get(objectId)
   if (!object) throw new Error(`Object ${objectId} not found`)
-  const children = findAllChildren(graph, objectId)
-  const sharedChildren = children.filter((child) =>
-    findParentLinks(graph, child.id).some((link) => link.parentId !== objectId),
-  )
-  const objectsToDelete = new Set([objectId, ...children.map((child) => child.id)])
-  for (const shared of sharedChildren) objectsToDelete.delete(shared.id)
-  const objects = new Map(graph.objects)
+  const parentLinks = findParentLinks(graph, objectId)
+  const incomingLinksByParent = new Map<string, Set<string>>()
   for (const { parentId, property } of parentLinks) {
-    const parent = objects.get(parentId)
-    if (!parent) continue
+    const incomingLinks = incomingLinksByParent.get(parentId) ?? new Set<string>()
+    incomingLinks.add(property)
+    incomingLinksByParent.set(parentId, incomingLinks)
+  }
+
+  const objects = new Map(graph.objects)
+  // Update each parent object to remove links to the deleted object
+  for (const [parentId, incomingLinkProperties] of incomingLinksByParent) {
+    const parent = objects.get(parentId)!
     const links = { ...parent.links }
-    const childIds = [...(links[property] || [])]
-    const position = childIds.indexOf(objectId)
-    if (position !== -1) childIds.splice(position, 1)
-    if (childIds.length === 0) delete links[property]
-    else links[property] = childIds
+    for (const incomingLinkProperty of incomingLinkProperties) {
+      const remainingChildIds = links[incomingLinkProperty].filter((id) => id !== objectId)
+      if (remainingChildIds.length === 0) delete links[incomingLinkProperty]
+      else links[incomingLinkProperty] = remainingChildIds
+    }
     objects.set(parentId, {
       ...parent,
       links,
-      singleLinks: parent.singleLinks.filter((item) => item !== property || childIds.length > 0),
+      // Keep single links that haven't been deleted
+      singleLinks: parent.singleLinks.filter((item) => !incomingLinkProperties.has(item) || item in links),
     })
   }
-  for (const id of objectsToDelete) objects.delete(id)
+  objects.delete(objectId)
+
   return {
     catalog: { ...graph, objects },
-    undoRecord: {
-      type: 'object',
-      object,
-      children: children.filter((child) => !sharedChildren.includes(child)),
-      parentLinks,
-    },
   }
-}
-
-export function undoRemoval(graph: CatalogGraph, record: RemovalRecord): CatalogGraph {
-  const objects = new Map(graph.objects)
-  if (record.type === 'link') {
-    const parent = objects.get(record.parentId)
-    if (!parent) throw new Error(`Parent object ${record.parentId} not found`)
-    const links = { ...parent.links }
-    const childIds = [...(links[record.property] || [])]
-    childIds.splice(record.position, 0, record.childId)
-    links[record.property] = childIds
-    objects.set(record.parentId, {
-      ...parent,
-      links,
-      singleLinks:
-        record.wasSingleLink && childIds.length === 1
-          ? [...parent.singleLinks, record.property]
-          : parent.singleLinks,
-    })
-  } else {
-    objects.set(record.object.id, record.object)
-    for (const child of record.children) objects.set(child.id, child)
-    for (const { parentId, property, position } of record.parentLinks) {
-      const parent = objects.get(parentId)
-      if (!parent) continue
-      const links = { ...parent.links }
-      const childIds = [...(links[property] || [])]
-      childIds.splice(position, 0, record.object.id)
-      links[property] = childIds
-      objects.set(parentId, { ...parent, links })
-    }
-  }
-  return { ...graph, objects }
 }
 
 /** A copy of `records` merged, without a prototype, as decompose makes them, so a `__proto__` key stays data. */

@@ -305,6 +305,12 @@ a:focus:not(:focus-visible) {
   margin-left: auto;
 }
 
+/* Equal USWDS 0.5 spacing: nested list styles must not give confirmation buttons different heights. */
+.usa-list .confirmation-actions > .usa-button-group__item {
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
 /* "Add an existing …" (#25): the options float over the form below, under the input. */
 .object-picker__box {
   position: relative;

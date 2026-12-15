@@ -20,9 +20,7 @@ import {
   deleteObject,
   linkObject,
   removeLink,
-  undoRemoval,
   updateObject as updateCatalogObject,
-  type RemovalRecord,
 } from './catalog/edit'
 import { ValidationProvider, useValidationContext } from './validation/ValidationContext'
 import ImportPage from './ImportPage'
@@ -205,14 +203,13 @@ function AppContent() {
   const storageOpenDelayed = useSyncExternalStore(catalogStorage.subscribeToStorageOpenDelay, catalogStorage.isStorageOpenDelayed)
 
   /**
-   * Sets the open catalog (which could be no catalog) and resets save and undo state.
+   * Sets the open catalog (which could be no catalog) and resets save state.
    * Call only after a successful storage operation, not for in-memory edits.
    */
   const installDurableCatalog = useCallback((catalog: CatalogWorkspace | undefined) => {
     catalogGeneration.current++
     hasUnsavedChangesRef.current = false
     setOpen(catalog)
-    setRemovalHistory(undefined)
     setSaveError(undefined)
     setSaveStatus('saved')
   }, [])
@@ -395,14 +392,9 @@ function AppContent() {
 
   /**
    * All in-memory edits must use this path so the changed workspace is queued for autosave.
-   * Property edits preserve Undo; remove/delete replace it; undo and add/link/copy explicitly clear it.
    */
-  const installEdit = useCallback((
-    catalog: CatalogWorkspace,
-    history: RemovalRecord | 'preserve' | 'clear' = 'preserve',
-  ) => {
+  const installEdit = useCallback((catalog: CatalogWorkspace) => {
     setOpen(catalog)
-    if (history !== 'preserve') setRemovalHistory(history === 'clear' ? undefined : history)
     autosave(catalog)
   }, [autosave])
 
@@ -419,59 +411,34 @@ function AppContent() {
   const handleRemoveLink = useCallback((parentId: string, property: string, childId: string) => {
     if (!open) return
 
-    const { catalog: updatedCatalog, undoRecord } = removeLink(
-      open.catalog,
-      parentId,
-      property,
-      childId
-    )
-
-    installEdit({
-      ...open,
-      catalog: updatedCatalog
-      },
-      undoRecord
-    )
+    const { catalog } = removeLink(open.catalog, parentId, property, childId)
+    installEdit({ ...open, catalog })
   }, [installEdit, open])
 
   const handleDeleteObject = useCallback((id: string) => {
     if (!open) return
 
-    const { catalog: updatedCatalog, undoRecord } = deleteObject(
-      open.catalog,
-      id
-    )
-    installEdit({
-      ...open,
-      catalog: updatedCatalog
-      },
-      undoRecord
-    )
+    const { catalog } = deleteObject(open.catalog, id)
+    installEdit({ ...open, catalog })
   }, [installEdit, open])
-
-  const handleUndoRemoval = useCallback(() => {
-    if (!open || !removalHistory) return
-    const catalog = undoRemoval(open.catalog, removalHistory)
-    installEdit({ ...open, catalog }, 'clear')
-  }, [installEdit, open, removalHistory])
 
   const handleLinkObject = useCallback((parentId: string, property: string, childId: string, single: boolean) => {
     if (!open) return
     const catalog = linkObject(open.catalog, parentId, property, childId, single)
-    installEdit({ ...open, catalog }, 'clear')
+    installEdit({ ...open, catalog })
   }, [installEdit, open])
 
   const handleCreateObject = useCallback((parentId: string, property: string, dcatClass: string, single: boolean) => {
     if (!open) return undefined
     const { catalog, id } = createLinked(open.catalog, parentId, property, dcatClass, single)
-    installEdit({ ...open, catalog }, 'clear')
+    installEdit({ ...open, catalog })
     return id
   }, [installEdit, open])
 
   const handleCopyObject = useCallback((parentId: string, property: string, targetId: string) => {
     if (!open) return undefined
     const { catalog, id } = copyFor(open.catalog, parentId, property, targetId)
-    installEdit({ ...open, catalog }, 'clear')
+    installEdit({ ...open, catalog })
     return id
   }, [installEdit, open])
 
@@ -487,8 +454,6 @@ function AppContent() {
       updateObject,
       removeLink: handleRemoveLink,
       deleteObject: handleDeleteObject,
-      undoRemoval: handleUndoRemoval,
-      canUndo: removalHistory !== undefined,
       linkObject: handleLinkObject,
       createObject: handleCreateObject,
       copyObject: handleCopyObject,

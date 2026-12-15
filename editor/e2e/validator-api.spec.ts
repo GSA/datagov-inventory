@@ -9,6 +9,7 @@ const TITLE_MISSING = {
   validation_warnings: [],
   issue_summary: [],
 }
+const WAF_BLOCK = { error: 'Unusual activity detected from your network. Please wait a few minutes and try again.' }
 const LONG_MESSAGE = 'Spatial value could not be resolved to a bounding box, a geographic name or a GeoJSON geometry'
 const MANY_ISSUES = {
   validation_errors: Array.from({ length: 3 }, (_, i) => ['', `$.dataset[${i}], 'description' ${LONG_MESSAGE}`]),
@@ -79,6 +80,50 @@ test.describe('Check with Data.gov', () => {
     await expect(results(page)).toContainText('too many requests')
   })
 
+  test('reports a rate-limited check without a pass, and the in-browser check still works', async ({ page }) => {
+    await page.route(VALIDATOR, answer(429, WAF_BLOCK))
+    await openSample(page)
+    await checkWithDataGov(page)
+
+    await expect(results(page)).toContainText(
+      'The Data.gov validator is getting too many requests. Try again in a minute.',
+    )
+    await expect(results(page)).not.toContainText('could not be reached')
+    await expect(results(page)).not.toContainText('No errors found')
+
+    await page.getByRole('button', { name: 'Validate catalog' }).click()
+    await expect(page.locator('.catalog-check')).toContainText('No errors found')
+    await page.getByRole('treeitem', { name: 'Air quality readings Dataset' }).click()
+    await expect(page.getByRole('textbox', { name: /^Title/ })).toBeEditable()
+    await expectNoAxeViolations(page)
+  })
+
+  test('waits a minute after rate limiting before it checks again, then checks normally', async ({ page }) => {
+    await page.clock.install()
+    let requests = 0
+    await page.route(VALIDATOR, (route) => {
+      requests += 1
+      return requests === 1 ? answer(429, WAF_BLOCK)(route) : answer(200, NO_ERRORS)(route)
+    })
+    await openSample(page)
+    const button = page.getByRole('button', { name: 'Check with Data.gov' })
+
+    await button.click()
+    await expect(results(page)).toContainText('too many requests')
+    await expect(button).toHaveAttribute('aria-disabled', 'true')
+    await expect(button).toHaveAccessibleDescription(/wait a minute/i)
+    await expectNoAxeViolations(page)
+
+    await button.click({ force: true })
+    expect(requests).toBe(1)
+
+    await page.clock.fastForward(60_000)
+    await expect(button).not.toHaveAttribute('aria-disabled')
+    await button.click()
+    await expect(results(page)).toContainText('No errors found')
+    expect(requests).toBe(2)
+  })
+
   test("shows the validator's reason when it refuses the catalog", async ({ page }) => {
     await page.route(VALIDATOR, answer(422, { error: 'This catalog took too long to check.' }))
     await openSample(page)
@@ -121,6 +166,7 @@ test.describe('Check with Data.gov', () => {
     await page.route(VALIDATOR, answer(200, MANY_ISSUES))
     await openSample(page)
     await checkWithDataGov(page)
+    await results(page).getByRole('button', { name: '12 warnings' }).click()
 
     const section = (await results(page).boundingBox())!
     const items = await results(page).getByRole('listitem').all()
@@ -138,6 +184,7 @@ test.describe('Check with Data.gov', () => {
     await page.route(VALIDATOR, answer(200, MANY_ISSUES))
     await openSample(page)
     await checkWithDataGov(page)
+    await results(page).getByRole('button', { name: '12 warnings' }).click()
 
     for (const item of await results(page).getByRole('listitem').all()) {
       expect(await item.evaluate((li) => li.scrollWidth <= li.clientWidth)).toBe(true)

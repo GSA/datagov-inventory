@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Alert, AlertHeading, AlertText, Button, ButtonGroup, Icon } from '@trussworks/react-uswds'
+import { Accordion, Alert, AlertHeading, AlertText, Button, ButtonGroup, Icon } from '@trussworks/react-uswds'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import type { CatalogObject, CatalogWorkspace } from './catalog/types'
 import { getFormModel } from './schema'
@@ -9,7 +9,7 @@ import { CatalogTree } from './CatalogTree'
 import { ObjectForm } from './ObjectForm'
 import { classLabel, fieldLabel } from './labels'
 import { ancestorIds, count, labelOf, parentsOf } from './tree'
-import { catalogPath, editorAddress, editorPath } from './objectRoute'
+import { editorAddress, editorPath } from './objectRoute'
 import { useValidation } from './validation/useValidation'
 import { ValidationSummary } from './validation/ValidationSummary'
 import { CatalogCheckStatus } from './validation/CatalogCheckStatus'
@@ -17,6 +17,7 @@ import { useDelayedFlag } from './validation/useDelayedFlag'
 import { ExportWarningDialog } from './validation/ExportWarningDialog'
 import { storageErrorHelp, type StorageErrorHelp } from './storageErrorHelp'
 import { StorageOpenDelayNotice } from './StorageOpenDelayNotice'
+import { FOLD_OVER } from './useFold'
 import { useValidatorApiCheck } from './validatorApi/useValidatorApiCheck'
 import { ValidatorApiResults } from './validatorApi/ValidatorApiResults'
 import { CatalogEditLockUnavailableError } from './storage/CatalogEditLock'
@@ -87,15 +88,15 @@ function Breadcrumb({
   )
 }
 
-/** Deletes the open object. One used in several places asks first, in place (no dialog), listing the places. */
+/** Delete an object from the open catalog after confirmation. */
 function DeleteObject({ object, open }: { object: CatalogObject; open: CatalogWorkspace }) {
   const { deleteObject } = useCatalog()
   const catalog = open.catalog
   const navigate = useNavigate()
-  const [places, setPlaces] = useState<{ key: string; parent: string; field: string }[]>()
+  const [parentReferences, setParentReferences] = useState<{ key: string; parentLabel: string; fieldLabel: string }[]>()
   const deleteButton = useRef<HTMLButtonElement>(null)
-  const confirming = places !== undefined
-  // Focus follows the question: to its heading when it opens, and back to Delete when it is cancelled.
+  const confirming = parentReferences !== undefined
+  // Focus starts on the confirmation heading and returns to Delete when the object is kept.
   const opened = useRef(false)
   useEffect(() => {
     if (confirming) document.getElementById('delete-heading')?.focus()
@@ -106,56 +107,62 @@ function DeleteObject({ object, open }: { object: CatalogObject; open: CatalogWo
   const handleDeleteClick = () => {
     const parentLinks = findParentLinks(catalog, object.id)
 
-    if (parentLinks.length <= 1) {
-      const firstParentId = parentLinks[0]?.parentId || catalog.rootId
-      deleteObject(object.id)
-      const firstParent = catalog.objects.get(firstParentId)
-      navigate({
-        to: '/editor/$',
-        params: {
-          _splat: editorPath(open, firstParent ?? open.catalog.objects.get(open.catalog.rootId)!),
-        },
-      })
-    } else {
-      setPlaces(
-        parentLinks.map((link) => {
-          const parent = catalog.objects.get(link.parentId)!
-          return { key: `${link.parentId} ${link.property} ${link.position}`, parent: labelOf(parent), field: fieldLabel(link.property) }
-        }),
-      )
-    }
+    setParentReferences(
+      parentLinks.map((link) => {
+        const parent = catalog.objects.get(link.parentId)!
+        return { key: `${link.parentId} ${link.property} ${link.position}`, parentLabel: labelOf(parent), fieldLabel: fieldLabel(link.property) }
+      }),
+    )
   }
 
   const handleConfirmDelete = () => {
+    const firstParentId = findParentLinks(catalog, object.id)[0]?.parentId ?? catalog.rootId
+    // Navigate to catalog root if deleted object was shared
+    const destination = parentReferences && parentReferences.length > 1 ? catalog.rootId : firstParentId
     deleteObject(object.id)
-    setPlaces(undefined)
-    navigate({ to: '/editor/$', params: { _splat: catalogPath(open.id) } })
+    setParentReferences(undefined)
+    navigate({ to: '/editor/$', params: { _splat: editorPath(open, catalog.objects.get(destination)!) } })
   }
+
+  const placeList = parentReferences && (
+    <ul className="usa-list">
+      {parentReferences.map((reference) => (
+        <li key={reference.key}><bdi>{reference.parentLabel}</bdi> › {reference.fieldLabel}</li>
+      ))}
+    </ul>
+  )
 
   return (
     <div className="maxw-tablet margin-top-5 padding-top-3 border-top-1px border-base-lighter">
       {confirming ? (
         <Alert type="warning" className="margin-top-0">
           <AlertHeading level="h3" id="delete-heading" tabIndex={-1}>
-            Delete this shared object?
+            {parentReferences.length > 1 ? 'Delete this shared object?' : 'Delete this object?'}
           </AlertHeading>
-          <AlertText>
-            <bdi>{labelOf(object)}</bdi> is used in {count(places.length)} places:
-          </AlertText>
-          <ul className="usa-list">
-            {places.map((place) => (
-              <li key={place.key}>
-                <bdi>{place.parent}</bdi> › {place.field}
-              </li>
-            ))}
-          </ul>
-          <AlertText>Deleting it removes it from all of them. Undo, at the top of the page, puts it back.</AlertText>
+          {parentReferences.length > 1 ? (
+            <>
+              <AlertText><strong><bdi>{labelOf(object)}</bdi></strong> is used in {count(parentReferences.length)} places:</AlertText>
+              {/* Folded when there are many, as "Used in" folds them; the line above gives the count. */}
+              {parentReferences.length > FOLD_OVER ? (
+                <Accordion
+                  bordered={false}
+                  items={[{ id: 'delete-places', title: 'Places', headingLevel: 'h4', expanded: false, content: placeList }]}
+                />
+              ) : (
+                placeList
+              )}
+              <AlertText>Deleting it removes it from all of them.</AlertText>
+            </>
+          ) : (
+            <AlertText><strong><bdi>{labelOf(object)}</bdi></strong> is not used anywhere else in this catalog.</AlertText>
+          )}
+
           <ButtonGroup className="margin-top-2">
-            <Button type="button" secondary onClick={handleConfirmDelete}>
-              Delete from all {count(places.length)} places
+            <Button type="button" outline onClick={() => setParentReferences(undefined)}>
+              Keep object
             </Button>
-            <Button type="button" outline onClick={() => setPlaces(undefined)}>
-              Cancel
+            <Button type="button" secondary onClick={handleConfirmDelete}>
+              {parentReferences.length > 1 ? `Delete from all ${count(parentReferences.length)} places` : 'Delete object'}
             </Button>
           </ButtonGroup>
         </Alert>
@@ -207,11 +214,11 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
   const root = objects.get(rootId)!
   const object = objects.get(id)
   const parents = useMemo(() => parentsOf(open.catalog), [open.catalog])
-  const { undoRemoval, canUndo, saveStatus, saveError } = useCatalog()
+  const { saveStatus, saveError } = useCatalog()
   const [exportStatus, setExportStatus] = useState<{ type: 'success' | 'error'; message: string }>()
   const [showExportWarning, setShowExportWarning] = useState(false)
   const { validateCatalog, catalogSummary, isReady } = useValidation()
-  // The last check of this catalog. Any change since (an edit, link, create, copy, delete or undo) makes a new graph,
+  // The last check of this catalog. Any change since (an edit, link, create, copy or delete) makes a new graph,
   // so comparing the two is enough to tell it is out of date.
   const check = catalogSummary?.catalogId === open.id ? catalogSummary : undefined
   const checkIsStale = check !== undefined && check.catalog !== open.catalog
@@ -248,7 +255,7 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
   }
 
   const handleCheckWithDataGov = async () => {
-    if (dataGov.checking || showChecking) return
+    if (dataGov.checking || showChecking || dataGov.coolingDown) return
     setDataGovStatus('')
     try {
       setDataGovStatus(dataGovStatusOf(await dataGov.check()))
@@ -355,7 +362,7 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
                     aria-disabled={showValidating || undefined}
                     outline
                   >
-                    {/* Both labels hold the space, so the button keeps its width and Undo stays put. */}
+                    {/* Both labels hold the space, so the button keeps its width. */}
                     <span className="stacked-labels">
                       <span className={showValidating ? 'stacked-labels__off' : undefined}>Validate catalog</span>
                       <span className={showValidating ? undefined : 'stacked-labels__off'}>Validating…</span>
@@ -367,7 +374,7 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
               key="data-gov"
               type="button"
               onClick={handleCheckWithDataGov}
-              aria-disabled={showChecking || undefined}
+              aria-disabled={showChecking || dataGov.coolingDown || undefined}
               aria-describedby="data-gov-hint"
               outline
             >
@@ -375,9 +382,6 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
                 <span className={showChecking ? 'stacked-labels__off' : undefined}>Check with Data.gov</span>
                 <span className={showChecking ? undefined : 'stacked-labels__off'}>Checking…</span>
               </span>
-            </Button>,
-            <Button key="undo" type="button" onClick={undoRemoval} disabled={!canUndo} outline>
-              Undo
             </Button>,
           ]}
         </ButtonGroup>
@@ -393,7 +397,9 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
         )}
       </div>
       <p id="data-gov-hint" className="usa-hint margin-top-1 margin-bottom-0">
-        Check with Data.gov sends this catalog to the Data.gov validator at harvest.data.gov.
+        {dataGov.coolingDown
+          ? 'Wait a minute, then check with Data.gov again.'
+          : 'Check with Data.gov sends this catalog to the Data.gov validator at harvest.data.gov.'}
       </p>
       {/* One polite announcement when a slow check starts, and one when any check ends; never a progress bar in the page.
           An out-of-date result is cleared, which announces nothing, so it is not read later as current. */}
