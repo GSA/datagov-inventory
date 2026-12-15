@@ -93,7 +93,10 @@ export default function ImportPage() {
       <p className="usa-intro">
         Choose your organization&apos;s DCAT-US 3.0 catalog: one JSON file with all its datasets, even thousands.
       </p>
-      <StorageNotice className="maxw-tablet-lg" />
+      <StorageNotice
+        text="Your catalogs are saved only in this browser, on this device. They aren't uploaded when you import them."
+        className="maxw-tablet-lg"
+      />
       <div className="tablet:grid-col-8 margin-top-4">
         <Label htmlFor="catalog-file" className="text-bold">
           Choose a DCAT-US 3.0 JSON file

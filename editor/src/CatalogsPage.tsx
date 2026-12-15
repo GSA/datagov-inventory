@@ -5,6 +5,7 @@ import { useCatalog, usePageTitle } from './session'
 import { catalogPath } from './objectRoute'
 import type { SavedCatalogSummary } from './storage/CatalogRepository'
 import StartPage from './StartPage'
+import StorageNotice from './StorageNotice'
 import { readUiSession, updateUiSession } from './storage/uiSession'
 
 type CatalogsState =
@@ -135,14 +136,10 @@ export default function CatalogsPage() {
             <h1 tabIndex={-1} className="margin-y-0">Saved catalogs</h1>
             <Link to="/import" className="usa-button margin-0">Add a catalog</Link>
           </div>
-          <Alert type="info" slim className="margin-y-3 width-full maxw-tablet-lg">
-            <AlertText>
-              Your catalogs are saved only in this browser, on this device. Export backups in case your browser data is cleared.{' '}
-              <Link to="/help" hash="catalog-storage" state={{ focus: 'catalog-storage' }} className="usa-link">
-                More about catalog storage
-              </Link>
-            </AlertText>
-          </Alert>
+          <StorageNotice
+            text="Your catalogs are saved only in this browser, on this device. Export backups in case your browser data is cleared."
+            className="maxw-tablet-lg"
+          />
         </>
       )}
       {result && <Alert type="success" slim role="status"><AlertText>{result}</AlertText></Alert>}
