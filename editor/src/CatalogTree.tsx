@@ -195,9 +195,9 @@ export function CatalogTree({
 
 /**
  * One row: the toggle's place (kept on leaves too, so each level lines up), the label, the field and class, the
- * number of children while collapsed, and how many places use a shared object. Text that doesn't fit ends in an
- * ellipsis; the whole label stays in the row's name and shows on hover. Memoized, so selecting, moving or expanding
- * re-renders only the rows that change.
+ * number of children while collapsed, and how many places use a shared object. A label that doesn't fit ends in an
+ * ellipsis, so the rest always shows; the whole label stays in the row's name and shows on hover. Memoized, so
+ * selecting, moving or expanding re-renders only the rows that change.
  */
 const TreeItem = memo(function TreeItem({
   object,

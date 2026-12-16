@@ -223,7 +223,7 @@ a:focus:not(:focus-visible) {
 }
 /*
  * One line per row, so rows keep an even height: the toggle's place (on every row, so each level lines up), then the
- * label and the field and class, which end in an ellipsis when they don't fit, then the count and shared tag, which
+ * label, which ends in an ellipsis when it doesn't fit, then the field and class, the count and the shared tag, which
  * always show. The indent by level is set inline.
  *
  * Even rows let the browser skip laying out rows out of view (content-visibility), sizing each at the 24px a row
@@ -243,15 +243,10 @@ a:focus:not(:focus-visible) {
   content-visibility: auto;
   contain-intrinsic-size: auto 24px;
 }
-.catalog-tree__label,
-.catalog-tree__class {
+.catalog-tree__label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-/* The field and class give way first: the label is cut only when it doesn't fit on its own. */
-.catalog-tree__class {
-  flex-shrink: 1000;
 }
 /* Inside the row, so the scrolling tree does not clip it. */
 .catalog-tree [role='treeitem']:focus {
@@ -286,6 +281,7 @@ a:focus:not(:focus-visible) {
   font-size: 0.8rem;
   color: #565c65; /* base-dark */
 }
+.catalog-tree__class,
 .catalog-tree__count,
 .catalog-tree__shared {
   flex: none;
