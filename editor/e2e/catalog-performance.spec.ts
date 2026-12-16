@@ -38,7 +38,7 @@ const BUDGETS: Record<string, number> = {
   'scroll: longest frame': 100,
   'filter: type a key': 100,
   'edit: type a key in a field': 100,
-  'save: leave the field to "Saved" painted': 1_000,
+  'save: leave the field to "Saved in browser" painted': 1_000,
   'save: leave the field (Tab)': 100,
   'restore (warm): reload to the tree painted': 2_000,
   'restore (cold): reopen the browser to the tree painted': 2_000,
@@ -253,19 +253,19 @@ async function measureAll(open: () => Promise<{ page: Page; cdp: CDPSession }>, 
     await reset(page)
     await page.evaluate(() => {
       const w = window as unknown as PerfWindow
-      const status = [...document.querySelectorAll('p')].find((p) => /· (Saved|Saving…|Not saved)$/.test(p.textContent ?? ''))!
+      const status = document.querySelector('.save-status')!
       let saving = false
       w.pending = w.after(
         'keydown',
         () => {
           if (status.textContent!.endsWith('Saving…')) saving = true
-          return saving && status.textContent!.endsWith('· Saved')
+          return saving && status.textContent!.endsWith('Saved in browser')
         },
-        '"Saved"',
+        '"Saved in browser"',
       )
     })
     await page.keyboard.press('Tab')
-    record('save: leave the field to "Saved" painted', await pending(page))
+    record('save: leave the field to "Saved in browser" painted', await pending(page))
     record('save: leave the field (Tab)', await slowestInteraction(page))
   }
 

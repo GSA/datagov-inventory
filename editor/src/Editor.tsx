@@ -7,7 +7,7 @@ import { useCatalog, usePageTitle } from './session'
 import { findParentLinks } from './catalog/edit'
 import { CatalogTree } from './CatalogTree'
 import { ObjectForm } from './ObjectForm'
-import { classLabel, fieldLabel } from './labels'
+import { classLabel, fieldLabel, saveStatusLabels } from './labels'
 import { ancestorIds, count, labelOf, parentsOf } from './tree'
 import { editorAddress, editorPath } from './objectRoute'
 import { useValidation } from './validation/useValidation'
@@ -340,26 +340,18 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
         <bdi>{labelOf(root)}</bdi>
       </h1>
       <p className="margin-top-1 text-base-dark">
-        From <bdi>{open.sourceName}</bdi> · {count(objects.size)} {objects.size === 1 ? 'object' : 'objects'} ·{' '}
+        From <bdi>{open.sourceName}</bdi> · {count(objects.size)} {objects.size === 1 ? 'object' : 'objects'}
         {/* Kept on one line, so a phone never splits the count from what it counts. */}
         {open.merged ? (
           <>
+            {' '}
+            ·{' '}
             <span className="text-no-wrap">
               {count(open.merged)} identical {open.merged === 1 ? 'copy' : 'copies'} merged
-            </span>{' '}
-            ·{' '}
+            </span>
           </>
         ) : null}
-        Open in this browser only (nothing is uploaded) ·{' '}
-        {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? 'Saved' : 'Not saved'}
       </p>
-      {saveError && (
-        <Alert type="error" slim role="alert" className="margin-top-2">
-          <AlertText>
-            Your latest changes could not be saved in this browser. {storageErrorHelp(saveError)?.guidance ?? saveError.message}
-          </AlertText>
-        </Alert>
-      )}
       {/* The actions, and the last check's status beside them (under them, on a phone). */}
       <div className="display-flex flex-wrap flex-align-center margin-top-105">
         {/* ButtonGroup wraps each child in an item, so the optional button is left out of the list rather than rendered as false. */}
@@ -461,17 +453,40 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
         </Alert>
       )}
       <div className="grid-row grid-gap-lg margin-top-3">
-        <nav aria-labelledby="tree-heading" className="editor-nav tablet:grid-col-5 desktop:grid-col-4">
-          <h2 id="tree-heading" className="font-sans-md margin-top-0">
-            Catalog contents
-          </h2>
-          <CatalogTree
-            catalog={open.catalog}
-            pathFor={(objectId) => editorPath(open, open.catalog.objects.get(objectId)!)}
-            parents={parents}
-            selectedId={id}
-          />
-        </nav>
+        <div className="editor-nav tablet:grid-col-5 desktop:grid-col-4">
+          <div className="display-flex flex-row flex-wrap flex-align-center">
+            <h2 id="tree-heading" className="font-sans-md margin-y-0 margin-right-1">
+              Catalog contents
+            </h2>
+            <span className="save-status text-base-dark display-flex flex-align-center">
+              {/* Keep the icon slot the same size so saving does not move the tree below this row. */}
+              <span aria-hidden="true" className="display-inline-flex flex-align-center flex-justify-center flex-none width-3 height-3 margin-right-05">
+                {saveStatus === 'saved' && (
+                  <Icon.Check aria-hidden="true" focusable={false} size={3} className="text-success-dark" />
+                )}
+                {saveStatus === 'error' && (
+                  <Icon.Close aria-hidden="true" focusable={false} size={3} className="text-error-dark" />
+                )}
+              </span>
+              {saveStatusLabels[saveStatus]}
+            </span>
+          </div>
+          {saveError && (
+            <Alert type="error" slim role="alert" className="margin-top-0">
+              <AlertText>
+                Your latest changes could not be saved in this browser. {storageErrorHelp(saveError)?.guidance ?? saveError.message}
+              </AlertText>
+            </Alert>
+          )}
+          <nav aria-labelledby="tree-heading" className="catalog-tree-panel">
+            <CatalogTree
+              catalog={open.catalog}
+              pathFor={(objectId) => editorPath(open, open.catalog.objects.get(objectId)!)}
+              parents={parents}
+              selectedId={id}
+            />
+          </nav>
+        </div>
         <div className="tablet:grid-col-7 desktop:grid-col-8 margin-top-4 tablet:margin-top-0 tablet:padding-top-2">
           {object ? (
             <ObjectDetail key={object.id} object={object} open={open} parents={parents} />
