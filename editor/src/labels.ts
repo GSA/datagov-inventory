@@ -7,6 +7,13 @@
 /** Short words that stay lower case inside a class name: PeriodOfTime is "Period of Time". */
 const MINOR_WORDS = new Set(['of', 'and', 'or', 'in', 'to'])
 
+/** Browser-storage status shown beside the catalog contents. */
+export const saveStatusLabels = {
+  saving: 'Saving…',
+  saved: 'Saved in browser',
+  error: 'Save failed',
+} as const
+
 /** Display names for classes whose schema name means little to people: vCard's `Kind` is a contact. */
 const CLASS_NAMES: Record<string, string> = { Kind: 'Contact' }
 
