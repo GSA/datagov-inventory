@@ -101,7 +101,7 @@ Undo. Removing an object from a field always asks for inline confirmation and ke
 storage. Detached objects are not exported unless they are linked to the catalog again.
 
 An accepted catalog is stored in this browser's IndexedDB before the editor opens. Subsequent edits autosave; the
-editor reports Saving, Saved, or Not saved. Reloading an identified `/editor/<catalog-token>...` address restores that
+editor reports Saving, Saved, or Error. Reloading an identified `/editor/<catalog-token>...` address restores that
 catalog and optional object from browser storage. The copy is per browser and device, is not a backup, and is lost if
 site data is cleared. When the path changes, focus moves to the new page's `h1` (or, within the editor, to the object's 
 heading) and the tab title changes.
@@ -109,9 +109,10 @@ heading) and the tab title changes.
 When saved catalogs exist, the start page lists them and supports confirmed deletion of one catalog or all browser-local
 catalogs.
 
-First-run guidance appears only when no catalogs are saved and this is the tab's first visit to `/`. Subsequent empty
-visits show the Saved catalogs heading and an Add a catalog action. A sessionStorage visit flag survives tab reloads;
-if storage is unavailable, visit history falls back to memory for the current application lifetime.
+First-run guidance appears when no catalogs are saved and the saved catalogs page has not yet found a catalog in this
+tab. Once the listing finds a catalog, empty visits show the
+Saved catalogs heading and an Add a catalog action, even after deleting every catalog. A sessionStorage flag survives
+tab reloads; if storage is unavailable, this history falls back to memory for the current application lifetime.
 
 `src/loadCatalog.ts` is the one way imported JSON loads (a file, pasted JSON, a sample, or a blank catalog). It checks
 a file's size before reading it, then parses and decomposes in a
