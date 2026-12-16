@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, expectNoAxeViolations } from './fixtures'
+import { test, expect, expectNoAxeViolations, expectCatalogSaved } from './fixtures'
 import { largeCatalog } from '../fixtures/largeCatalog'
 
 const DATASET = 'Air quality readings'
@@ -412,7 +412,7 @@ test('the previous check is stale when another tab edits the catalog while this 
     const title = form.getByRole('textbox', { name: /^Title/ })
     await title.fill('Edited in another tab')
     await title.blur()
-    await expect(otherTab.getByText(/· Saved$/)).toBeVisible()
+    await expectCatalogSaved(otherTab)
     await otherTab.getByRole('link', { name: 'All catalogs' }).click()
 
     await page.getByRole('link', { name: 'Example Agency Catalog' }).click()
