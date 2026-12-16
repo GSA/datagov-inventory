@@ -82,8 +82,55 @@ describe('validateCatalog', () => {
     const catalog = decompose(fixture('issued-not-a-date.json'))
 
     expect(resultFor(catalog, '#/dataset/0').errors).toEqual([
-      expect.objectContaining({ type: 'anyOf', field: 'Issued', message: 'is not in an accepted form', instancePath: '/issued' }),
+      expect.objectContaining({
+        type: 'anyOf',
+        field: 'Issued',
+        message: '"January 15, 2024" is not in an accepted form',
+        instancePath: '/issued',
+      }),
     ])
+  })
+
+  const withDatasetProperty = (name: string, property: string, value: unknown): CatalogGraph => {
+    const catalog = decompose(fixture(name))
+    const dataset = catalog.objects.get('#/dataset/0')!
+    const objects = new Map(catalog.objects)
+    objects.set(dataset.id, { ...dataset, properties: { ...dataset.properties, [property]: value } })
+    return { ...catalog, objects }
+  }
+
+  it('shows the entered value in the error', () => {
+    const catalog = withDatasetProperty('modified-date-time-without-t.json', 'modified', 'bug')
+
+    expect(resultFor(catalog, '#/dataset/0').errors).toEqual([
+      expect.objectContaining({ field: 'Modified', message: '"bug" is not in an accepted form' }),
+    ])
+  })
+
+  it('cuts a long entered value with an ellipsis', () => {
+    const catalog = withDatasetProperty('modified-date-time-without-t.json', 'modified', 'x'.repeat(100))
+
+    expect(resultFor(catalog, '#/dataset/0').errors).toEqual([
+      expect.objectContaining({ message: `"${'x'.repeat(59)}…" is not in an accepted form` }),
+    ])
+  })
+
+  it('shows the value of a nested object relative to that object', () => {
+    const result = resultFor(decompose(fixture('contact-email-not-mailto.json')), '#/dataset/0/contactPoint')
+
+    expect(result.errors).toContainEqual(
+      expect.objectContaining({ field: 'Email', message: '"data@example.gov" must match the expected format' }),
+    )
+  })
+
+  it('leaves object-level and required errors as they are', () => {
+    const contact = resultFor(decompose(fixture('contact-email-not-mailto.json')), '#/dataset/0/contactPoint')
+    const missing = resultFor(decompose(fixture('dataset-missing-title.json')), '#/dataset/0')
+
+    expect(contact.errors).toContainEqual(
+      expect.objectContaining({ type: 'anyOf', instancePath: '', message: 'is not in an accepted form' }),
+    )
+    expect(missing.errors).toContainEqual(expect.objectContaining({ type: 'required', message: 'Title is required' }))
   })
 
   it('counts errors by class so the summary adds up to the total', () => {

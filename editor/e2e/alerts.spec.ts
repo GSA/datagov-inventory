@@ -90,7 +90,7 @@ test('import page alerts keep the icon clear of the text', async ({ page }) => {
   await page.goto('/import')
 
   // Info, slim: where the catalog is kept (#32).
-  await expectIconClearOfText(page, page.locator('.usa-alert--info').filter({ hasText: 'Where your catalogs are kept:' }))
+  await expectIconClearOfText(page, page.locator('.usa-alert--info').filter({ hasText: 'More about catalog storage' }))
   // The alpha banner, a slim site alert (#32).
   await expectIconClearOfText(page, page.getByRole('region', { name: 'Alpha' }))
 
@@ -105,9 +105,11 @@ test('editor alerts keep the icon clear of the text: an empty required field, a 
   await page.getByRole('treeitem', { name: /^Air quality readings/ }).click()
   const contacts = page.getByRole('group', { name: /^Contact point/ })
   await contacts.getByRole('button', { name: /^Remove Air Quality Team/ }).click()
+  await contacts.getByRole('button', { name: 'Remove from field', exact: true }).click()
   await expectIconClearOfText(page, contacts.locator('.usa-alert--warning'))
 
-  await page.getByRole('button', { name: 'Undo' }).click()
+  await contacts.getByRole('combobox').fill('air')
+  await page.getByRole('option', { name: /Air Quality Team/ }).click()
   await page.getByRole('treeitem', { name: 'Example Agency Catalog', exact: true }).click()
   const catalogContacts = page.getByRole('group', { name: /^Contact point/ })
   await catalogContacts.getByRole('combobox').fill('air')

@@ -53,7 +53,7 @@ function CheckedResults({ result }: { result: Checked }) {
             {errorsIncomplete && <AlertText>The validator stopped at its limit. Fix these and check again.</AlertText>}
           </Alert>
           {/* Under the alert, not in it, where USWDS's alert body would make it wider than a phone. */}
-          <ul className="usa-list text-break">
+          <ul className="usa-list text-break validator-api-results">
             {errors.map((error, index) => (
               <li key={index}>
                 {error.path && `${error.path}: `}
@@ -72,7 +72,7 @@ function CheckedResults({ result }: { result: Checked }) {
           title={warnings.length === 1 ? '1 warning' : `${count(warnings.length)} warnings`}
           details={<p className="margin-top-05">Warnings do not make the catalog invalid.</p>}
         >
-          <ul className="usa-list text-break">
+          <ul className="usa-list text-break validator-api-results">
             {warnings.map((warning, index) => (
               <li key={index}>
                 {warning.title && <bdi>{warning.title}: </bdi>}

@@ -10,6 +10,16 @@ const TITLE_MISSING = {
   issue_summary: [],
 }
 const WAF_BLOCK = { error: 'Unusual activity detected from your network. Please wait a few minutes and try again.' }
+const LONG_MESSAGE = 'Spatial value could not be resolved to a bounding box, a geographic name or a GeoJSON geometry'
+const MANY_ISSUES = {
+  validation_errors: Array.from({ length: 3 }, (_, i) => ['', `$.dataset[${i}], 'description' ${LONG_MESSAGE}`]),
+  validation_warnings: Array.from({ length: 12 }, (_, i) => ({
+    record_type: 'dataset',
+    title: `Dataset ${i}`,
+    message: LONG_MESSAGE,
+  })),
+  issue_summary: [],
+}
 
 async function openSample(page: Page) {
   await page.goto('/import')
@@ -149,5 +159,44 @@ test.describe('Check with Data.gov', () => {
     await expect(page.getByRole('region', { name: 'Fix this error in the catalog' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Export catalog' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  test('lists many errors and warnings across the full width of the results on a wide screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.route(VALIDATOR, answer(200, MANY_ISSUES))
+    await openSample(page)
+    await checkWithDataGov(page)
+    await results(page).getByRole('button', { name: '12 warnings' }).click()
+
+    const section = (await results(page).boundingBox())!
+    const items = await results(page).getByRole('listitem').all()
+    expect(items).toHaveLength(15)
+    for (const item of items) {
+      await expect(item).toHaveCSS('max-width', 'none')
+      const box = (await item.boundingBox())!
+      expect(Math.round(box.x + box.width)).toBe(Math.round(section.x + section.width))
+    }
+    await expectNoAxeViolations(page)
+  })
+
+  test('wraps the results on a narrow screen with no horizontal scrolling', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 812 })
+    await page.route(VALIDATOR, answer(200, MANY_ISSUES))
+    await openSample(page)
+    await checkWithDataGov(page)
+    await results(page).getByRole('button', { name: '12 warnings' }).click()
+
+    for (const item of await results(page).getByRole('listitem').all()) {
+      expect(await item.evaluate((li) => li.scrollWidth <= li.clientWidth)).toBe(true)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+    await expectNoAxeViolations(page)
+  })
+
+  test('keeps the prose line length on other lists', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/help')
+
+    await expect(page.locator('.usa-list > li').first()).not.toHaveCSS('max-width', 'none')
   })
 })

@@ -7,7 +7,7 @@ import { count, isolate, labelOf } from './tree'
 import { editorPath } from './objectRoute'
 import type { SavedCatalogSummary } from './storage/CatalogRepository'
 
-export type SaveStatus = 'saved' | 'saving' | 'not-saved'
+export type SaveStatus = 'saved' | 'saving' | 'error'
 export type RestoreResult = 'opened' | 'not-found'
 
 export interface CatalogContextValue {
@@ -25,14 +25,10 @@ export interface CatalogContextValue {
   deleteAllCatalogs: () => Promise<void>
   /** Updates an existing object and queues the changed workspace for autosave. */
   updateObject: (id: string, updates: Partial<CatalogObject>) => void
-  /** Removes one object reference, records it for Undo, and queues autosave. */
+  /** Removes one object reference, retains the detached object, and queues autosave. */
   removeLink: (parentId: string, property: string, childId: string) => void
-  /** Deletes an object as graph rules allow, records it for Undo, and queues autosave. */
+  /** Deletes an object as graph rules allow and queues autosave. */
   deleteObject: (id: string) => void
-  /** Restores the most recent removal or deletion and queues autosave. */
-  undoRemoval: () => void
-  /** Whether one removal or deletion is currently available to undo. */
-  canUndo: boolean
   /** Adds an existing object to a field and queues autosave. `single` means the field holds one object, not a list. */
   linkObject: (parentId: string, property: string, childId: string, single: boolean) => void
   /** Creates and links a UUID-identified object, returns its id, and queues autosave. */
@@ -41,7 +37,7 @@ export interface CatalogContextValue {
   copyObject: (parentId: string, property: string, targetId: string) => string | undefined
   /** Current persistence state of the latest in-memory working copy. */
   saveStatus: SaveStatus
-  /** Failure from the latest autosave attempt, when `saveStatus` is `not-saved`. */
+  /** Failure from the latest autosave attempt, when `saveStatus` is `error`. */
   saveError?: Error
   /** Whether browser storage is waiting for another tab to close its connection, as an upgrade does. */
   waitingForAnotherTab: boolean

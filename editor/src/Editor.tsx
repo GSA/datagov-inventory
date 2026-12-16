@@ -7,9 +7,9 @@ import { useCatalog, usePageTitle } from './session'
 import { findParentLinks } from './catalog/edit'
 import { CatalogTree } from './CatalogTree'
 import { ObjectForm } from './ObjectForm'
-import { classLabel, fieldLabel } from './labels'
+import { classLabel, fieldLabel, saveStatusLabels } from './labels'
 import { ancestorIds, count, labelOf, parentsOf } from './tree'
-import { catalogPath, editorAddress, editorPath } from './objectRoute'
+import { editorAddress, editorPath } from './objectRoute'
 import { useValidation } from './validation/useValidation'
 import { ValidationSummary } from './validation/ValidationSummary'
 import { CatalogCheckStatus } from './validation/CatalogCheckStatus'
@@ -87,15 +87,15 @@ function Breadcrumb({
   )
 }
 
-/** Deletes the open object. One used in several places asks first, in place (no dialog), listing the places. */
+/** Delete an object from the open catalog after confirmation. */
 function DeleteObject({ object, open }: { object: CatalogObject; open: CatalogWorkspace }) {
   const { deleteObject } = useCatalog()
   const catalog = open.catalog
   const navigate = useNavigate()
-  const [places, setPlaces] = useState<{ key: string; parent: string; field: string }[]>()
+  const [parentReferences, setParentReferences] = useState<{ key: string; parentLabel: string; fieldLabel: string }[]>()
   const deleteButton = useRef<HTMLButtonElement>(null)
-  const confirming = places !== undefined
-  // Focus follows the question: to its heading when it opens, and back to Delete when it is cancelled.
+  const confirming = parentReferences !== undefined
+  // Focus starts on the confirmation heading and returns to Delete when the object is kept.
   const opened = useRef(false)
   useEffect(() => {
     if (confirming) document.getElementById('delete-heading')?.focus()
@@ -106,38 +106,27 @@ function DeleteObject({ object, open }: { object: CatalogObject; open: CatalogWo
   const handleDeleteClick = () => {
     const parentLinks = findParentLinks(catalog, object.id)
 
-    if (parentLinks.length <= 1) {
-      const firstParentId = parentLinks[0]?.parentId || catalog.rootId
-      deleteObject(object.id)
-      const firstParent = catalog.objects.get(firstParentId)
-      navigate({
-        to: '/editor/$',
-        params: {
-          _splat: editorPath(open, firstParent ?? open.catalog.objects.get(open.catalog.rootId)!),
-        },
-      })
-    } else {
-      setPlaces(
-        parentLinks.map((link) => {
-          const parent = catalog.objects.get(link.parentId)!
-          return { key: `${link.parentId} ${link.property} ${link.position}`, parent: labelOf(parent), field: fieldLabel(link.property) }
-        }),
-      )
-    }
+    setParentReferences(
+      parentLinks.map((link) => {
+        const parent = catalog.objects.get(link.parentId)!
+        return { key: `${link.parentId} ${link.property} ${link.position}`, parentLabel: labelOf(parent), fieldLabel: fieldLabel(link.property) }
+      }),
+    )
   }
 
   const handleConfirmDelete = () => {
+    const firstParentId = findParentLinks(catalog, object.id)[0]?.parentId ?? catalog.rootId
+    // Navigate to catalog root if deleted object was shared
+    const destination = parentReferences && parentReferences.length > 1 ? catalog.rootId : firstParentId
     deleteObject(object.id)
-    setPlaces(undefined)
-    navigate({ to: '/editor/$', params: { _splat: catalogPath(open.id) } })
+    setParentReferences(undefined)
+    navigate({ to: '/editor/$', params: { _splat: editorPath(open, catalog.objects.get(destination)!) } })
   }
 
-  const placeList = places && (
+  const placeList = parentReferences && (
     <ul className="usa-list">
-      {places.map((place) => (
-        <li key={place.key}>
-          <bdi>{place.parent}</bdi> › {place.field}
-        </li>
+      {parentReferences.map((reference) => (
+        <li key={reference.key}><bdi>{reference.parentLabel}</bdi> › {reference.fieldLabel}</li>
       ))}
     </ul>
   )
@@ -147,27 +136,32 @@ function DeleteObject({ object, open }: { object: CatalogObject; open: CatalogWo
       {confirming ? (
         <Alert type="warning" className="margin-top-0">
           <AlertHeading level="h3" id="delete-heading" tabIndex={-1}>
-            Delete this shared object?
+            {parentReferences.length > 1 ? 'Delete this shared object?' : 'Delete this object?'}
           </AlertHeading>
-          <AlertText>
-            <bdi>{labelOf(object)}</bdi> is used in {count(places.length)} places:
-          </AlertText>
-          {/* Folded when there are many, as "Used in" folds them; the line above gives the count. */}
-          {places.length > FOLD_OVER ? (
-            <Accordion
-              bordered={false}
-              items={[{ id: 'delete-places', title: 'Places', headingLevel: 'h4', expanded: false, content: placeList }]}
-            />
+          {parentReferences.length > 1 ? (
+            <>
+              <AlertText><strong><bdi>{labelOf(object)}</bdi></strong> is used in {count(parentReferences.length)} places:</AlertText>
+              {/* Folded when there are many, as "Used in" folds them; the line above gives the count. */}
+              {parentReferences.length > FOLD_OVER ? (
+                <Accordion
+                  bordered={false}
+                  items={[{ id: 'delete-places', title: 'Places', headingLevel: 'h4', expanded: false, content: placeList }]}
+                />
+              ) : (
+                placeList
+              )}
+              <AlertText>Deleting it removes it from all of them.</AlertText>
+            </>
           ) : (
-            placeList
+            <AlertText><strong><bdi>{labelOf(object)}</bdi></strong> is not used anywhere else in this catalog.</AlertText>
           )}
-          <AlertText>Deleting it removes it from all of them. Undo, at the top of the page, puts it back.</AlertText>
+
           <ButtonGroup className="margin-top-2">
-            <Button type="button" secondary onClick={handleConfirmDelete}>
-              Delete from all {count(places.length)} places
+            <Button type="button" outline onClick={() => setParentReferences(undefined)}>
+              Keep object
             </Button>
-            <Button type="button" outline onClick={() => setPlaces(undefined)}>
-              Cancel
+            <Button type="button" secondary onClick={handleConfirmDelete}>
+              {parentReferences.length > 1 ? `Delete from all ${count(parentReferences.length)} places` : 'Delete object'}
             </Button>
           </ButtonGroup>
         </Alert>
@@ -219,11 +213,11 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
   const root = objects.get(rootId)!
   const object = objects.get(id)
   const parents = useMemo(() => parentsOf(open.catalog), [open.catalog])
-  const { undoRemoval, canUndo, saveStatus, saveError } = useCatalog()
+  const { saveStatus, saveError } = useCatalog()
   const [exportStatus, setExportStatus] = useState<{ type: 'success' | 'error'; message: string }>()
   const [showExportWarning, setShowExportWarning] = useState(false)
   const { validateCatalog, catalogSummary, isReady } = useValidation()
-  // The last check of this catalog. Any change since (an edit, link, create, copy, delete or undo) makes a new graph,
+  // The last check of this catalog. Any change since (an edit, link, create, copy or delete) makes a new graph,
   // so comparing the two is enough to tell it is out of date.
   const check = catalogSummary?.catalogId === open.id ? catalogSummary : undefined
   const checkIsStale = check !== undefined && check.catalog !== open.catalog
@@ -329,26 +323,18 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
         <bdi>{labelOf(root)}</bdi>
       </h1>
       <p className="margin-top-1 text-base-dark">
-        From <bdi>{open.sourceName}</bdi> · {count(objects.size)} {objects.size === 1 ? 'object' : 'objects'} ·{' '}
+        From <bdi>{open.sourceName}</bdi> · {count(objects.size)} {objects.size === 1 ? 'object' : 'objects'}
         {/* Kept on one line, so a phone never splits the count from what it counts. */}
         {open.merged ? (
           <>
+            {' '}
+            ·{' '}
             <span className="text-no-wrap">
               {count(open.merged)} identical {open.merged === 1 ? 'copy' : 'copies'} merged
-            </span>{' '}
-            ·{' '}
+            </span>
           </>
         ) : null}
-        Open in this browser only (nothing is uploaded) ·{' '}
-        {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? 'Saved' : 'Not saved'}
       </p>
-      {saveError && (
-        <Alert type="error" slim role="alert" className="margin-top-2">
-          <AlertText>
-            Your latest changes could not be saved in this browser. {storageErrorHelp(saveError)?.guidance ?? saveError.message}
-          </AlertText>
-        </Alert>
-      )}
       {/* The actions, and the last check's status beside them (under them, on a phone). */}
       <div className="display-flex flex-wrap flex-align-center margin-top-105">
         {/* ButtonGroup wraps each child in an item, so the optional button is left out of the list rather than rendered as false. */}
@@ -367,7 +353,7 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
                     aria-disabled={showValidating || undefined}
                     outline
                   >
-                    {/* Both labels hold the space, so the button keeps its width and Undo stays put. */}
+                    {/* Both labels hold the space, so the button keeps its width. */}
                     <span className="stacked-labels">
                       <span className={showValidating ? 'stacked-labels__off' : undefined}>Validate catalog</span>
                       <span className={showValidating ? undefined : 'stacked-labels__off'}>Validating…</span>
@@ -387,9 +373,6 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
                 <span className={showChecking ? 'stacked-labels__off' : undefined}>Check with Data.gov</span>
                 <span className={showChecking ? undefined : 'stacked-labels__off'}>Checking…</span>
               </span>
-            </Button>,
-            <Button key="undo" type="button" onClick={undoRemoval} disabled={!canUndo} outline>
-              Undo
             </Button>,
           ]}
         </ButtonGroup>
@@ -453,17 +436,40 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
         </Alert>
       )}
       <div className="grid-row grid-gap-lg margin-top-3">
-        <nav aria-labelledby="tree-heading" className="editor-nav tablet:grid-col-5 desktop:grid-col-4">
-          <h2 id="tree-heading" className="font-sans-md margin-top-0">
-            Catalog contents
-          </h2>
-          <CatalogTree
-            catalog={open.catalog}
-            pathFor={(objectId) => editorPath(open, open.catalog.objects.get(objectId)!)}
-            parents={parents}
-            selectedId={id}
-          />
-        </nav>
+        <div className="editor-nav tablet:grid-col-5 desktop:grid-col-4">
+          <div className="display-flex flex-row flex-wrap flex-align-center">
+            <h2 id="tree-heading" className="font-sans-md margin-y-0 margin-right-1">
+              Catalog contents
+            </h2>
+            <span className="save-status text-base-dark display-flex flex-align-center">
+              {/* Keep the icon slot the same size so saving does not move the tree below this row. */}
+              <span aria-hidden="true" className="display-inline-flex flex-align-center flex-justify-center flex-none width-3 height-3 margin-right-05">
+                {saveStatus === 'saved' && (
+                  <Icon.Check aria-hidden="true" focusable={false} size={3} className="text-success-dark" />
+                )}
+                {saveStatus === 'error' && (
+                  <Icon.Close aria-hidden="true" focusable={false} size={3} className="text-error-dark" />
+                )}
+              </span>
+              {saveStatusLabels[saveStatus]}
+            </span>
+          </div>
+          {saveError && (
+            <Alert type="error" slim role="alert" className="margin-top-0">
+              <AlertText>
+                Your latest changes could not be saved in this browser. {storageErrorHelp(saveError)?.guidance ?? saveError.message}
+              </AlertText>
+            </Alert>
+          )}
+          <nav aria-labelledby="tree-heading" className="catalog-tree-panel">
+            <CatalogTree
+              catalog={open.catalog}
+              pathFor={(objectId) => editorPath(open, open.catalog.objects.get(objectId)!)}
+              parents={parents}
+              selectedId={id}
+            />
+          </nav>
+        </div>
         <div className="tablet:grid-col-7 desktop:grid-col-8 margin-top-4 tablet:margin-top-0 tablet:padding-top-2">
           {object ? (
             <ObjectDetail key={object.id} object={object} open={open} parents={parents} />
