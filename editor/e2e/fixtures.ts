@@ -30,7 +30,8 @@ export { expect }
 
 /** Waits until the current catalog's latest edit has committed to browser storage. */
 export async function expectCatalogSaved(page: Page) {
-  await expect(page.getByText(/· Saved$/)).toBeVisible()
+  const status = page.locator('.save-status')
+  await expect(status).toHaveText('Saved in browser')
 }
 
 /** WCAG 2.1 A and AA (ADR 0002), the rules #30 makes blocking. */

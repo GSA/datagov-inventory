@@ -383,7 +383,7 @@ function AppContent() {
             return
           }
           setSaveError(error instanceof Error ? error : new Error(String(error)))
-          setSaveStatus('not-saved')
+          setSaveStatus('error')
         }
       },
     )

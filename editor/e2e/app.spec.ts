@@ -37,7 +37,7 @@ test.describe('App page frame', () => {
 
   test('navigates from the empty launcher to import and back', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('main').getByRole('link', { name: 'Add a catalog' }).click()
+    await page.getByRole('main').getByRole('link', { name: 'Import your catalog' }).click()
     await expect(page).toHaveURL('/import')
     await expect(page).toHaveTitle('Import a catalog | Inventory Editor')
     await expect(page.getByRole('heading', { level: 1, name: 'Import a catalog' })).toBeFocused()

@@ -228,7 +228,10 @@ test('leaving the import page cancels a load in progress', async ({ page }) => {
   const release = await holdWorker(page)
   await page.getByRole('button', { name: 'Start a blank catalog' }).click()
   await expect(page.getByText('Loading Blank catalog…')).toBeVisible()
-  await page.getByRole('link', { name: 'All catalogs' }).click()
+  await page
+    .getByRole('navigation', { name: 'Primary' })
+    .getByRole('link', { name: 'Catalogs', exact: true })
+    .click()
   release()
   await page.waitForTimeout(500)
   await expect(page.getByRole('heading', { level: 1, name: 'Edit your DCAT-US 3.0 catalog in this browser' })).toBeVisible()

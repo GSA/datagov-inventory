@@ -7,7 +7,7 @@ import { count, isolate, labelOf } from './tree'
 import { editorPath } from './objectRoute'
 import type { SavedCatalogSummary } from './storage/CatalogRepository'
 
-export type SaveStatus = 'saved' | 'saving' | 'not-saved'
+export type SaveStatus = 'saved' | 'saving' | 'error'
 export type RestoreResult = 'opened' | 'not-found' | 'locked'
 
 export interface CatalogContextValue {
@@ -39,7 +39,7 @@ export interface CatalogContextValue {
   copyObject: (parentId: string, property: string, targetId: string) => string | undefined
   /** Current persistence state of the latest in-memory working copy. */
   saveStatus: SaveStatus
-  /** Failure from the latest autosave attempt, when `saveStatus` is `not-saved`. */
+  /** Failure from the latest autosave attempt, when `saveStatus` is `error`. */
   saveError?: Error
   /** Whether opening browser storage is taking longer than usual. */
   storageOpenDelayed: boolean
