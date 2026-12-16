@@ -31,6 +31,7 @@ import { IndexedDbCatalogRepository } from './storage/IndexedDbCatalogRepository
 import { acquireCatalogEditLock, type CatalogEditLease } from './storage/CatalogEditLock'
 import { CatalogStorageError } from './storage/CatalogRepository'
 import { useUnsavedChangesWarning } from './useUnsavedChangesWarning'
+import { editorAddress } from './objectRoute'
 
 const catalogStorage = new IndexedDbCatalogRepository()
 const CATALOG_DELETION_CHANNEL = 'datagov-inventory-catalog-deletions'
@@ -48,6 +49,13 @@ function isCatalogDeletionMessage(value: unknown): value is CatalogDeletionMessa
     value.ids.every((id) => typeof id === 'string')
 }
 
+function catalogIdAtPath(pathname: string) {
+  const editorPrefix = '/editor/'
+  return pathname.startsWith(editorPrefix)
+    ? editorAddress(pathname.slice(editorPrefix.length))?.catalogId
+    : undefined
+}
+
 /**
  * The page frame. When the path changes, focus moves to the new page's main heading, or within the editor to the
  * object's heading, so keyboard and screen-reader users land on what changed (#30). An object opened from the
@@ -56,7 +64,24 @@ function isCatalogDeletionMessage(value: unknown): value is CatalogDeletionMessa
 function Layout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const router = useRouter()
-  const { leaveEditor } = useCatalog()
+  const { leaveEditor, prepareToLeaveEditor } = useCatalog()
+  useEffect(
+    () =>
+      router.history.block({
+        enableBeforeUnload: false,
+        blockerFn: async ({ currentLocation, nextLocation }) => {
+          const currentCatalogId = catalogIdAtPath(currentLocation.pathname)
+          if (!currentCatalogId || currentCatalogId === catalogIdAtPath(nextLocation.pathname)) return false
+          try {
+            await prepareToLeaveEditor()
+            return false
+          } catch {
+            return true
+          }
+        },
+      }),
+    [prepareToLeaveEditor, router],
+  )
   useEffect(
     () =>
       router.subscribe('onRendered', ({ fromLocation, toLocation, pathChanged }) => {
@@ -240,6 +265,10 @@ function AppContent() {
     releaseCurrentCatalog,
     runOwnershipTransition,
   ])
+  const prepareToLeaveEditor = useCallback(
+    () => runOwnershipTransition(flushAutosave),
+    [flushAutosave, runOwnershipTransition],
+  )
 
   const invalidateDeletedCatalogs = useCallback((ids?: readonly string[]) => runOwnershipTransition(async () => {
     const active = activeEditLease.current
@@ -446,6 +475,7 @@ function AppContent() {
       open,
       createAndOpen,
       restoreAndOpen,
+      prepareToLeaveEditor,
       leaveEditor,
       listCatalogs,
       deleteCatalogs,

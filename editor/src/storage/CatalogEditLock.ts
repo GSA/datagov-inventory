@@ -1,8 +1,10 @@
 const LOCK_PREFIX = 'datagov-inventory-editor:catalog:'
+export const CATALOG_EDIT_LOCK_UNAVAILABLE_MESSAGE =
+  'To edit a catalog, open this editor in an up-to-date version of Chrome at its https:// address, then try again.'
 
 export class CatalogEditLockUnavailableError extends Error {
   constructor() {
-    super('Catalog editing requires a secure browser context with Web Locks support.')
+    super(CATALOG_EDIT_LOCK_UNAVAILABLE_MESSAGE)
     this.name = 'CatalogEditLockUnavailableError'
   }
 }

@@ -20,7 +20,10 @@ import { StorageOpenDelayNotice } from './StorageOpenDelayNotice'
 import { FOLD_OVER } from './useFold'
 import { useValidatorApiCheck } from './validatorApi/useValidatorApiCheck'
 import { ValidatorApiResults } from './validatorApi/ValidatorApiResults'
-import { CatalogEditLockUnavailableError } from './storage/CatalogEditLock'
+import {
+  CATALOG_EDIT_LOCK_UNAVAILABLE_MESSAGE,
+  CatalogEditLockUnavailableError,
+} from './storage/CatalogEditLock'
 import type { ValidatorApiResult } from './validatorApi/types'
 
 function dataGovStatusOf(result: ValidatorApiResult) {
@@ -561,9 +564,7 @@ function CatalogEditingUnavailable() {
       <AllCatalogsLink />
       <h1 ref={heading} tabIndex={-1}>Catalog editing unavailable</h1>
       <Alert type="error" role="alert">
-        <AlertText>
-          This browser cannot safely lock catalog editing. Use a secure browser context with Web Locks support.
-        </AlertText>
+        <AlertText>{CATALOG_EDIT_LOCK_UNAVAILABLE_MESSAGE}</AlertText>
       </Alert>
     </>
   )

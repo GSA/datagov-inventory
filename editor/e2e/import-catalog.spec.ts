@@ -403,6 +403,20 @@ test('reports a valid import when browser storage is unavailable and does not op
   await expect(page).toHaveURL('/import')
 })
 
+test('explains how to make catalog editing available when importing', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined })
+  })
+  await page.reload()
+  await page.getByLabel('Sample catalog').selectOption('minimal-catalog.json')
+  await page.getByRole('button', { name: 'Load sample' }).click()
+
+  await expect(page.getByRole('alert')).toContainText(
+    'To edit a catalog, open this editor in an up-to-date version of Chrome at its https:// address, then try again.',
+  )
+  await expect(page).toHaveURL('/import')
+})
+
 test('explains why a saved catalog cannot be restored, and keeps it', async ({ page }) => {
   await loadSample(page, 'minimal-catalog.json')
   const catalogUrl = page.url()
