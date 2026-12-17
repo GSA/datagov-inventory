@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { fileURLToPath } from 'node:url'
-import { test, expect } from './fixtures'
+import { test, expect, savedCatalogsBackLink } from './fixtures'
 
 const fixture = (name: string, folder = 'valid') =>
   fileURLToPath(new URL(`../fixtures/catalogs/${folder}/${name}`, import.meta.url))
@@ -175,7 +175,7 @@ test('importing another catalog preserves previously saved catalogs', async ({ p
   await toImport(page)
   await page.getByRole('button', { name: 'Start a blank catalog' }).click()
   await expectOpened(page, 'Blank catalog')
-  await page.getByRole('link', { name: 'All catalogs' }).click()
+  await savedCatalogsBackLink(page).click()
   await expect(page.getByRole('link', { name: 'minimal-catalog' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Blank catalog' })).toBeVisible()
 })
@@ -208,7 +208,7 @@ test('leaving the import page cancels a load in progress', async ({ page }) => {
   await expect(page.getByText('Loading Blank catalog…')).toBeVisible()
   await page
     .getByRole('navigation', { name: 'Primary' })
-    .getByRole('link', { name: 'Catalogs', exact: true })
+    .getByRole('link', { name: 'Saved catalogs', exact: true })
     .click()
   release()
   await page.waitForTimeout(500)

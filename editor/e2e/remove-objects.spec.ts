@@ -33,7 +33,7 @@ test.describe('Delete object', () => {
     const AxeBuilder = (await import('@axe-core/playwright')).default
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([])
 
-    await page.getByRole('link', { name: 'Saved catalogs', exact: true }).click()
+    await page.getByText('To delete this whole catalog').getByRole('link', { name: 'Saved catalogs' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
   })
 

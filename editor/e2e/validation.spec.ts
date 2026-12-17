@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, expectNoAxeViolations } from './fixtures'
+import { test, expect, expectNoAxeViolations, savedCatalogsBackLink } from './fixtures'
 import { largeCatalog } from '../fixtures/largeCatalog'
 
 const DATASET = 'Air quality readings'
@@ -382,7 +382,7 @@ test("the list stays the check's own after an object is fixed and checked on its
 test('the check stays with its catalog when the user leaves the editor and comes back', async ({ page }) => {
   await openDataset(page)
   await validateCatalog(page, 'Validation finished: no errors found.')
-  await page.getByRole('link', { name: 'All catalogs' }).click()
+  await savedCatalogsBackLink(page).click()
   await page.getByRole('link', { name: 'Example Agency Catalog' }).click()
   await expect(checkText(page)).toContainText('✓ No errors found')
 

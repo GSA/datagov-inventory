@@ -335,7 +335,7 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
 
   return (
     <>
-      <AllCatalogsLink />
+      <SavedCatalogsLink />
       <h1 tabIndex={-1} className="text-break margin-bottom-0">
         <bdi>{labelOf(root)}</bdi>
       </h1>
@@ -507,11 +507,11 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
   )
 }
 
-function AllCatalogsLink() {
+function SavedCatalogsLink() {
   return (
     <Link to="/" className="usa-link display-inline-flex flex-align-center gap-05 margin-top-1">
       <Icon.ArrowBack aria-hidden="true" focusable={false} size={3} />
-      All catalogs
+      Saved catalogs
     </Link>
   )
 }
@@ -521,7 +521,7 @@ function CatalogNotFound() {
   usePageTitle('Catalog not found')
   return (
     <>
-      <AllCatalogsLink />
+      <SavedCatalogsLink />
       <h1 tabIndex={-1}>Catalog not found in this browser</h1>
       <p>
         This address identifies a specific catalog, but it is not available in this browser. It may belong to another
@@ -541,7 +541,7 @@ function CatalogStorageUnavailable({ error }: { error: unknown }) {
   usePageTitle(heading)
   return (
     <>
-      <AllCatalogsLink />
+      <SavedCatalogsLink />
       <h1 tabIndex={-1}>{heading}</h1>
       <p>The editor could not read this catalog from browser storage. {guidance}</p>
     </>
@@ -579,7 +579,7 @@ function InvalidEditorAddress() {
   usePageTitle('Invalid editor address')
   return (
     <>
-      <AllCatalogsLink />
+      <SavedCatalogsLink />
       <h1 tabIndex={-1}>Invalid editor address</h1>
       <p>This editor address is incomplete or malformed.</p>
     </>

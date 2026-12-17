@@ -88,7 +88,7 @@ function Layout() {
                 activeProps={{ className: 'usa-current' }}
                 onClick={close}
               >
-                <span>Catalogs</span>
+                <span>Saved catalogs</span>
               </Link>,
               <Link
                 key="help"
