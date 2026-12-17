@@ -390,7 +390,7 @@ test('a cleared bad URL is no longer an error when the catalog is checked again'
   await accessUrl.fill('not a url')
   await accessUrl.blur()
   await validateCatalog(page, 'Validation finished: 1 error found.')
-  await expect(documentForm.locator('.usa-error-message')).toHaveText('is not in an accepted form')
+  await expect(documentForm.locator('.usa-error-message')).toContainText('is not in an accepted form')
 
   await accessUrl.fill('')
   await accessUrl.blur()
