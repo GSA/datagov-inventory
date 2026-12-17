@@ -87,7 +87,7 @@ export default function CatalogsPage() {
   const [deleting, setDeleting] = useState(false)
   const keepCatalogsButton = useRef<HTMLButtonElement>(null)
   const showStartPage = !startPageDismissed && !result && state.status === 'ready' && state.catalogs.length === 0
-  usePageTitle(showStartPage ? 'Start Page' : 'Saved catalogs')
+  usePageTitle(showStartPage ? 'Start page' : 'Saved catalogs')
 
   const load = useCallback(() => {
      setState({ status: 'loading' })

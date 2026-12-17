@@ -130,18 +130,18 @@ test('accepting deletion of one catalog preserves the other after reload', async
 test('Start offers an import before the tab has had a catalog', async ({ page }) => {
   await page.goto('/')
   await expect(startHeading(page)).toBeVisible()
-  await expect(page).toHaveTitle('Start Page | Inventory Editor')
+  await expect(page).toHaveTitle('Start page | Inventory Editor')
   await expect(page.getByRole('link', { name: 'Import your catalog' })).toHaveAttribute('href', '/import')
 })
 
 test('Start remains available on return and reload until the tab has had a catalog', async ({ page }) => {
   await page.goto('/')
   await expect(startHeading(page)).toBeVisible()
-  await expect(page).toHaveTitle('Start Page | Inventory Editor')
+  await expect(page).toHaveTitle('Start page | Inventory Editor')
   await page.getByRole('link', { name: 'Import your catalog', exact: true }).click()
   await page.getByRole('link', { name: 'Catalogs', exact: true }).click()
   await expect(startHeading(page)).toBeVisible()
-  await expect(page).toHaveTitle('Start Page | Inventory Editor')
+  await expect(page).toHaveTitle('Start page | Inventory Editor')
   await page.getByRole('link', { name: 'Help', exact: true }).click()
   await page.getByRole('link', { name: 'Catalogs', exact: true }).click()
   await expect(startHeading(page)).toBeVisible()
