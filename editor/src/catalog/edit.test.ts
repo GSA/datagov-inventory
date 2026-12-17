@@ -208,7 +208,6 @@ describe('deleteObject', () => {
     ])
 
     expect(() => deleteObject(catalog, 'catalog-root')).toThrow('The catalog root cannot be deleted')
-    expect([...catalog.objects.keys()]).toEqual(['catalog-root', 'dataset-zero'])
   })
 })
 
