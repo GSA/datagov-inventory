@@ -37,6 +37,21 @@ test.describe('Delete object', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
   })
 
+  test('the catalog root hides the delete help when browser storage fails', async ({ page }) => {
+    await loadSample(page)
+    await page.evaluate(() => {
+      IDBDatabase.prototype.transaction = () => {
+        throw new DOMException('Storage failed', 'UnknownError')
+      }
+    })
+
+    await page.getByRole('textbox', { name: /^Title/ }).fill('Updated catalog')
+    await page.getByRole('textbox', { name: /^Title/ }).blur()
+
+    await expect(page.locator('.save-status')).toHaveText('Save failed')
+    await expect(page.getByText('To delete this whole catalog')).toHaveCount(0)
+  })
+
   test('deletes object', async ({ page }) => {
     await loadSample(page)
     await page.getByRole('treeitem', { name: /Air quality readings/ }).click()

@@ -174,8 +174,10 @@ function DeleteObject({ object, open }: { object: CatalogObject; open: CatalogWo
   )
 }
 
-/** The catalog root is deleted with its whole catalog, on the Saved catalogs page. */
+/** The catalog root is deleted with its whole catalog, on the Saved catalogs page, which needs working storage. */
 function DeleteCatalogHelp() {
+  const { saveError } = useCatalog()
+  if (saveError) return null
   return (
     <div className="maxw-tablet margin-top-5 padding-top-3 border-top-1px border-base-lighter">
       <p className="margin-y-0">
