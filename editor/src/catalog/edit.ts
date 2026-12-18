@@ -8,7 +8,7 @@ export interface ParentLink {
   position: number
 }
 
-/** Replaces an object's requested fields without mutating the input graph. */
+/** Replaces an object's requested fields without mutating the input graph. A field cleared to "" is removed. */
 export function updateObject(graph: CatalogGraph, id: string, updates: Partial<CatalogObject>): CatalogGraph {
   const object = graph.objects.get(id)
   if (!object) throw new Error(`Object ${id} not found`)
@@ -17,12 +17,11 @@ export function updateObject(graph: CatalogGraph, id: string, updates: Partial<C
   if (Object.keys(rest).length === 0 && Object.entries(properties).every(([key, value]) => Object.is(object.properties[key], value))) {
     return graph
   }
+  // Removed, not kept as "": the schema then reports a required field as missing, and "" fails a URL or date format.
+  const merged = { ...object.properties, ...properties }
+  for (const [key, value] of Object.entries(properties)) if (value === '') delete merged[key]
   const objects = new Map(graph.objects)
-  objects.set(id, {
-    ...object,
-    ...updates,
-    properties: { ...object.properties, ...updates.properties },
-  })
+  objects.set(id, { ...object, ...rest, properties: merged })
   return { ...graph, objects }
 }
 
