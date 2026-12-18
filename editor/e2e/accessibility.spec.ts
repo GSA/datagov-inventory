@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, expectNoAxeViolations } from './fixtures'
+import { test, expect, expectNoAxeViolations, savedCatalogsBackLink } from './fixtures'
 
 // Scan current routes and representative catalog lifecycle states under the production CSP. Canonical editor URLs
 // are obtained by importing a real fixture; the root route shows first-run content or saved catalogs.
@@ -31,7 +31,7 @@ test('every page and state has no WCAG 2.1 AA violations axe can find', async ({
     for (const address of ['/editor', '/editor/not-a-catalog-token']) {
       await page.goto(address)
       await expect(page.getByRole('heading', { level: 1, name: 'Invalid editor address' })).toBeVisible()
-      await expect(page.getByRole('link', { name: 'All catalogs', exact: true })).toHaveAttribute('href', '/')
+      await expect(savedCatalogsBackLink(page)).toHaveAttribute('href', '/')
       await expectNoAxeViolations(page)
     }
   })
@@ -39,7 +39,7 @@ test('every page and state has no WCAG 2.1 AA violations axe can find', async ({
   await test.step('canonical address for a catalog missing from this browser', async () => {
     await page.goto('/editor/byND73XUQ6eHsUP6ks4Kog')
     await expect(page.getByRole('heading', { level: 1, name: 'Catalog not found in this browser' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'All catalogs', exact: true })).toHaveAttribute('href', '/')
+    await expect(savedCatalogsBackLink(page)).toHaveAttribute('href', '/')
     await expectNoAxeViolations(page)
   })
 
@@ -82,7 +82,7 @@ test('every page and state has no WCAG 2.1 AA violations axe can find', async ({
   })
 
   await test.step('root launcher with a saved catalog', async () => {
-    await page.getByRole('link', { name: 'All catalogs', exact: true }).click()
+    await savedCatalogsBackLink(page).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Example Agency Catalog', exact: true })).toBeVisible()
     await expectNoAxeViolations(page)
@@ -100,7 +100,7 @@ test('every page and state has no WCAG 2.1 AA violations axe can find', async ({
     await page.getByRole('link', { name: 'Add a catalog', exact: true }).click()
     await loadSample(page, 'minimal-catalog.json')
     await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
-    await page.getByRole('link', { name: 'All catalogs', exact: true }).click()
+    await savedCatalogsBackLink(page).click()
     await page.getByRole('button', { name: 'Delete all catalogs', exact: true }).click()
     await expect(page.getByRole('heading', { level: 2, name: 'Delete all catalogs?' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Keep catalogs', exact: true })).toBeFocused()
@@ -133,7 +133,7 @@ test('storage-unavailable routes have no WCAG 2.1 AA violations axe can find', a
   await test.step('canonical editor cannot read storage', async () => {
     await page.goto('/editor/byND73XUQ6eHsUP6ks4Kog')
     await expect(page.getByRole('heading', { level: 1, name: 'Browser storage unavailable' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'All catalogs', exact: true })).toHaveAttribute('href', '/')
+    await expect(savedCatalogsBackLink(page)).toHaveAttribute('href', '/')
     await expectNoAxeViolations(page)
   })
 })

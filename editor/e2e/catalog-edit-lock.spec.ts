@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, expectCatalogSaved, expectNoAxeViolations } from './fixtures'
+import { test, expect, expectCatalogSaved, expectNoAxeViolations, savedCatalogsBackLink } from './fixtures'
 
 async function openSampleCatalog(page: Page) {
   await page.goto('/import')
@@ -24,7 +24,7 @@ test('blocks a second tab from editing the same catalog and lets it retry after 
     )).toBeVisible()
     await expect(secondTab.getByRole('heading', { name: 'Catalog already being edited' })).toBeFocused()
     await expect(secondTab.getByRole('button', { name: 'Try again' })).toBeVisible()
-    await expect(secondTab.getByRole('link', { name: 'All catalogs' })).toBeVisible()
+    await expect(savedCatalogsBackLink(secondTab)).toBeVisible()
     await expect(secondTab.getByRole('form')).toHaveCount(0)
     await expect(secondTab.getByRole('tree')).toHaveCount(0)
     for (const width of [375, 1440]) {
@@ -59,7 +59,7 @@ test('opens a catalog from Saved catalogs after its previous owner closes', asyn
     await expect(page.getByRole('heading', { name: 'Catalog already being edited' })).toBeVisible()
 
     await ownerTab.close()
-    await page.getByRole('link', { name: 'All catalogs' }).click()
+    await savedCatalogsBackLink(page).click()
     await page.getByRole('link', { name: 'Example Agency Catalog' }).click()
     await expect(page.getByRole('form', { name: 'Edit Example Agency Catalog' })).toBeVisible()
   } finally {
@@ -77,7 +77,7 @@ test('releases ownership after saving when the owner navigates to Saved catalogs
     await secondTab.goto(catalogUrl)
     await expect(secondTab.getByRole('heading', { name: 'Catalog already being edited' })).toBeVisible()
 
-    await page.getByRole('link', { name: 'All catalogs' }).click()
+    await savedCatalogsBackLink(page).click()
     await expect(page.getByRole('heading', { name: 'Saved catalogs' })).toBeVisible()
     await secondTab.getByRole('button', { name: 'Try again' }).click()
 
@@ -116,7 +116,7 @@ test('keeps the editor and ownership when leaving would discard a failed autosav
 
   const secondTab = await page.context().newPage()
   try {
-    await page.getByRole('link', { name: 'All catalogs' }).click()
+    await savedCatalogsBackLink(page).click()
     await expect(page).toHaveURL(catalogUrl)
     await expect(saveError).toBeVisible()
 
@@ -129,7 +129,7 @@ test('keeps the editor and ownership when leaving would discard a failed autosav
     await title.fill('Saved after retry')
     await title.blur()
     await expectCatalogSaved(page)
-    await page.getByRole('link', { name: 'All catalogs' }).click()
+    await savedCatalogsBackLink(page).click()
     await expect(page.getByRole('heading', { name: 'Saved catalogs' })).toBeVisible()
 
     await secondTab.getByRole('button', { name: 'Try again' }).click()

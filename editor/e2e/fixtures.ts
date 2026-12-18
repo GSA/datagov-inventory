@@ -46,3 +46,7 @@ export async function expectNoAxeViolations(page: Page, include?: string) {
   const { violations } = await (include ? builder.include(include) : builder).analyze()
   expect(violations.map(({ id, impact, nodes }) => ({ id, impact, targets: nodes.map((node) => node.target) }))).toEqual([])
 }
+
+/** The back link at the top of the page, not the Primary nav link or other links of the same name. */
+export const savedCatalogsBackLink = (page: Page) =>
+  page.getByRole('main').getByRole('link', { name: 'Saved catalogs', exact: true }).first()

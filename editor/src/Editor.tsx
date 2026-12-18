@@ -178,6 +178,23 @@ function DeleteObject({ object, open }: { object: CatalogObject; open: CatalogWo
   )
 }
 
+/** The catalog root is deleted with its whole catalog, on the Saved catalogs page, which needs working storage. */
+function DeleteCatalogHelp() {
+  const { saveError } = useCatalog()
+  if (saveError) return null
+  return (
+    <div className="maxw-tablet margin-top-5 padding-top-3 border-top-1px border-base-lighter">
+      <p className="margin-y-0">
+        To delete this whole catalog, go to{' '}
+        <Link to="/" className="usa-link">
+          Saved catalogs
+        </Link>
+        .
+      </p>
+    </div>
+  )
+}
+
 function ObjectDetail({
   object,
   open,
@@ -188,6 +205,8 @@ function ObjectDetail({
   parents: Map<string, string[]>
 }) {
   const model = getFormModel(object.dcatClass)
+  const deletion =
+    object.id === open.catalog.rootId ? <DeleteCatalogHelp /> : <DeleteObject object={object} open={open} />
 
   if (!model) {
     return (
@@ -197,7 +216,7 @@ function ObjectDetail({
           {labelOf(object)}
         </h2>
         <p>No form model available for {classLabel(object.dcatClass)}</p>
-        <DeleteObject object={object} open={open} />
+        {deletion}
       </section>
     )
   }
@@ -206,7 +225,7 @@ function ObjectDetail({
     <>
       <Breadcrumb object={object} open={open} parents={parents} />
       <ObjectForm object={object} model={model} parentId={ancestorIds(object.id, parents).pop()} />
-      <DeleteObject object={object} open={open} />
+      {deletion}
     </>
   )
 }
@@ -322,7 +341,7 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
 
   return (
     <>
-      <AllCatalogsLink />
+      <SavedCatalogsLink />
       <h1 tabIndex={-1} className="text-break margin-bottom-0">
         <bdi>{labelOf(root)}</bdi>
       </h1>
@@ -494,11 +513,11 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
   )
 }
 
-function AllCatalogsLink() {
+function SavedCatalogsLink() {
   return (
     <Link to="/" className="usa-link display-inline-flex flex-align-center gap-05 margin-top-1">
       <Icon.ArrowBack aria-hidden="true" focusable={false} size={3} />
-      All catalogs
+      Saved catalogs
     </Link>
   )
 }
@@ -510,7 +529,7 @@ function CatalogNotFound() {
   useEffect(() => heading.current?.focus(), [])
   return (
     <>
-      <AllCatalogsLink />
+      <SavedCatalogsLink />
       <h1 ref={heading} tabIndex={-1}>Catalog not found in this browser</h1>
       <p>
         This address identifies a specific catalog, but it is not available in this browser. It may belong to another
@@ -530,7 +549,7 @@ function CatalogStorageUnavailable({ error }: { error: unknown }) {
   usePageTitle(heading)
   return (
     <>
-      <AllCatalogsLink />
+      <SavedCatalogsLink />
       <h1 tabIndex={-1}>{heading}</h1>
       <p>The editor could not read this catalog from browser storage. {guidance}</p>
     </>
@@ -543,7 +562,7 @@ function CatalogAlreadyBeingEdited({ onRetry }: { onRetry: () => void }) {
   useEffect(() => heading.current?.focus(), [])
   return (
     <>
-      <AllCatalogsLink />
+      <SavedCatalogsLink />
       <h1 ref={heading} tabIndex={-1}>Catalog already being edited</h1>
       <Alert type="warning" role="alert">
         <AlertText>This catalog is already being edited in another tab. Close that editor before editing here.</AlertText>
@@ -561,7 +580,7 @@ function CatalogEditingUnavailable() {
   useEffect(() => heading.current?.focus(), [])
   return (
     <>
-      <AllCatalogsLink />
+      <SavedCatalogsLink />
       <h1 ref={heading} tabIndex={-1}>Catalog editing unavailable</h1>
       <Alert type="error" role="alert">
         <AlertText>{CATALOG_EDIT_LOCK_UNAVAILABLE_MESSAGE}</AlertText>
@@ -617,7 +636,7 @@ function InvalidEditorAddress() {
   usePageTitle('Invalid editor address')
   return (
     <>
-      <AllCatalogsLink />
+      <SavedCatalogsLink />
       <h1 tabIndex={-1}>Invalid editor address</h1>
       <p>This editor address is incomplete or malformed.</p>
     </>
