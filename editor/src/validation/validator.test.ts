@@ -2,6 +2,7 @@
 // Runs without a DOM, which proves validation needs none (it runs in a worker).
 import { describe, it, expect } from 'vitest'
 import { decompose } from '../catalog/decompose'
+import { createLinked, updateObject } from '../catalog/edit'
 import type { CatalogGraph } from '../catalog/types'
 import { validateDocument as runtimeValidator } from '../schema/validator'
 import { validateDocument as precompiledValidator } from '../generated/validateDocument'
@@ -75,6 +76,33 @@ describe('validateCatalog', () => {
     expect(pointersOf(edited).get('/dataset/0/distribution/0')).toBe(second.id)
     expect(resultFor(edited, second.id).errors).toContainEqual(
       expect.objectContaining({ field: 'Access URL', instancePath: '/accessURL' }),
+    )
+  })
+
+  it('drops the URL error once a bad URL is cleared', () => {
+    const { catalog, id } = createLinked(
+      decompose(fixture('dataset-with-distributions.json')),
+      '#/dataset/0',
+      'page',
+      'Document',
+      false,
+      () => 'document',
+    )
+    const withBadUrl = updateObject(catalog, id, { properties: { title: 'User guide', accessURL: 'not a url' } })
+    expect(resultFor(withBadUrl, id).errors).toContainEqual(expect.objectContaining({ instancePath: '/accessURL' }))
+
+    const cleared = updateObject(withBadUrl, id, { properties: { accessURL: '' } })
+
+    expect(resultFor(cleared, id)).toMatchObject({ valid: true, errors: [] })
+  })
+
+  it('says a cleared required field is missing', () => {
+    const catalog = updateObject(decompose(fixture('dataset-with-distributions.json')), '#/dataset/0', {
+      properties: { title: '' },
+    })
+
+    expect(resultFor(catalog, '#/dataset/0').errors).toContainEqual(
+      expect.objectContaining({ type: 'required', field: 'Title', message: 'Title is required', instancePath: '' }),
     )
   })
 
