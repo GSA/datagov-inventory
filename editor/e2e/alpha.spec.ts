@@ -51,6 +51,36 @@ test('every page says it is an alpha, and links to the help page', async ({ page
   })
 })
 
+for (const width of [1440, 1920]) {
+  test(`the alpha banner lines up with the header at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    await expect(banner(page)).toBeVisible()
+    const edges = await page.evaluate(() => {
+      const box = (selector: string) => {
+        const { left, right } = document.querySelector(selector)!.getBoundingClientRect()
+        return { left, right }
+      }
+      return {
+        alert: box('.usa-site-alert .usa-alert__body'),
+        header: box('.usa-header .usa-nav-container'),
+        govBanner: box('.usa-banner__inner'),
+      }
+    })
+    expect(edges.alert).toEqual(edges.header)
+    expect(edges.alert.left).toBe(edges.govBanner.left)
+    await expectNoAxeViolations(page)
+  })
+}
+
+test('the alpha banner reflows at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 })
+  await page.goto('/')
+  await expect(banner(page)).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await expectNoAxeViolations(page)
+})
+
 test('a first visit is told where the catalog is kept, before importing', async ({ page }) => {
   // Each test starts in a new browser context, with nothing stored: a first visit.
   for (const path of ['/', '/import']) {
