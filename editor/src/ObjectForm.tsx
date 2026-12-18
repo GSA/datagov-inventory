@@ -3,7 +3,7 @@ import { Accordion, Label, TextInput, Textarea, Button, Alert, AlertHeading, Ale
 import { Link, useRouterState } from '@tanstack/react-router'
 import type { CatalogObject, CatalogWorkspace } from './catalog/types'
 import { useCatalog, useEditCopy } from './session'
-import { classLabel, fieldLabel } from './labels'
+import { classLabel, fieldGroupLabels, fieldLabel } from './labels'
 import { count, labelOf } from './tree'
 import { editorPath } from './objectRoute'
 import type { FormModel, FormField } from './schema'
@@ -16,8 +16,9 @@ import { useValidationContext } from './validation/ValidationContext'
 import { ValidationDisclaimer } from './validation/ValidationDisclaimer'
 import { getFieldLabel } from './validation/messages'
 import type { ValidationError } from './validation/types'
-import { Fold } from './Fold'
+import { Fold, type HeadingLevel } from './Fold'
 import { FOLD_OVER, useFold } from './useFold'
+import { groupFields, LEAD_FIELDS, UNGROUPED, type FieldGroupKey } from './fieldGroups'
 
 interface ObjectFormProps {
   object: CatalogObject
@@ -80,7 +81,6 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
 
   // A class field can also hold strings (a Concept or Identifier given as text), which decompose keeps as properties.
   // An empty list ([]) in a class field holds no text: it shows as the field's (empty) objects instead.
-  const emptyList = (value: unknown) => Array.isArray(value) && value.length === 0
   const holdsText = (f: FormField) =>
     f.type === 'string' || (!!f.allowedClasses && isText(object.properties[f.name]) && !emptyList(object.properties[f.name]))
   const fields = byImportance(model.fields)
@@ -97,13 +97,24 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
     ...controlledFields.map(field => ({ kind: 'controlled' as const, field })),
     ...linkFields.map(field => ({ kind: 'link' as const, field })),
   ]
-  const ordered = [...kinds.filter(({ field }) => field.required), ...kinds.filter(({ field }) => !field.required)]
+  const required = kinds.filter(({ field }) => field.required)
+  const optional = kinds.filter(({ field }) => !field.required)
+  const ordered = [...required, ...optional]
+  // A long form keeps its required and lead fields in view and folds the rest into groups by meaning.
+  const lead = optional.filter(({ field }) => UNGROUPED.has(field.name))
+  const rest = optional.filter(({ field }) => !UNGROUPED.has(field.name))
+  const groups = rest.length > FOLD_OVER ? groupFields(rest, ({ field }) => field.name) : undefined
   const unknownProperties = Object.entries(object.properties).filter(
     ([key]) => !model.fields.some(f => f.name === key)
   )
 
   /** One field, as its kind shows it. */
-  const renderField = (kind: (typeof ordered)[number]['kind'], field: FormField, fieldError?: ValidationError) => {
+  const renderField = (
+    kind: (typeof ordered)[number]['kind'],
+    field: FormField,
+    fieldError?: ValidationError,
+    headingLevel?: HeadingLevel,
+  ) => {
     switch (kind) {
       case 'text':
         return (
@@ -123,6 +134,7 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
             field={field}
             value={formState[field.name]}
             error={fieldError}
+            headingLevel={headingLevel}
             onChange={value => handleFieldChange(field.name, value)}
             onBlur={value => handleFieldBlur(field.name, value)}
           />
@@ -141,7 +153,18 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
           />
         )
       case 'link':
-        return open && <LinkField key={`${object.id} ${field.name}`} field={field} object={object} open={open} error={fieldError} />
+        return (
+          open && (
+            <LinkField
+              key={`${object.id} ${field.name}`}
+              field={field}
+              object={object}
+              open={open}
+              error={fieldError}
+              headingLevel={headingLevel}
+            />
+          )
+        )
     }
   }
 
@@ -214,11 +237,11 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
           Required fields are marked with an asterisk (<abbr title="required" className="usa-hint--required">*</abbr>).
         </p>
       )}
-      {ordered.map(({ kind, field }, index) => {
+      {(groups ? [...required, ...lead] : ordered).map(({ kind, field }, index, shown) => {
         const fieldError = getFieldError(field.name)
         const rendered = renderField(kind, field, fieldError)
         // A rule between the required fields and the rest.
-        return index > 0 && !field.required && ordered[index - 1].field.required ? (
+        return index > 0 && !field.required && shown[index - 1].field.required ? (
           <div key={field.name} className="margin-top-4 padding-top-1 border-top-1px border-base-lighter">
             {rendered}
           </div>
@@ -226,11 +249,59 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
           rendered
         )
       })}
+      {groups?.map(group => (
+        <FieldGroup
+          key={`${object.id} ${group.key}`}
+          groupKey={group.key}
+          count={group.items.length}
+          filled={group.items.some(({ field }) => hasValue(object, field.name))}
+          error={group.items.map(({ field }) => getFieldError(field.name)).find(Boolean)}
+        >
+          {group.items.map(({ kind, field }) => renderField(kind, field, getFieldError(field.name), 'h4'))}
+        </FieldGroup>
+      ))}
 
       {unknownProperties.length > 0 && (
         <OtherProperties key={object.id} properties={unknownProperties} dcatClass={object.dcatClass} />
       )}
     </form>
+  )
+}
+
+function hasValue(object: CatalogObject, property: string): boolean {
+  const value = object.properties[property]
+  return (object.links[property]?.length ?? 0) > 0 || !(value === undefined || value === '' || emptyList(value))
+}
+
+const emptyList = (value: unknown) => Array.isArray(value) && value.length === 0
+
+interface FieldGroupProps {
+  groupKey: FieldGroupKey
+  count: number
+  /** Whether any of its fields holds a value, which opens it. */
+  filled: boolean
+  /** The schema check's first error in any of its fields; a new one opens it. */
+  error?: ValidationError
+  children: ReactNode
+}
+
+/** A long form's related optional fields under one toggle, folded while they are all empty. */
+function FieldGroup({ groupKey, count, filled, error, children }: FieldGroupProps) {
+  const fold = useFold(true, { opened: filled, revealOn: error })
+  const headingId = `group-${groupKey}-heading`
+  return (
+    <div role="group" aria-labelledby={headingId} className="margin-top-2">
+      <Fold
+        {...fold}
+        id={`group-${groupKey}`}
+        level="h3"
+        headingClassName="margin-y-0"
+        count={count}
+        title={<span id={headingId}>{fieldGroupLabels[groupKey]}</span>}
+      >
+        {children}
+      </Fold>
+    </div>
   )
 }
 
@@ -263,9 +334,6 @@ function OtherProperties({ properties, dcatClass }: { properties: [string, unkno
     </section>
   )
 }
-
-/** Fields people look for first: an object's name and description, ahead of the rest in schema order. */
-const LEAD_FIELDS = ['title', 'name', 'fn', 'prefLabel', 'label', 'description']
 
 /** Required fields first, then within each the lead fields, then the schema's order (the sort is stable). */
 function byImportance(fields: readonly FormField[]): FormField[] {
@@ -364,12 +432,13 @@ interface MultiValueFieldProps {
   value: unknown
   /** The schema check's first error for this field; a new one opens the list. */
   error?: ValidationError
+  headingLevel?: HeadingLevel
   onChange: (value: unknown) => void
   /** Saves the field: the values typed so far, or `value` when a change saves at once. */
   onBlur: (value?: unknown) => void
 }
 
-function MultiValueField({ field, value, error, onChange, onBlur }: MultiValueFieldProps) {
+function MultiValueField({ field, value, error, headingLevel = 'h3', onChange, onBlur }: MultiValueFieldProps) {
   // A string-or-list field (e.g. language) may hold one string.
   const items = Array.isArray(value) ? value : typeof value === 'string' ? [value] : []
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
@@ -406,7 +475,7 @@ function MultiValueField({ field, value, error, onChange, onBlur }: MultiValueFi
       <Fold
         {...fold}
         id={`field-${field.name}-list`}
-        level="h3"
+        level={headingLevel}
         headingClassName="font-sans-md margin-y-0"
         count={items.length}
         title={

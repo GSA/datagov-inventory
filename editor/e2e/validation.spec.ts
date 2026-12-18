@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, expectNoAxeViolations, expectCatalogSaved } from './fixtures'
+import { test, expect, expectNoAxeViolations, expectCatalogSaved, openGroup } from './fixtures'
 import { largeCatalog } from '../fixtures/largeCatalog'
 
 const DATASET = 'Air quality readings'
@@ -387,11 +387,13 @@ test("the list stays the check's own after an object is fixed and checked on its
 
 test('a cleared bad URL is no longer an error when the catalog is checked again', async ({ page }) => {
   const form = await openDataset(page)
+  await openGroup(page, 'About')
   await form.getByRole('button', { name: 'Create new Document in Page' }).click()
   const documentForm = page.getByRole('form', { name: /^Edit/ })
   const title = documentForm.getByRole('textbox', { name: /^Title/ })
   await title.fill('User guide')
   await title.blur()
+  await openGroup(page, 'Distributions and services')
   const accessUrl = documentForm.getByRole('textbox', { name: /^Access URL/ })
   await accessUrl.fill('not a url')
   await accessUrl.blur()

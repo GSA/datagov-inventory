@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import { count as formatCount } from './tree'
 
+export type HeadingLevel = 'h2' | 'h3' | 'h4'
+
 interface FoldProps {
   /** The list's id, which the toggle controls. */
   id: string
-  level: 'h2' | 'h3' | 'h4'
+  level: HeadingLevel
   title: ReactNode
   /** Shown beside the title of a long list, so a folded one still says how much it holds. */
   count?: number
