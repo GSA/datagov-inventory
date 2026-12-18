@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Alert, AlertText } from '@trussworks/react-uswds'
 
-/** Asks the user to close the other tab while browser storage waits for it. */
-export function WaitingForAnotherTabNotice({ waiting }: { waiting: boolean }) {
+/** Explains a delay while browser storage opens. */
+export function StorageOpenDelayNotice({ delayed }: { delayed: boolean }) {
   // Shown after mount, so the status region exists before its text and screen readers announce it.
   const [shown, setShown] = useState(false)
-  useEffect(() => setShown(waiting), [waiting])
+  useEffect(() => setShown(delayed), [delayed])
   return (
     <div role="status">
       {shown && (
         <Alert type="warning" slim className="margin-top-2 maxw-tablet-lg">
           <AlertText>
-            This is taking longer than usual. If the Inventory Editor is open in another tab or window, close or reload
-            it, and this page will finish loading. The catalogs saved in this browser have not been changed.
+            Browser storage is taking longer than usual to open. If the Inventory Editor is open elsewhere, close or
+            reload that page. Your saved catalogs have not been changed.
           </AlertText>
         </Alert>
       )}

@@ -16,10 +16,14 @@ import { CatalogCheckStatus } from './validation/CatalogCheckStatus'
 import { useDelayedFlag } from './validation/useDelayedFlag'
 import { ExportWarningDialog } from './validation/ExportWarningDialog'
 import { storageErrorHelp, type StorageErrorHelp } from './storageErrorHelp'
-import { WaitingForAnotherTabNotice } from './WaitingForAnotherTabNotice'
+import { StorageOpenDelayNotice } from './StorageOpenDelayNotice'
 import { FOLD_OVER } from './useFold'
 import { useValidatorApiCheck } from './validatorApi/useValidatorApiCheck'
 import { ValidatorApiResults } from './validatorApi/ValidatorApiResults'
+import {
+  CATALOG_EDIT_LOCK_UNAVAILABLE_MESSAGE,
+  CatalogEditLockUnavailableError,
+} from './storage/CatalogEditLock'
 import type { ValidatorApiResult } from './validatorApi/types'
 
 function dataGovStatusOf(result: ValidatorApiResult) {
@@ -520,11 +524,13 @@ function SavedCatalogsLink() {
 
 /** A well-formed catalog address with no matching catalog in this browser's storage. */
 function CatalogNotFound() {
+  const heading = useRef<HTMLHeadingElement>(null)
   usePageTitle('Catalog not found')
+  useEffect(() => heading.current?.focus(), [])
   return (
     <>
       <SavedCatalogsLink />
-      <h1 tabIndex={-1}>Catalog not found in this browser</h1>
+      <h1 ref={heading} tabIndex={-1}>Catalog not found in this browser</h1>
       <p>
         This address identifies a specific catalog, but it is not available in this browser. It may belong to another
         browser or device, or its site data may have been cleared.
@@ -550,30 +556,79 @@ function CatalogStorageUnavailable({ error }: { error: unknown }) {
   )
 }
 
+function CatalogAlreadyBeingEdited({ onRetry }: { onRetry: () => void }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  usePageTitle('Catalog already being edited')
+  useEffect(() => heading.current?.focus(), [])
+  return (
+    <>
+      <SavedCatalogsLink />
+      <h1 ref={heading} tabIndex={-1}>Catalog already being edited</h1>
+      <Alert type="warning" role="alert">
+        <AlertText>This catalog is already being edited in another tab. Close that editor before editing here.</AlertText>
+      </Alert>
+      <ButtonGroup className="margin-top-2">
+        <Button type="button" onClick={onRetry}>Try again</Button>
+      </ButtonGroup>
+    </>
+  )
+}
+
+function CatalogEditingUnavailable() {
+  const heading = useRef<HTMLHeadingElement>(null)
+  usePageTitle('Catalog editing unavailable')
+  useEffect(() => heading.current?.focus(), [])
+  return (
+    <>
+      <SavedCatalogsLink />
+      <h1 ref={heading} tabIndex={-1}>Catalog editing unavailable</h1>
+      <Alert type="error" role="alert">
+        <AlertText>{CATALOG_EDIT_LOCK_UNAVAILABLE_MESSAGE}</AlertText>
+      </Alert>
+    </>
+  )
+}
+
 function RestoreCatalog({ catalogId }: { catalogId: string }) {
-  const { restoreAndOpen, waitingForAnotherTab } = useCatalog()
-  const [state, setState] = useState<'loading' | 'missing' | { error: unknown }>('loading')
+  const { restoreAndOpen, storageOpenDelayed } = useCatalog()
+  const [state, setState] = useState<'loading' | 'locked' | 'missing' | 'unavailable' | { error: unknown }>('loading')
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let active = true
     restoreAndOpen(catalogId).then(
       (result) => {
-        if (active && result === 'not-found') setState('missing')
+        if (active && result !== 'opened') setState(result === 'locked' ? 'locked' : 'missing')
       },
-      (error: unknown) => active && setState({ error }),
+      (error: unknown) => {
+        if (!active) return
+        setState(error instanceof CatalogEditLockUnavailableError ? 'unavailable' : { error })
+      },
     )
     return () => {
       active = false
     }
-  }, [catalogId, restoreAndOpen])
-  if (state === 'loading')
+  }, [attempt, catalogId, restoreAndOpen])
+  if (state === 'loading') {
     return (
       <>
         <p role="status">Loading catalog…</p>
-        <WaitingForAnotherTabNotice waiting={waitingForAnotherTab} />
+        <StorageOpenDelayNotice delayed={storageOpenDelayed} />
       </>
     )
-  if (state === 'missing') return <CatalogNotFound />
-  return <CatalogStorageUnavailable error={state.error} />
+  }
+  if (state === 'locked') {
+    return (
+      <CatalogAlreadyBeingEdited
+        onRetry={() => {
+          setState('loading')
+          setAttempt((current) => current + 1)
+        }}
+      />
+    )
+  }
+  if (state === 'unavailable') return <CatalogEditingUnavailable />
+  if (typeof state === 'object') return <CatalogStorageUnavailable error={state.error} />
+  return <CatalogNotFound />
 }
 
 /** An `/editor/...` path that does not contain a valid catalog/object identity. */

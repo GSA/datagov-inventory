@@ -8,7 +8,7 @@ import { editorPath } from './objectRoute'
 import type { SavedCatalogSummary } from './storage/CatalogRepository'
 
 export type SaveStatus = 'saved' | 'saving' | 'error'
-export type RestoreResult = 'opened' | 'not-found'
+export type RestoreResult = 'opened' | 'not-found' | 'locked'
 
 export interface CatalogContextValue {
   /** The working copy open in this tab, if any. */
@@ -17,6 +17,10 @@ export interface CatalogContextValue {
   createAndOpen: (catalog: CatalogWorkspace) => Promise<void>
   /** Loads and opens a workspace by stable id, or reports that browser storage has no match. */
   restoreAndOpen: (id: string) => Promise<RestoreResult>
+  /** Confirms the latest autosave before navigation leaves the current catalog. */
+  prepareToLeaveEditor: () => Promise<void>
+  /** Saves outstanding edits and releases this tab's ownership when it leaves the editor. */
+  leaveEditor: () => Promise<void>
   /** Lists all working copies saved by this editor in this browser. */
   listCatalogs: () => Promise<SavedCatalogSummary[]>
   /** Deletes the identified browser-local working copies. */
@@ -39,8 +43,8 @@ export interface CatalogContextValue {
   saveStatus: SaveStatus
   /** Failure from the latest autosave attempt, when `saveStatus` is `error`. */
   saveError?: Error
-  /** Whether browser storage is waiting for another tab to close its connection, as an upgrade does. */
-  waitingForAnotherTab: boolean
+  /** Whether opening browser storage is taking longer than usual. */
+  storageOpenDelayed: boolean
 }
 
 export const CatalogContext = createContext<CatalogContextValue | undefined>(undefined)
