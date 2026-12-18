@@ -57,18 +57,18 @@ for (const width of [1440, 1920]) {
     await page.goto('/')
     await expect(banner(page)).toBeVisible()
     const edges = await page.evaluate(() => {
-      const box = (selector: string) => {
-        const { left, right } = document.querySelector(selector)!.getBoundingClientRect()
-        return { left, right }
-      }
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
       return {
-        alert: box('.usa-site-alert .usa-alert__body'),
-        header: box('.usa-header .usa-nav-container'),
-        govBanner: box('.usa-banner__inner'),
+        alert: box('.usa-site-alert .usa-alert__body').toJSON(),
+        header: box('.usa-header .usa-nav-container').toJSON(),
+        govBanner: box('.usa-banner__inner').toJSON(),
+        stripe: parseFloat(getComputedStyle(document.querySelector('.usa-site-alert .usa-alert')!).borderLeftWidth),
       }
     })
-    expect(edges.alert).toEqual(edges.header)
-    expect(edges.alert.left).toBe(edges.govBanner.left)
+    // The alert's left border stripe narrows the box its body is centered in, by half the stripe on each side.
+    expect(edges.alert.width).toBe(edges.header.width)
+    expect(edges.alert.left - edges.header.left).toBe(edges.stripe / 2)
+    expect(edges.govBanner.left).toBe(edges.header.left)
     await expectNoAxeViolations(page)
   })
 }

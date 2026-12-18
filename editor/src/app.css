@@ -1,11 +1,12 @@
 /* Colors are USWDS theme tokens, written as their values (this CSS isn't built with USWDS Sass); each names its token. */
 
 /*
- * The page is a tree beside a form, so it uses the widescreen container (main in App.tsx). The banner and header
- * line up with it: their containers are 64rem wide by default, and 87.5rem is USWDS's widescreen width.
+ * The page is a tree beside a form, so it uses the widescreen container (main in App.tsx). The banner, alpha site
+ * alert and header line up with it: their containers are 64rem wide by default, and 87.5rem is USWDS's widescreen width.
  */
 .usa-banner__inner,
 .usa-banner__content,
+.usa-site-alert .usa-alert .usa-alert__body,
 .usa-header .usa-nav-container {
   max-width: 87.5rem;
 }
