@@ -116,7 +116,10 @@ test('shows every object above the open one in the breadcrumb, through single li
 test('loads a chosen file in the browser', async ({ page }) => {
   await chooseFile(page, fixture('minimal-catalog.json'))
   await expectOpened(page, 'minimal-catalog.json')
-  expect(await treeRows(page)).toEqual(['Untitled Catalog', 'Minimal dataset Dataset · 1 item'])
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('minimal-catalog')
+  await expect(page.locator('#detail-heading')).toHaveText('minimal-catalog')
+  await expect(page.getByRole('form').getByRole('textbox', { name: /^Title/ })).toHaveValue('minimal-catalog')
+  expect(await treeRows(page)).toEqual(['minimal-catalog', 'Minimal dataset Dataset · 1 item'])
 })
 
 test('a newer load cancels a file still being read', async ({ page }) => {
@@ -151,6 +154,25 @@ test('starts a blank catalog', async ({ page }) => {
   expect(await treeRows(page)).toEqual(['Untitled Catalog'])
   // Issue #24: Now shows editable form, not "No links" message
   await expect(page.getByRole('form', { name: 'Edit Untitled Catalog' })).toBeVisible()
+})
+
+test('uses a title-less JSON filename as the catalog title', async ({ page }) => {
+  await loadSample(page, 'nullable-optional-properties.json')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('nullable-optional-properties')
+  await expect(page.locator('#detail-heading')).toHaveText('nullable-optional-properties')
+  await expect(page.getByRole('form').getByRole('textbox', { name: /^Title/ })).toHaveValue('nullable-optional-properties')
+  await expect(tree(page).getByRole('treeitem').first()).toHaveText('nullable-optional-properties')
+  expect((await axe(page).analyze()).violations).toEqual([])
+  await page.setViewportSize({ width: 375, height: 812 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  await page.getByRole('link', { name: 'All catalogs' }).click()
+  await page.getByRole('link', { name: 'nullable-optional-properties', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('nullable-optional-properties')
+  await expect(page.locator('#detail-heading')).toHaveText('nullable-optional-properties')
+  await expect(page.getByRole('form').getByRole('textbox', { name: /^Title/ })).toHaveValue('nullable-optional-properties')
+  expect((await treeRows(page))[0]).toBe('nullable-optional-properties')
 })
 
 test('loads a dropped file', async ({ page }) => {
@@ -381,6 +403,20 @@ test('reports a valid import when browser storage is unavailable and does not op
   await expect(page).toHaveURL('/import')
 })
 
+test('explains how to make catalog editing available when importing', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined })
+  })
+  await page.reload()
+  await page.getByLabel('Sample catalog').selectOption('minimal-catalog.json')
+  await page.getByRole('button', { name: 'Load sample' }).click()
+
+  await expect(page.getByRole('alert')).toContainText(
+    'To edit a catalog, open this editor in an up-to-date version of Chrome at its https:// address, then try again.',
+  )
+  await expect(page).toHaveURL('/import')
+})
+
 test('explains why a saved catalog cannot be restored, and keeps it', async ({ page }) => {
   await loadSample(page, 'minimal-catalog.json')
   const catalogUrl = page.url()
@@ -460,9 +496,9 @@ const openNextVersion = (page: Page) =>
   })
 
 const waitingNotice = (page: Page) =>
-  page.getByRole('status').filter({ hasText: 'open in another tab or window' })
+  page.getByRole('status').filter({ hasText: 'Browser storage is taking longer than usual to open' })
 
-test('asks the user to close another tab that blocks a storage upgrade, then restores the catalog', async ({ page }) => {
+test('shows a storage-open delay when an existing connection blocks an upgrade, then restores the catalog', async ({ page }) => {
   await loadSample(page, 'minimal-catalog.json')
   const olderTab = await holdOlderTab(page)
   await openNextVersion(page)
@@ -470,11 +506,11 @@ test('asks the user to close another tab that blocks a storage upgrade, then res
   await page.reload()
 
   await expect(page.getByText('Loading catalog…')).toBeVisible()
-  await expect(waitingNotice(page)).toContainText('close or reload it')
+  await expect(waitingNotice(page)).toContainText('close or reload that page')
   expect((await axe(page).analyze()).violations).toEqual([])
   // Reloading queues behind the first blocked open, which gets the only `blocked` event.
   await page.reload()
-  await expect(waitingNotice(page)).toContainText('close or reload it')
+  await expect(waitingNotice(page)).toContainText('close or reload that page')
 
   await olderTab.close()
 
@@ -482,7 +518,7 @@ test('asks the user to close another tab that blocks a storage upgrade, then res
   await expect(waitingNotice(page)).toHaveCount(0)
 })
 
-test('asks the user to close another tab that blocks a storage upgrade, then finishes the import', async ({ page }) => {
+test('shows a storage-open delay when an existing connection blocks an upgrade, then finishes the import', async ({ page }) => {
   await loadSample(page, 'minimal-catalog.json')
   const olderTab = await holdOlderTab(page)
   await openNextVersion(page)
@@ -492,7 +528,7 @@ test('asks the user to close another tab that blocks a storage upgrade, then fin
   await page.getByRole('button', { name: 'Load sample' }).click()
 
   await expect(page.getByText('Loading dataset-with-distributions.json…')).toBeVisible()
-  await expect(waitingNotice(page)).toContainText('close or reload it')
+  await expect(waitingNotice(page)).toContainText('close or reload that page')
   expect((await axe(page).analyze()).violations).toEqual([])
 
   await olderTab.close()
