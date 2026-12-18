@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect } from './fixtures'
+import { test, expect, expectCatalogSaved } from './fixtures'
 import { readFile, stat } from 'node:fs/promises'
 
 test.beforeEach(async ({ page }) => {
@@ -13,21 +13,21 @@ async function loadSample(page: Page, name: string) {
   await page.waitForURL(/\/editor/)
 }
 
-test('exports loaded catalog with sanitized filename', async ({ page }) => {
-  await loadSample(page, 'minimal-catalog.json')
-
+async function exportCatalog(page: Page) {
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export catalog' }).click()
   const download = await downloadPromise
-
-  const filename = download.suggestedFilename()
-  expect(filename).toMatch(/^minimal-catalog-\d{4}-\d{2}-\d{2}\.json$/)
-
   const path = await download.path()
   if (!path) throw new Error('Download path not available')
-  const text = await readFile(path, 'utf-8')
-  const exported = JSON.parse(text)
+  return { filename: download.suggestedFilename(), exported: JSON.parse(await readFile(path, 'utf-8')) }
+}
 
+test('exports loaded catalog with sanitized filename', async ({ page }) => {
+  await loadSample(page, 'minimal-catalog.json')
+
+  const { filename, exported } = await exportCatalog(page)
+
+  expect(filename).toMatch(/^minimal-catalog-\d{4}-\d{2}-\d{2}\.json$/)
   expect(exported['@type']).toBe('Catalog')
   expect(exported.dataset).toBeDefined()
   expect(Array.isArray(exported.dataset)).toBe(true)
@@ -50,6 +50,34 @@ test('exported file round-trips identically', async ({ page }) => {
 
   await page.waitForURL(/\/editor/)
   await expect(page.getByRole('treeitem', { name: 'Air quality readings Dataset' })).toBeVisible()
+})
+
+test('exports empty strings from an imported catalog unchanged', async ({ page }) => {
+  await page.getByLabel('Paste JSON').fill(JSON.stringify({
+    '@type': 'Catalog',
+    title: 'Blanks',
+    dataset: [{ '@type': 'Dataset', title: '', description: 'Has blanks', keyword: ['air', ''] }],
+  }))
+  await page.getByRole('button', { name: 'Load pasted JSON' }).click()
+  await page.waitForURL(/\/editor/)
+
+  const { exported } = await exportCatalog(page)
+
+  expect(exported.dataset[0]).toMatchObject({ title: '', keyword: ['air', ''] })
+})
+
+test('drops a keyword row left blank', async ({ page }) => {
+  await loadSample(page, 'dataset-with-distributions.json')
+  await page.getByRole('treeitem', { name: 'Air quality readings Dataset' }).click()
+  const keywords = page.getByRole('region', { name: 'Keyword' })
+  await keywords.getByRole('button', { name: 'Add keyword' }).click()
+  await keywords.getByRole('textbox').last().focus()
+  await keywords.getByRole('textbox').last().blur()
+  await expectCatalogSaved(page)
+
+  const { exported } = await exportCatalog(page)
+
+  expect(exported.dataset[0].keyword).toEqual(['air quality', 'monitoring'])
 })
 
 test('sanitizes path characters from filename', async ({ page }) => {
