@@ -43,6 +43,21 @@ describe('updateObject', () => {
     expect(updateObject(catalog, 'catalog-root', { properties: { title: 'Same' } })).toBe(catalog)
     expect(updateObject(catalog, 'catalog-root', { properties: { title: 'Other' } })).not.toBe(catalog)
   })
+
+  it('removes a field cleared to an empty string, keeping the others', () => {
+    const catalog = createCatalog([createObject('document', 'Document', { accessURL: 'not a url', title: 'Guide' })])
+
+    const result = updateObject(catalog, 'document', { properties: { accessURL: '' } })
+
+    expect(result.objects.get('document')?.properties).toEqual({ title: 'Guide' })
+    expect(catalog.objects.get('document')?.properties.accessURL).toBe('not a url')
+  })
+
+  it('keeps an empty string already there when it is saved unchanged', () => {
+    const catalog = createCatalog([createObject('document', 'Document', { accessURL: '' })])
+
+    expect(updateObject(catalog, 'document', { properties: { accessURL: '' } })).toBe(catalog)
+  })
 })
 
 describe('removeLink', () => {

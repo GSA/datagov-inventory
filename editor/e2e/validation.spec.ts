@@ -385,6 +385,26 @@ test("the list stays the check's own after an object is fixed and checked on its
   await expect(results.getByRole('button', { name: `${DATASET} (1 error)` })).toBeVisible()
 })
 
+test('a cleared bad URL is no longer an error when the catalog is checked again', async ({ page }) => {
+  const form = await openDataset(page)
+  await form.getByRole('button', { name: 'Create new Document in Page' }).click()
+  const documentForm = page.getByRole('form', { name: /^Edit/ })
+  const title = documentForm.getByRole('textbox', { name: /^Title/ })
+  await title.fill('User guide')
+  await title.blur()
+  const accessUrl = documentForm.getByRole('textbox', { name: /^Access URL/ })
+  await accessUrl.fill('not a url')
+  await accessUrl.blur()
+  await validateCatalog(page, 'Validation finished: 1 error found.')
+  await expect(documentForm.locator('.usa-error-message')).toContainText('is not in an accepted form')
+
+  await accessUrl.fill('')
+  await accessUrl.blur()
+  await validateCatalog(page, 'Validation finished: no errors found.')
+  await expect(checkText(page)).toContainText('✓ No errors found')
+  await expect(documentForm.locator('.usa-error-message')).toHaveCount(0)
+})
+
 test('the check stays with its catalog when the user leaves the editor and comes back', async ({ page }) => {
   await openDataset(page)
   await validateCatalog(page, 'Validation finished: no errors found.')
