@@ -25,7 +25,7 @@ test.describe('Validation', () => {
   test('validates an object and shows inline field errors', async ({ page }) => {
     const form = await enterInvalidIssuedDate(page)
 
-    await form.getByRole('button', { name: `Validate ${DATASET}` }).click()
+    await expect(form.getByRole('button', { name: `Validate ${DATASET}`, exact: true })).toHaveCount(0)
 
     await expect(form.getByRole('alert').filter({ hasText: 'Fix this error' })).toContainText(
       'Issued: "not a date" is not in an accepted form',
@@ -37,19 +37,19 @@ test.describe('Validation', () => {
 
   test('marks validation as stale after an edit', async ({ page }) => {
     const form = await openDataset(page)
-    // Before a check, only Validate shows; the status is there for screen readers.
-    const status = form.getByRole('status', { name: /^Validation status:/ })
-    await expect(status).toHaveAccessibleName('Validation status: Not validated')
-    await expect(status).toHaveClass('usa-sr-only')
+    // Opening an existing object automatically triggers a schema check.
+    const status = form.getByRole('status', { name: /^Schema check status:/ })
+    await expect(status).toHaveAccessibleName('Schema check status: No schema errors')
+    await expect(status).toBeVisible()
 
-    await form.getByRole('button', { name: `Validate ${DATASET}` }).click()
-    await expect(form.locator('.validation-badge--valid')).toHaveText('✓No errors found')
+    await expect(form.getByRole('button', { name: `Validate ${DATASET}`, exact: true })).toHaveCount(0)
+    await expect(form.locator('.validation-badge--valid')).toHaveText('✓No schema errors')
 
     const title = form.getByRole('textbox', { name: /^Title/ })
     await title.fill('Updated Title')
     await title.blur()
 
-    await expect(page.locator('.validation-badge--stale')).toHaveText('⚠Changed since last check')
+    await expect(page.locator('.validation-badge--stale')).toHaveText('⚠Schema check pending')
   })
 
   test('warns before exporting a catalog with errors', async ({ page }) => {
@@ -69,7 +69,7 @@ test.describe('Validation', () => {
   test('announces validation errors to screen readers', async ({ page }) => {
     const form = await enterInvalidIssuedDate(page)
 
-    await form.getByRole('button', { name: `Validate ${DATASET}` }).click()
+    await expect(form.getByRole('button', { name: `Validate ${DATASET}`, exact: true })).toHaveCount(0)
 
     const alert = form.getByRole('alert').filter({ hasText: 'Fix this error' })
     await expect(alert).toHaveAttribute('aria-live', 'polite')
@@ -79,11 +79,11 @@ test.describe('Validation', () => {
   test('does not rely on color alone for errors', async ({ page }) => {
     const form = await enterInvalidIssuedDate(page)
 
-    await form.getByRole('button', { name: `Validate ${DATASET}` }).click()
+    await expect(form.getByRole('button', { name: `Validate ${DATASET}`, exact: true })).toHaveCount(0)
 
     const badge = form.locator('.validation-badge--invalid')
     await expect(badge.locator('.validation-badge__icon')).toHaveText('✕')
-    await expect(badge).toContainText(/\d+ errors?/)
+    await expect(badge).toContainText(/\d+ schema errors?/)
   })
 
   test('navigates to an object with errors from the summary', async ({ page }) => {
@@ -104,7 +104,7 @@ test('marks an empty required link field in the field itself', async ({ page }) 
   const contacts = form.getByRole('group', { name: /^Contact point/ })
   await contacts.getByRole('button', { name: /^Remove Air Quality Team/ }).click()
   await contacts.getByRole('button', { name: 'Remove from field', exact: true }).click()
-  await form.getByRole('button', { name: `Validate ${DATASET}` }).click()
+  await expect(form.getByRole('button', { name: `Validate ${DATASET}`, exact: true })).toHaveCount(0)
   await expect(contacts.locator('.usa-error-message')).toHaveText('Contact point is required')
   await expect(contacts.getByText('This required field has no values')).toHaveCount(0)
 })
@@ -376,7 +376,7 @@ test("the list stays the check's own after an object is fixed and checked on its
   const issued = form.getByRole('textbox', { name: /^Issued/ })
   await issued.fill('2024-01-01')
   await issued.blur()
-  await form.getByRole('button', { name: `Validate ${DATASET}` }).click()
+  await expect(form.getByRole('button', { name: `Validate ${DATASET}`, exact: true })).toHaveCount(0)
   await expect(form.locator('.validation-badge--valid')).toBeVisible()
 
   // The catalog's list still matches its counts, under a heading that says the catalog has changed.
