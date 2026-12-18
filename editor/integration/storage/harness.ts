@@ -162,7 +162,7 @@ globalThis.catalogRepository = {
     })),
   storedCatalogRecord: (id) => readDatabase((database) => database.get('catalogs', id)),
   putStoredCatalogRecord: (record) => readDatabase(async (database) => void (await database.put('catalogs', record))),
-  waitingForAnotherTab: () => storage.isWaitingForAnotherTab(),
+  storageOpenDelayed: () => storage.isStorageOpenDelayed(),
   holdOlderConnection: async () => void (olderConnection = await openDB(DATABASE)),
   readOlderConnection: async (id) => ({
     version: olderConnection!.version,
@@ -190,7 +190,7 @@ declare global {
     storedCatalogRecord(id: string): Promise<unknown>
     /** Writes a raw `catalogs` record, as if saved by a faulty or tampered build. */
     putStoredCatalogRecord(record: unknown): Promise<void>
-    waitingForAnotherTab(): boolean
+    storageOpenDelayed(): boolean
     holdOlderConnection(): Promise<void>
     /** Reads through the held connection, which doesn't wait behind a pending upgrade as a new one would. */
     readOlderConnection(id: string): Promise<{ version: number; catalog: unknown }>
