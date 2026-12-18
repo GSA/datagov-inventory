@@ -78,7 +78,6 @@ function CatalogSummary({ catalog, confirming, deleting, onRequestDelete, onCanc
 }
 
 export default function CatalogsPage() {
-  usePageTitle('Saved catalogs')
   const { listCatalogs, deleteCatalogs, deleteAllCatalogs } = useCatalog()
   const [state, setState] = useState<CatalogsState>({ status: 'loading' })
   const [startPageDismissed, setStartPageDismissed] = useState(() => Boolean(readUiSession().startPageDismissed))
@@ -87,6 +86,8 @@ export default function CatalogsPage() {
   const [actionError, setActionError] = useState<Error>()
   const [deleting, setDeleting] = useState(false)
   const keepCatalogsButton = useRef<HTMLButtonElement>(null)
+  const showStartPage = !startPageDismissed && !result && state.status === 'ready' && state.catalogs.length === 0
+  usePageTitle(showStartPage ? 'Start page' : 'Saved catalogs')
 
   const load = useCallback(() => {
      setState({ status: 'loading' })
@@ -130,7 +131,7 @@ export default function CatalogsPage() {
 
   return (
     <>
-      {!startPageDismissed && !result && state.status === 'ready' && state.catalogs.length === 0 ? <StartPage /> : (
+      {showStartPage ? <StartPage /> : (
         <>
           <div className="catalog-page-heading">
             <h1 tabIndex={-1} className="margin-y-0">Saved catalogs</h1>

@@ -219,7 +219,7 @@ test('IndexedDbCatalogRepository reports an upgrade that failed after its transa
   expectSameGraph(await page.evaluate((id) => catalogRepository.load(id), saved.id), saved)
 })
 
-test('IndexedDbCatalogRepository does not report waiting for another tab when opening throws synchronously', async ({
+test('IndexedDbCatalogRepository does not report a storage-open delay when opening throws synchronously', async ({
   page,
 }) => {
   await page.clock.install()
@@ -233,10 +233,10 @@ test('IndexedDbCatalogRepository does not report waiting for another tab when op
   expect(await page.evaluate(() => catalogRepository.loadError('any'))).toMatchObject({ code: 'failed' })
   await page.clock.runFor(5000)
 
-  expect(await page.evaluate(() => catalogRepository.waitingForAnotherTab())).toBe(false)
+  expect(await page.evaluate(() => catalogRepository.storageOpenDelayed())).toBe(false)
 })
 
-test('IndexedDbCatalogRepository reports an upgrade blocked by another tab, and upgrades once that tab closes', async ({
+test('IndexedDbCatalogRepository reports a storage-open delay while a connection blocks an upgrade, then continues when it closes', async ({
   page,
   context,
 }) => {
@@ -249,7 +249,7 @@ test('IndexedDbCatalogRepository reports an upgrade blocked by another tab, and 
   await upgradeTo(newer, ['indexObjectsByClass'])
   const loading = newer.evaluate((id) => catalogRepository.load(id), saved.id)
 
-  await expect.poll(() => newer.evaluate(() => catalogRepository.waitingForAnotherTab())).toBe(true)
+  await expect.poll(() => newer.evaluate(() => catalogRepository.storageOpenDelayed())).toBe(true)
   expect(await page.evaluate((id) => catalogRepository.readOlderConnection(id), saved.id)).toEqual({
     version: 1,
     catalog: stored,
@@ -257,7 +257,7 @@ test('IndexedDbCatalogRepository reports an upgrade blocked by another tab, and 
 
   await page.close()
   expectSameGraph(await loading, saved)
-  expect(await newer.evaluate(() => catalogRepository.waitingForAnotherTab())).toBe(false)
+  expect(await newer.evaluate(() => catalogRepository.storageOpenDelayed())).toBe(false)
 })
 
 test('IndexedDbCatalogRepository closes an older connection for an upgrade, then refuses to save over the upgraded database', async ({
