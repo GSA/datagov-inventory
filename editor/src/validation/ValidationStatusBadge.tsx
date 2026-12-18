@@ -9,15 +9,15 @@ export function ValidationStatusBadge({ state, errorCount }: ValidationStatusBad
   const getLabel = () => {
     switch (state) {
       case 'idle':
-        return 'Not validated'
+        return 'Not checked'
       case 'validating':
-        return 'Validating...'
+        return 'Checking schema...'
       case 'valid':
-        return 'No errors found'
+        return 'No schema errors'
       case 'invalid':
-        return errorCount ? `${errorCount} ${errorCount === 1 ? 'error' : 'errors'}` : 'Invalid'
+        return errorCount ? `${errorCount} ${errorCount === 1 ? 'schema error' : 'schema errors'}` : 'Schema errors found'
       case 'stale':
-        return 'Changed since last check'
+        return 'Schema check pending'
       default:
         return 'Unknown'
     }
@@ -43,7 +43,7 @@ export function ValidationStatusBadge({ state, errorCount }: ValidationStatusBad
   }
 
   return (
-    <span className={getClassName()} role="status" aria-label={`Validation status: ${getLabel()}`}>
+    <span className={getClassName()} role="status" aria-label={`Schema check status: ${getLabel()}`}>
       {getIcon() && (
         <span className="validation-badge__icon" aria-hidden="true">
           {getIcon()}

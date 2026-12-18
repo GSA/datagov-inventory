@@ -31,9 +31,14 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
   const { updateObject, open } = useCatalog()
   const notice = useRouterState({ select: s => s.location.state.notice })
   const [formState, setFormState] = useState(object.properties)
-  const { validateObject, getObjectState, getObjectErrors, isReady } = useValidation()
+  const {
+    validateObject,
+    getObjectState,
+    getObjectErrors,
+    isReady,
+    validationState: sharedValidationState,
+  } = useValidation()
   const { markStale } = useValidationContext()
-  const [isValidating, setIsValidating] = useState(false)
 
   const validationState = getObjectState(object.id)
   const validationErrors = getObjectErrors(object.id)
@@ -42,16 +47,6 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
     setFormState(object.properties)
   }, [object.id, object.properties])
 
-  const handleValidate = async () => {
-    setIsValidating(true)
-    try {
-      await validateObject(object.id)
-    } catch (error) {
-      console.error('Validation failed:', error)
-    } finally {
-      setIsValidating(false)
-    }
-  }
 
   const handleFieldChange = (fieldName: string, value: unknown) => {
     setFormState(prev => ({ ...prev, [fieldName]: value }))
@@ -68,7 +63,11 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
   }
 
   useEffect(() => {
-    if (validationState === 'stale' && isReady) {
+    if (
+      isReady &&
+      sharedValidationState !== 'validating' &&
+      (validationState === 'idle' || validationState === 'stale')
+    ) {
       const timer = setTimeout(() => {
         validateObject(object.id).catch((error) => {
           console.error('Auto-revalidation failed:', error)
@@ -77,7 +76,7 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
 
       return () => clearTimeout(timer)
     }
-  }, [validationState, isReady, object.id, validateObject])
+  }, [validationState, sharedValidationState, isReady, object.id, validateObject])
 
   // A class field can also hold strings (a Concept or Identifier given as text), which decompose keeps as properties.
   // An empty list ([]) in a class field holds no text: it shows as the field's (empty) objects instead.
@@ -199,18 +198,6 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
         {/* The badge and its button on one line, even on a phone, where USWDS buttons are otherwise full width. */}
         <div className="display-flex flex-wrap flex-align-center margin-top-2">
           <ValidationStatusBadge state={validationState} errorCount={validationErrors.length} />
-          {isReady && (
-            <Button
-              type="button"
-              onClick={handleValidate}
-              outline
-              disabled={isValidating}
-              className="width-auto margin-y-0"
-              aria-label={`Validate ${labelOf(object)}`}
-            >
-              {isValidating ? 'Validating...' : 'Validate'}
-            </Button>
-          )}
         </div>
 
         {validationErrors.length > 0 && (

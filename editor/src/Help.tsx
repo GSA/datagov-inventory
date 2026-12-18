@@ -73,6 +73,12 @@ export default function Help() {
       <p className="usa-prose measure-4">
         The editor has two checks, both run from the buttons above the catalog. Neither changes your catalog.
       </p>
+      <h3>Object schema checks</h3>
+      <p>
+        Object forms automatically check their metadata against the DCAT-US schema.
+        Schema errors are displayed alongside the relevant fields.
+        These checks run locally in your browser and are not an official Data.gov validation result.
+      </p>
       <h3>Validate catalog</h3>
       <p className="usa-prose measure-4">
         The check is advisory. It compares your catalog with the DCAT-US 3.0 schema as of {pinnedOn} (GSA/dcat-us
