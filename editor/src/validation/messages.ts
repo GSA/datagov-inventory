@@ -30,7 +30,17 @@ export function formatFieldPath(instancePath: string): string {
   return formatted.join(' → ')
 }
 
-export function humanizeError(error: ErrorObject): ValidationError {
+const SINGLE_VALUE_KEYWORDS = new Set(['type', 'pattern', 'anyOf', 'oneOf', 'format', 'minLength', 'maxLength', 'enum', 'const'])
+const MAX_QUOTED_LENGTH = 60
+
+/** The value in quotes, cut to fit on a line or two; nothing for an object or array, where no single value is to blame. */
+function quote(value: unknown): string | undefined {
+  if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') return undefined
+  const text = String(value)
+  return `"${text.length > MAX_QUOTED_LENGTH ? `${text.slice(0, MAX_QUOTED_LENGTH - 1)}…` : text}"`
+}
+
+export function humanizeError(error: ErrorObject, value?: unknown): ValidationError {
   let field = formatFieldPath(error.instancePath)
   let message = error.message || 'Validation error'
   const type = error.keyword
@@ -72,6 +82,9 @@ export function humanizeError(error: ErrorObject): ValidationError {
       break
     }
   }
+
+  const quoted = SINGLE_VALUE_KEYWORDS.has(error.keyword) ? quote(value) : undefined
+  if (quoted) message = `${quoted} ${message}`
 
   return {
     field,
