@@ -62,6 +62,29 @@ test.describe('Check with Data.gov', () => {
     await expectNoAxeViolations(page)
   })
 
+  test('sends a cleared title and organization name as missing', async ({ page }) => {
+    let sent: { dataset: Record<string, unknown>[] } | undefined
+    await page.route(VALIDATOR, (route) => {
+      sent = route.request().postDataJSON()
+      return answer(200, TITLE_MISSING)(route)
+    })
+    await openSample(page)
+    await page.getByRole('treeitem', { name: 'Air quality readings Dataset' }).click()
+    const title = page.getByRole('form').getByRole('textbox', { name: /^Title/ })
+    await title.fill('')
+    await title.blur()
+    await page.getByRole('treeitem', { name: /^Example Agency Publisher · Organization/ }).click()
+    const name = page.getByRole('form').getByRole('textbox', { name: /^Name/ })
+    await name.fill('')
+    await name.blur()
+
+    await checkWithDataGov(page)
+
+    await expect(results(page)).toContainText("$.dataset[0]: 'title' is a required property")
+    expect(sent?.dataset[0]).not.toHaveProperty('title')
+    expect(sent?.dataset[0].publisher).not.toHaveProperty('name')
+  })
+
   test('reports an unreachable validator as unavailable, not valid', async ({ page }) => {
     await page.route(VALIDATOR, (route) => route.abort('failed'))
     await openSample(page)
