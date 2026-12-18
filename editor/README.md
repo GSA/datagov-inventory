@@ -83,6 +83,11 @@ re-renders only the rows it changes; a filter box of `type="text"`, because USWD
 a float before the tree made each change lay out every row again; and `content-visibility: auto` on the rows, which all
 have the same height, so the browser lays out only the rows in view.
 
+A form with more than 10 optional fields keeps its required fields and its name and description in view and folds the
+rest into groups by meaning, such as "Dates and versions" (`src/fieldGroups.ts`, names in `src/labels.ts`). A property
+is in the same group in every class. A group opens when one of its fields holds a value or a check finds an error in
+one, and a property no group names, such as one a new schema release adds, shows under "Other fields".
+
 Class-valued fields (`src/LinkField.tsx`, with the logic in `src/links.ts`) list the objects they link to and offer
 "Add an existing …" and "Create new …" (#25). There are no dialogs. "Add an existing …" is a
 [WAI-ARIA combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) that shows the first 25 matches of an allowed

@@ -8,7 +8,7 @@ import type { FormField } from './schema'
 import { useCatalog, useEditCopy } from './session'
 import { useValidationContext } from './validation/ValidationContext'
 import type { ValidationError } from './validation/types'
-import { Fold } from './Fold'
+import { Fold, type HeadingLevel } from './Fold'
 import { FOLD_OVER, useFold } from './useFold'
 import { classLabel } from './labels'
 import { count, isolate, labelOf } from './tree'
@@ -28,12 +28,14 @@ export function LinkField({
   object,
   open,
   error,
+  headingLevel = 'h3',
 }: {
   field: FormField
   object: CatalogObject
   open: CatalogWorkspace
   /** The schema check's first error for this field, such as that a required one is empty; a new one opens the list. */
   error?: ValidationError
+  headingLevel?: HeadingLevel
 }) {
   const { removeLink, linkObject, createObject } = useCatalog()
   const catalog = open.catalog
@@ -103,7 +105,7 @@ export function LinkField({
       <Fold
         {...fold}
         id={`field-${field.name}-list`}
-        level="h3"
+        level={headingLevel}
         headingClassName="font-sans-md margin-y-0"
         count={ids.length}
         title={
