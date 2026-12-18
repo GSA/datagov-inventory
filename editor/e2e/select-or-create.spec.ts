@@ -1,7 +1,7 @@
 /** Select an existing object or create a new one from any class-valued field (#25): no dialogs, one form at a time. */
 import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
-import { test, expect, expectCatalogSaved } from './fixtures'
+import { test, expect, expectCatalogSaved, openGroup } from './fixtures'
 
 async function loadSample(page: Page) {
   await page.goto('/import')
@@ -150,6 +150,7 @@ test('creates a new object in place of the form, three levels deep, and comes ba
   const distributionTitle = page.getByRole('textbox', { name: /^Title/ })
   await distributionTitle.fill('Readings as Parquet')
   await distributionTitle.blur()
+  await openGroup(page, 'Distributions and services')
 
   // Another level down, then back up one level at a time; each Back lands on the row of the object it came from.
   await field(page, 'Checksum').getByRole('button', { name: 'Create new Checksum' }).click()
@@ -182,6 +183,7 @@ test('restores newly created nested objects and their links after reload', async
   const title = page.getByRole('textbox', { name: /^Title/ })
   await title.fill('Persistent Parquet')
   await title.blur()
+  await openGroup(page, 'Distributions and services')
   await field(page, 'Checksum').getByRole('button', { name: 'Create new Checksum' }).click()
   await expectCatalogSaved(page)
 
@@ -230,6 +232,7 @@ test('leaves a long list with Tab, and the caret keys leave the options', async 
   await page.goto('/import')
   await page.getByLabel('Paste JSON').fill(JSON.stringify({ '@type': 'Catalog', title: 'Many', dataset: datasets }))
   await page.getByRole('button', { name: 'Load pasted JSON' }).click()
+  await openGroup(page, 'People and organizations')
   const picker = field(page, 'Contact point').getByRole('combobox')
   await expect(picker).toHaveAccessibleName('Add an existing Contact to Contact point')
 
