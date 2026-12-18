@@ -27,8 +27,10 @@ test.describe('Validation', () => {
 
     await form.getByRole('button', { name: `Validate ${DATASET}` }).click()
 
-    await expect(form.getByRole('alert').filter({ hasText: 'Fix this error' })).toContainText('Issued')
-    await expect(form.locator('.usa-error-message')).toHaveText('is not in an accepted form')
+    await expect(form.getByRole('alert').filter({ hasText: 'Fix this error' })).toContainText(
+      'Issued: "not a date" is not in an accepted form',
+    )
+    await expect(form.locator('.usa-error-message')).toHaveText('"not a date" is not in an accepted form')
     await expect(form.locator('.validation-badge--invalid')).toContainText(/error/i)
   })
 
