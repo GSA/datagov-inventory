@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import * as models from './generated/models'
-import type { FormModel } from './schema'
 import { fieldGroupLabels } from './labels'
 import { groupFields, groupOf, UNGROUPED } from './fieldGroups'
 
@@ -35,7 +34,6 @@ describe('groupFields', () => {
 describe('field groups', () => {
   it('give every field in the schema’s classes a named group', () => {
     const names = Object.values(models)
-      .filter((model): model is FormModel => typeof model === 'object' && model !== null && 'fields' in model)
       .flatMap((model) => model.fields.map((field) => field.name))
       .filter((property) => !property.startsWith('@') && !UNGROUPED.has(property))
     expect([...new Set(names)].filter((property) => groupOf(property) === 'other')).toEqual([])

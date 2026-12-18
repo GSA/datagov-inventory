@@ -18,6 +18,7 @@ import { getFieldLabel } from './validation/messages'
 import type { ValidationError } from './validation/types'
 import { Fold } from './Fold'
 import { FOLD_OVER, useFold } from './useFold'
+import { LEAD_FIELDS } from './fieldGroups'
 
 interface ObjectFormProps {
   object: CatalogObject
@@ -263,9 +264,6 @@ function OtherProperties({ properties, dcatClass }: { properties: [string, unkno
     </section>
   )
 }
-
-/** Fields people look for first: an object's name and description, ahead of the rest in schema order. */
-const LEAD_FIELDS = ['title', 'name', 'fn', 'prefLabel', 'label', 'description']
 
 /** Required fields first, then within each the lead fields, then the schema's order (the sort is stable). */
 function byImportance(fields: readonly FormField[]): FormField[] {
