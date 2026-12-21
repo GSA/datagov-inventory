@@ -1,11 +1,14 @@
-import type { ValidatorApiError, ValidatorApiResult, ValidatorApiWarning } from './types'
+import type { UnavailableReason, ValidatorApiError, ValidatorApiResult, ValidatorApiWarning } from './types'
 
 export const VALIDATOR_ORIGIN = 'https://harvest.data.gov'
 export const VALIDATE_URL = `${VALIDATOR_ORIGIN}/api/v1/validate/document?schema=dcatus3.0%20catalog&fetch_method=paste`
 /** CloudFront ends requests at 30 s; the validator gives up at 25 s. */
 export const VALIDATOR_TIMEOUT_MS = 30_000
 
-export const UNAVAILABLE_MESSAGE = 'The Data.gov validator could not be reached. Try again later.'
+export const SERVER_ERROR_MESSAGE = 'The Data.gov validator is down or having a problem. Try again later.'
+export const UNREACHABLE_MESSAGE =
+  'Could not connect to the Data.gov validator. Check your internet connection and try again.'
+export const TIMED_OUT_MESSAGE = 'The Data.gov validator took too long to answer. Try again later.'
 export const RATE_LIMITED_MESSAGE = 'The Data.gov validator is getting too many requests. Try again in a minute.'
 export const NOT_CHECKED_MESSAGE = 'The Data.gov validator could not check this catalog.'
 
@@ -25,7 +28,11 @@ export async function checkWithValidatorApi(document: unknown, options: Options 
   const { fetch = globalThis.fetch, signal, timeoutMs = VALIDATOR_TIMEOUT_MS } = options
   signal?.throwIfAborted()
   const request = new AbortController()
-  const timer = setTimeout(() => request.abort(), timeoutMs)
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    request.abort()
+  }, timeoutMs)
   const cancel = () => request.abort(signal?.reason)
   signal?.addEventListener('abort', cancel)
   try {
@@ -39,25 +46,37 @@ export async function checkWithValidatorApi(document: unknown, options: Options 
     return await resultOf(response)
   } catch (error) {
     if (signal?.aborted) throw signal.reason
-    if (!(error instanceof MalformedResponse)) console.warn('Data.gov validator request failed:', error)
-    return { outcome: 'unavailable', message: UNAVAILABLE_MESSAGE }
+    if (error instanceof MalformedResponse) return unavailable('server-error', SERVER_ERROR_MESSAGE)
+    console.warn('Data.gov validator request failed:', error)
+    return timedOut ? unavailable('timed-out', TIMED_OUT_MESSAGE) : unavailable('unreachable', UNREACHABLE_MESSAGE)
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', cancel)
   }
 }
 
+function unavailable(reason: UnavailableReason, message: string): ValidatorApiResult {
+  return { outcome: 'unavailable', reason, message }
+}
+
 async function resultOf(response: Response): Promise<ValidatorApiResult> {
-  if (response.status === 429) return { outcome: 'unavailable', message: RATE_LIMITED_MESSAGE, rateLimited: true }
-  if (response.status >= 500) return { outcome: 'unavailable', message: UNAVAILABLE_MESSAGE }
+  if (response.status === 429) return unavailable('rate-limited', RATE_LIMITED_MESSAGE)
   const body: unknown = await response.json().catch(() => undefined)
+  if (response.status >= 500) {
+    const reason = response.status === 503 ? reasonOf(body) : undefined
+    return reason ? unavailable('busy', reason) : unavailable('server-error', SERVER_ERROR_MESSAGE)
+  }
   if (!response.ok) return { outcome: 'refused', message: refusalOf(body) }
   return checkedOf(body)
 }
 
-function refusalOf(body: unknown): string {
+function reasonOf(body: unknown): string | undefined {
   const error = isRecord(body) ? body.error : undefined
-  return typeof error === 'string' && error ? error : NOT_CHECKED_MESSAGE
+  return typeof error === 'string' && error ? error : undefined
+}
+
+function refusalOf(body: unknown): string {
+  return reasonOf(body) ?? NOT_CHECKED_MESSAGE
 }
 
 function checkedOf(body: unknown): ValidatorApiResult {

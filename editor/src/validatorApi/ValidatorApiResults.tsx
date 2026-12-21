@@ -2,6 +2,7 @@ import { Alert, AlertHeading, AlertText } from '@trussworks/react-uswds'
 import { count } from '../tree'
 import { Fold } from '../Fold'
 import { FOLD_OVER, useFold } from '../useFold'
+import { UNAVAILABLE_HEADINGS } from './unavailableHeadings'
 import type { ValidatorApiResult } from './types'
 
 type Checked = Extract<ValidatorApiResult, { outcome: 'checked' }>
@@ -22,7 +23,7 @@ export function ValidatorApiResults({ result, stale }: { result: ValidatorApiRes
         </Alert>
       ) : (
         <Alert type="warning" className="margin-top-1">
-          <AlertHeading level="h3">Validation unavailable</AlertHeading>
+          <AlertHeading level="h3">{UNAVAILABLE_HEADINGS[result.reason]}</AlertHeading>
           <AlertText>
             {result.message} You can keep editing; your changes are still saved in this browser.
           </AlertText>
