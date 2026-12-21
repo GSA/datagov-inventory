@@ -25,11 +25,14 @@ beside the button says where it goes. Leaving the catalog aborts the request wit
 | Response | Outcome | Shown |
 |---|---|---|
 | 200 with `validation_errors` and `validation_warnings` arrays | `checked` | "No errors found", or "Fix these N errors" listing each `path: message` |
-| Other 4xx | `refused` | The validator's `{error}` message, or a general one when the body is not JSON |
-| 429 | `unavailable`, `rateLimited` | "too many requests" |
-| 5xx, network or CORS failure, timeout, malformed 200 | `unavailable` | "Validation unavailable" |
+| Other 4xx with a JSON `error`, or a 413 | `refused` | The validator's `{error}` message, or a general one for a 413 without one |
+| 429 | `unavailable`, `rate-limited` | "Too many checks": too many requests, try again in a minute |
+| 503 with a JSON `error` | `unavailable`, `busy` | "Validator busy", with the validator's own message |
+| Other 5xx, other 4xx without a JSON `error` (proxy 401, 403, 404, 405), malformed 200 | `unavailable`, `server-error` | "Validator unavailable": down or having a problem |
+| Network or CORS failure | `unavailable`, `unreachable` | "Could not connect": check your connection |
+| Timeout | `unavailable`, `timed-out` | "Check timed out" |
 
-A 429 comes from the harvest proxy's WAF rate limit (10 POSTs per IP per minute). The proxy adds
+Only `rate-limited` starts the cooldown. A 429 comes from the harvest proxy's WAF rate limit (10 POSTs per IP per minute). The proxy adds
 `Access-Control-Allow-Origin` to it, so the browser can read it; without that header it would look like a network
 failure. The block lifts about a minute after the last request, so after a 429 "Check with Data.gov" is `aria-disabled`
 for a minute (`RATE_LIMIT_COOLDOWN_MS`) and its hint says to wait.
@@ -42,6 +45,9 @@ check shows "Changed since last check".
 
 ## CSP
 
-`connect-src https://harvest.data.gov` (`cf/security-headers.conf`, and the dev server in `vite.config.ts`) is the
-only connection the editor may make. `harvest-dev.data.gov` is behind basic auth, so the browser can't call it
-anonymously; there is one validator URL, production.
+`connect-src https://harvest.data.gov` (`cf/security-headers.conf`) is the only connection a deployed editor may make.
+
+The dev server (`npm run dev`) calls `https://harvest-dev.data.gov` instead: `.env.development` sets
+`VITE_VALIDATOR_ORIGIN`, which `client.ts` reads and `vite.config.ts` puts in the dev server's CSP. Builds and tests
+leave it unset, so they use production. `harvest-dev.data.gov` is behind basic auth, so until its validate paths skip
+that, the browser's anonymous request gets a 401 it cannot read and the dev editor shows "Could not connect".

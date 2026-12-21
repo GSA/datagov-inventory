@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ValidatorApiResults } from './ValidatorApiResults'
+import { RATE_LIMITED_MESSAGE, SERVER_ERROR_MESSAGE, TIMED_OUT_MESSAGE, UNREACHABLE_MESSAGE } from './client'
 import type { ValidatorApiResult } from './types'
 
 const checked: Extract<ValidatorApiResult, { outcome: 'checked' }> = {
@@ -67,10 +68,16 @@ describe('ValidatorApiResults', () => {
     expect(region()).not.toHaveTextContent('No errors found')
   })
 
-  it('says validation is unavailable and that editing still works', () => {
-    const result = { outcome: 'unavailable', message: 'The Data.gov validator could not be reached. Try again later.' } as const
-    render(<ValidatorApiResults result={result} stale={false} />)
-    expect(region()).toHaveTextContent('Validation unavailable')
+  it.each([
+    ['rate-limited', 'Too many checks', RATE_LIMITED_MESSAGE],
+    ['busy', 'Validator busy', 'The validator is busy with another large catalog. Please try again in a minute.'],
+    ['server-error', 'Validator unavailable', SERVER_ERROR_MESSAGE],
+    ['unreachable', 'Could not connect', UNREACHABLE_MESSAGE],
+    ['timed-out', 'Check timed out', TIMED_OUT_MESSAGE],
+  ] as const)('says why the check failed when %s, and that editing still works', (reason, heading, message) => {
+    render(<ValidatorApiResults result={{ outcome: 'unavailable', reason, message }} stale={false} />)
+    expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
+    expect(region()).toHaveTextContent(message)
     expect(region()).toHaveTextContent('You can keep editing; your changes are still saved in this browser.')
     expect(region()).not.toHaveTextContent('No errors found')
   })
