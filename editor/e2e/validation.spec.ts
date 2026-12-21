@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, expectNoAxeViolations, expectCatalogSaved, openGroup } from './fixtures'
+import { test, expect, expectNoAxeViolations, expectCatalogSaved, openGroup, savedCatalogsBackLink } from './fixtures'
 import { largeCatalog } from '../fixtures/largeCatalog'
 
 const DATASET = 'Air quality readings'
@@ -426,7 +426,7 @@ test('a cleared title or organization name is reported as required when the cata
 test('the check stays with its catalog when the user leaves the editor and comes back', async ({ page }) => {
   await openDataset(page)
   await validateCatalog(page, 'Validation finished: no errors found.')
-  await page.getByRole('link', { name: 'All catalogs' }).click()
+  await savedCatalogsBackLink(page).click()
   await page.getByRole('link', { name: 'Example Agency Catalog' }).click()
   await expect(checkText(page)).toContainText('✓ No errors found')
 
@@ -442,7 +442,7 @@ test('the previous check is stale when another tab edits the catalog while this 
   await openDataset(page)
   const catalogUrl = page.url()
   await validateCatalog(page, 'Validation finished: no errors found.')
-  await page.getByRole('link', { name: 'All catalogs' }).click()
+  await savedCatalogsBackLink(page).click()
 
   const otherTab = await page.context().newPage()
   try {
@@ -453,7 +453,7 @@ test('the previous check is stale when another tab edits the catalog while this 
     await title.fill('Edited in another tab')
     await title.blur()
     await expectCatalogSaved(otherTab)
-    await otherTab.getByRole('link', { name: 'All catalogs' }).click()
+    await savedCatalogsBackLink(otherTab).click()
 
     await page.getByRole('link', { name: 'Example Agency Catalog' }).click()
     await expect(checkText(page)).toContainText('Changed since last check')

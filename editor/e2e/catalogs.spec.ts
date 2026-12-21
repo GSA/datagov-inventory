@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectCatalogSaved, expectNoAxeViolations, test } from './fixtures'
+import { expect, expectCatalogSaved, expectNoAxeViolations, savedCatalogsBackLink, test } from './fixtures'
 
 const startHeading = (page: Page) => page.getByRole('heading', { level: 1, name: 'Edit your DCAT-US 3.0 catalog in this browser' })
 const savedCatalogsHeading = (page: Page) => page.getByRole('heading', { level: 1, name: 'Saved catalogs' })
@@ -50,7 +50,7 @@ test('lists two catalogs by most recent save and reorders after an edit', async 
   await title.fill('First catalog updated')
   await title.blur()
   await expectCatalogSaved(page)
-  await page.getByRole('link', { name: 'All catalogs', exact: true }).click()
+  await savedCatalogsBackLink(page).click()
   await expect(catalogLinks(page)).toHaveText(['First catalog updated', 'Second catalog'])
 
   await page.reload()
@@ -139,11 +139,11 @@ test('Start remains available on return and reload until the tab has had a catal
   await expect(startHeading(page)).toBeVisible()
   await expect(page).toHaveTitle('Start page | Inventory Editor')
   await page.getByRole('link', { name: 'Import your catalog', exact: true }).click()
-  await page.getByRole('link', { name: 'Catalogs', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Saved catalogs', exact: true }).click()
   await expect(startHeading(page)).toBeVisible()
   await expect(page).toHaveTitle('Start page | Inventory Editor')
   await page.getByRole('link', { name: 'Help', exact: true }).click()
-  await page.getByRole('link', { name: 'Catalogs', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Saved catalogs', exact: true }).click()
   await expect(startHeading(page)).toBeVisible()
   await page.reload()
   await expect(startHeading(page)).toBeVisible()
@@ -165,7 +165,7 @@ test('returns to saved catalogs and reopens the same catalog', async ({ page }) 
   await saveSample(page, 'dataset-with-distributions.json')
   const editorUrl = page.url()
 
-  await page.getByRole('link', { name: 'All catalogs', exact: true }).click()
+  await savedCatalogsBackLink(page).click()
 
   await expect(savedCatalogsHeading(page)).toBeVisible()
   await expect(page).toHaveTitle('Saved catalogs | Inventory Editor')

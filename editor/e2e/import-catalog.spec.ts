@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { fileURLToPath } from 'node:url'
-import { test, expect } from './fixtures'
+import { test, expect, savedCatalogsBackLink } from './fixtures'
 
 const fixture = (name: string, folder = 'valid') =>
   fileURLToPath(new URL(`../fixtures/catalogs/${folder}/${name}`, import.meta.url))
@@ -167,7 +167,7 @@ test('uses a title-less JSON filename as the catalog title', async ({ page }) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   await page.setViewportSize({ width: 1440, height: 900 })
 
-  await page.getByRole('link', { name: 'All catalogs' }).click()
+  await savedCatalogsBackLink(page).click()
   await page.getByRole('link', { name: 'nullable-optional-properties', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('nullable-optional-properties')
   await expect(page.locator('#detail-heading')).toHaveText('nullable-optional-properties')
@@ -197,7 +197,7 @@ test('importing another catalog preserves previously saved catalogs', async ({ p
   await toImport(page)
   await page.getByRole('button', { name: 'Start a blank catalog' }).click()
   await expectOpened(page, 'Blank catalog')
-  await page.getByRole('link', { name: 'All catalogs' }).click()
+  await savedCatalogsBackLink(page).click()
   await expect(page.getByRole('link', { name: 'minimal-catalog' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Blank catalog' })).toBeVisible()
 })
@@ -230,7 +230,7 @@ test('leaving the import page cancels a load in progress', async ({ page }) => {
   await expect(page.getByText('Loading Blank catalog…')).toBeVisible()
   await page
     .getByRole('navigation', { name: 'Primary' })
-    .getByRole('link', { name: 'Catalogs', exact: true })
+    .getByRole('link', { name: 'Saved catalogs', exact: true })
     .click()
   release()
   await page.waitForTimeout(500)

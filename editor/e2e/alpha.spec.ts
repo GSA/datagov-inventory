@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
-import { test, expect, expectNoAxeViolations } from './fixtures'
+import { test, expect, expectNoAxeViolations, savedCatalogsBackLink } from './fixtures'
 
 // #32: the alpha banner on every page, the notice on where the catalog is kept, the help page, and the feedback link.
 
@@ -123,7 +123,7 @@ test('saved catalogs show the backup notice with and without catalogs', async ({
   await page.getByLabel('Sample catalog').selectOption('minimal-catalog.json')
   await page.getByRole('button', { name: 'Load sample' }).click()
   await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
-  await page.getByRole('link', { name: 'All catalogs', exact: true }).click()
+  await savedCatalogsBackLink(page).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Saved catalogs' })).toBeVisible()
   await expect(notice(page)).toHaveText('Your catalogs are saved only in this browser, on this device. Export backups in case your browser data is cleared. More about catalog storage')
   await expect(storageLink(page)).toHaveAttribute('href', '/help#catalog-storage')
