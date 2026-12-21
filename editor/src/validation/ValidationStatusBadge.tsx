@@ -23,8 +23,8 @@ export function ValidationStatusBadge({ state, errorCount }: ValidationStatusBad
     }
   }
 
-  // Before any check, Validate beside it says enough: the status is there for screen readers only, and stays in the
-  // page so the result of the first check is announced.
+  // Before the first automatic check, keep the status available to screen readers
+  // so subsequent schema-check results are announced.
   const getClassName = () => {
     return state === 'idle' ? 'usa-sr-only' : `validation-badge validation-badge--${state}`
   }
