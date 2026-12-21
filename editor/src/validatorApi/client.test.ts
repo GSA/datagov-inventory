@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import {
   checkWithValidatorApi,
   VALIDATE_URL,
@@ -203,5 +203,23 @@ describe('checkWithValidatorApi', () => {
     const check = checkWithValidatorApi(catalog, { fetch: hangUntilAborted(), signal: controller.signal })
     controller.abort()
     await expect(check).rejects.toMatchObject({ name: 'AbortError' })
+  })
+})
+
+describe('validator origin', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  it('is production unless the build sets one', () => {
+    expect(VALIDATE_URL).toMatch(/^https:\/\/harvest\.data\.gov\/api\/v1\/validate\/document\?/)
+  })
+
+  it('follows VITE_VALIDATOR_ORIGIN so development can use the development validator', async () => {
+    vi.stubEnv('VITE_VALIDATOR_ORIGIN', 'https://harvest-dev.data.gov')
+    vi.resetModules()
+    const { VALIDATE_URL: url } = await import('./client')
+    expect(url).toMatch(/^https:\/\/harvest-dev\.data\.gov\/api\/v1\/validate\/document\?/)
   })
 })
