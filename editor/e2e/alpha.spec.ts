@@ -51,6 +51,36 @@ test('every page says it is an alpha, and links to the help page', async ({ page
   })
 })
 
+for (const width of [1440, 1920]) {
+  test(`the alpha banner lines up with the header at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    await expect(banner(page)).toBeVisible()
+    const edges = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+      return {
+        alert: box('.usa-site-alert .usa-alert__body').toJSON(),
+        header: box('.usa-header .usa-nav-container').toJSON(),
+        govBanner: box('.usa-banner__inner').toJSON(),
+        stripe: parseFloat(getComputedStyle(document.querySelector('.usa-site-alert .usa-alert')!).borderLeftWidth),
+      }
+    })
+    // The alert's left border stripe narrows the box its body is centered in, by half the stripe on each side.
+    expect(edges.alert.width).toBe(edges.header.width)
+    expect(edges.alert.left - edges.header.left).toBe(edges.stripe / 2)
+    expect(edges.govBanner.left).toBe(edges.header.left)
+    await expectNoAxeViolations(page)
+  })
+}
+
+test('the alpha banner reflows at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 })
+  await page.goto('/')
+  await expect(banner(page)).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await expectNoAxeViolations(page)
+})
+
 test('a first visit is told where the catalog is kept, before importing', async ({ page }) => {
   // Each test starts in a new browser context, with nothing stored: a first visit.
   for (const path of ['/', '/import']) {

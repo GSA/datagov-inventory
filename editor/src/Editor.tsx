@@ -25,12 +25,21 @@ import {
   CatalogEditLockUnavailableError,
 } from './storage/CatalogEditLock'
 import type { ValidatorApiResult } from './validatorApi/types'
+import { useRequiredFieldsCheck } from './validation/useRequiredFieldsCheck'
+import { MissingRequiredFields } from './validation/MissingRequiredFields'
+import type { MissingRequired } from './validation/requiredFields'
 
 function dataGovStatusOf(result: ValidatorApiResult) {
   if (result.outcome === 'unavailable') return 'Data.gov validator: validation unavailable.'
   if (result.outcome === 'refused') return 'Data.gov validator: could not check this catalog.'
   const errors = result.errors.length
   return `Data.gov validator: ${errors ? `${count(errors)} ${errors === 1 ? 'error' : 'errors'}` : 'no errors'} found.`
+}
+
+function requiredStatusOf(missing: MissingRequired[]) {
+  const fields = missing.reduce((sum, object) => sum + object.fields.length, 0)
+  if (fields === 0) return 'No required fields are missing.'
+  return `${count(fields)} required ${fields === 1 ? 'field is' : 'fields are'} missing.`
 }
 
 /** A link to an object. */
@@ -254,7 +263,14 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
   const dataGov = useValidatorApiCheck(open.catalog)
   const showChecking = useDelayedFlag(dataGov.checking, 400, 500)
   const [dataGovStatus, setDataGovStatus] = useState('')
+  const required = useRequiredFieldsCheck(open.catalog)
+  const showRequiredChecking = useDelayedFlag(required.checking, 400, 500)
+  const [showRequiredFields, setShowRequiredFields] = useState(false)
+  const [requiredStatus, setRequiredStatus] = useState('')
   const navigate = useNavigate()
+  const openObject = (objectId: string) => {
+    navigate({ to: '/editor/$', params: { _splat: editorPath(open, objects.get(objectId)!) } })
+  }
 
   usePageTitle(object ? `${labelOf(object)} (${classLabel(object.dcatClass)})` : 'Not found')
 
@@ -283,6 +299,22 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
       setDataGovStatus(dataGovStatusOf(await dataGov.check()))
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) throw error
+    }
+  }
+
+  const handleRequiredFields = async () => {
+    if (required.checking || showRequiredChecking) return
+    if (showRequiredFields) {
+      setShowRequiredFields(false)
+      return
+    }
+    setRequiredStatus('')
+    try {
+      setRequiredStatus(requiredStatusOf(await required.check()))
+      setShowRequiredFields(true)
+    } catch (error) {
+      console.error('Required fields check failed:', error)
+      setRequiredStatus('The required fields check could not finish. Try again.')
     }
   }
 
@@ -361,7 +393,7 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
       {/* The actions, and the last check's status beside them (under them, on a phone). */}
       <div className="display-flex flex-wrap flex-align-center margin-top-105">
         {/* ButtonGroup wraps each child in an item, so the optional button is left out of the list rather than rendered as false. */}
-        {/* In a row that wraps, even on phones, where USWDS would stack three full-width buttons above the tree. */}
+        {/* In a row that wraps, even on phones, where USWDS would stack four full-width buttons above the tree. */}
         <ButtonGroup className="catalog-actions flex-row flex-wrap margin-right-2">
           {[
             <Button key="export" type="button" onClick={initiateExport}>
@@ -380,6 +412,29 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
                     <span className="stacked-labels">
                       <span className={showValidating ? 'stacked-labels__off' : undefined}>Validate catalog</span>
                       <span className={showValidating ? undefined : 'stacked-labels__off'}>Validating…</span>
+                    </span>
+                  </Button>,
+                ]
+              : []),
+            ...(required.isReady
+              ? [
+                  <Button
+                    key="required-fields"
+                    type="button"
+                    onClick={handleRequiredFields}
+                    aria-disabled={showRequiredChecking || undefined}
+                    aria-expanded={showRequiredFields}
+                    aria-controls={showRequiredFields ? 'required-fields' : undefined}
+                    outline
+                  >
+                    <span className="stacked-labels">
+                      <span className={showRequiredChecking || showRequiredFields ? 'stacked-labels__off' : undefined}>
+                        Show missing required fields
+                      </span>
+                      <span className={!showRequiredChecking && showRequiredFields ? undefined : 'stacked-labels__off'}>
+                        Hide missing required fields
+                      </span>
+                      <span className={showRequiredChecking ? undefined : 'stacked-labels__off'}>Checking…</span>
                     </span>
                   </Button>,
                 ]
@@ -423,6 +478,9 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
       <div role="status" className="usa-sr-only">
         {dataGov.checking && showChecking ? 'Checking with Data.gov…' : dataGov.stale ? '' : dataGovStatus}
       </div>
+      <div role="status" className="usa-sr-only">
+        {required.checking && showRequiredChecking ? 'Checking required fields…' : required.stale ? '' : requiredStatus}
+      </div>
       {check && !check.valid && showValidationSummary && (
         <ValidationSummary
           id="validation-results"
@@ -433,9 +491,20 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
             const object = objects.get(objectId)
             return object ? [{ objectId, objectType, errors, label: labelOf(object) }] : []
           })}
-          onNavigateToObject={(objectId) => {
-            navigate({ to: '/editor/$', params: { _splat: editorPath(open, objects.get(objectId)!) } })
-          }}
+          onNavigateToObject={openObject}
+        />
+      )}
+      {showRequiredFields && required.missing && (
+        <MissingRequiredFields
+          id="required-fields"
+          timestamp={required.timestamp!}
+          stale={required.stale}
+          // Labels as they are now, of the objects missing fields at the check that still exist.
+          objects={required.missing.flatMap(({ objectId, objectType, fields }) => {
+            const object = objects.get(objectId)
+            return object ? [{ objectId, objectType, fields, label: labelOf(object) }] : []
+          })}
+          onNavigateToObject={openObject}
         />
       )}
       {dataGov.result && <ValidatorApiResults result={dataGov.result} stale={dataGov.stale} />}

@@ -58,6 +58,31 @@ describe('updateObject', () => {
 
     expect(updateObject(catalog, 'document', { properties: { accessURL: '' } })).toBe(catalog)
   })
+
+  it('drops blank items from a list field when it is saved', () => {
+    const catalog = createCatalog([createObject('dataset', 'Dataset', { keyword: ['air'] })])
+
+    const result = updateObject(catalog, 'dataset', { properties: { keyword: ['air', '', 'water'] } })
+
+    expect(result.objects.get('dataset')?.properties.keyword).toEqual(['air', 'water'])
+  })
+
+  it('removes a list field left with no items, keeping the others', () => {
+    const catalog = createCatalog([createObject('dataset', 'Dataset', { keyword: ['air'], title: 'Air' })])
+
+    const blanks = updateObject(catalog, 'dataset', { properties: { keyword: ['', ''] } })
+    const emptied = updateObject(catalog, 'dataset', { properties: { keyword: [] } })
+
+    expect(blanks.objects.get('dataset')?.properties).toEqual({ title: 'Air' })
+    expect(emptied.objects.get('dataset')?.properties).toEqual({ title: 'Air' })
+  })
+
+  it('keeps blank list items already there when the list is saved unchanged', () => {
+    const catalog = createCatalog([createObject('dataset', 'Dataset', { keyword: ['air', ''] })])
+    const keyword = catalog.objects.get('dataset')!.properties.keyword
+
+    expect(updateObject(catalog, 'dataset', { properties: { keyword } })).toBe(catalog)
+  })
 })
 
 describe('removeLink', () => {
