@@ -26,10 +26,13 @@ beside the button says where it goes. Leaving the catalog aborts the request wit
 |---|---|---|
 | 200 with `validation_errors` and `validation_warnings` arrays | `checked` | "No errors found", or "Fix these N errors" listing each `path: message` |
 | Other 4xx | `refused` | The validator's `{error}` message, or a general one when the body is not JSON |
-| 429 | `unavailable`, `rateLimited` | "too many requests" |
-| 5xx, network or CORS failure, timeout, malformed 200 | `unavailable` | "Validation unavailable" |
+| 429 | `unavailable`, `rate-limited` | "Too many checks": too many requests, try again in a minute |
+| 503 with a JSON `error` | `unavailable`, `busy` | "Validator busy", with the validator's own message |
+| Other 5xx, malformed 200 | `unavailable`, `server-error` | "Validator unavailable": down or having a problem |
+| Network or CORS failure | `unavailable`, `unreachable` | "Could not connect": check your connection |
+| Timeout | `unavailable`, `timed-out` | "Check timed out" |
 
-A 429 comes from the harvest proxy's WAF rate limit (10 POSTs per IP per minute). The proxy adds
+Only `rate-limited` starts the cooldown. A 429 comes from the harvest proxy's WAF rate limit (10 POSTs per IP per minute). The proxy adds
 `Access-Control-Allow-Origin` to it, so the browser can read it; without that header it would look like a network
 failure. The block lifts about a minute after the last request, so after a 429 "Check with Data.gov" is `aria-disabled`
 for a minute (`RATE_LIMIT_COOLDOWN_MS`) and its hint says to wait.
