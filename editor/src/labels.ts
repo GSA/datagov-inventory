@@ -14,6 +14,19 @@ export const saveStatusLabels = {
   error: 'Save failed',
 } as const
 
+/** The groups a long form's optional fields fold into, in the order they show. */
+export const fieldGroupLabels = {
+  contents: 'Contents',
+  about: 'About',
+  people: 'People and organizations',
+  files: 'Distributions and services',
+  dates: 'Dates and versions',
+  coverage: 'Place and time covered',
+  access: 'Access and rights',
+  related: 'Related resources',
+  other: 'Other fields',
+} as const
+
 /** Display names for classes whose schema name means little to people: vCard's `Kind` is a contact. */
 const CLASS_NAMES: Record<string, string> = { Kind: 'Contact' }
 
