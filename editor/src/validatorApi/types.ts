@@ -10,6 +10,9 @@ export interface ValidatorApiWarning {
   message: string
 }
 
+/** `rate-limited`: the validator's rate limit blocked this browser; it lifts about a minute after the last request. */
+export type UnavailableReason = 'rate-limited' | 'busy' | 'server-error' | 'unreachable' | 'timed-out'
+
 export type ValidatorApiResult =
   | {
       outcome: 'checked'
@@ -19,5 +22,4 @@ export type ValidatorApiResult =
       warningsIncomplete: boolean
     }
   | { outcome: 'refused'; message: string }
-  /** `rateLimited`: the validator's rate limit blocked this browser; it lifts about a minute after the last request. */
-  | { outcome: 'unavailable'; message: string; rateLimited?: true }
+  | { outcome: 'unavailable'; reason: UnavailableReason; message: string }

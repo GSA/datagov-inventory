@@ -33,7 +33,7 @@ export function useValidatorApiCheck(catalog: CatalogGraph) {
     try {
       const result = await checkWithValidatorApi(assemble(catalog).output, { signal: controller.signal })
       setChecked({ result, catalog })
-      if (result.outcome === 'unavailable' && result.rateLimited) {
+      if (result.outcome === 'unavailable' && result.reason === 'rate-limited') {
         setCoolingDown(true)
         cooldown.current = setTimeout(() => setCoolingDown(false), RATE_LIMIT_COOLDOWN_MS)
       }
