@@ -111,6 +111,19 @@ describe('checkWithValidatorApi', () => {
     expect(await checkWithValidatorApi(catalog, { fetch })).toEqual({ outcome: 'refused', message: NOT_CHECKED_MESSAGE })
   })
 
+  it.each([
+    [401, '<html>401 Authorization Required</html>', 'text/html'],
+    [403, '<html>403 Forbidden</html>', 'text/html'],
+    [404, { message: 'Not Found' }, 'application/json'],
+    [405, '<html>405 Not Allowed</html>', 'text/html'],
+  ])('reports a %i that is not the validator speaking as a server error', async (status, body, type) => {
+    expect(await checkWithValidatorApi(catalog, { fetch: respond(status, body, type) })).toEqual({
+      outcome: 'unavailable',
+      reason: 'server-error',
+      message: SERVER_ERROR_MESSAGE,
+    })
+  })
+
   it('reports rate limiting with its own reason', async () => {
     expect(await checkWithValidatorApi(catalog, { fetch: respond(429, '') })).toEqual({
       outcome: 'unavailable',
