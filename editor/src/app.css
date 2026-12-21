@@ -383,3 +383,9 @@ a:focus:not(:focus-visible) {
 .validator-api-results li {
   max-width: none;
 }
+
+
+/* Keep the object schema-check status stable while validation runs. */
+.object-validation-status {
+  min-height: 2.5rem;
+}

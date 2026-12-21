@@ -195,8 +195,8 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
         </div>
         {open && <BackTo object={object} open={open} parentId={parentId} />}
 
-        {/* The badge and its button on one line, even on a phone, where USWDS buttons are otherwise full width. */}
-        <div className="display-flex flex-wrap flex-align-center margin-top-2">
+        {/* Reserve space for the automatic schema-check status to avoid layout shifts. */}
+        <div className="display-flex flex-wrap flex-align-center margin-top-2 object-validation-status">
           <ValidationStatusBadge state={validationState} errorCount={validationErrors.length} />
         </div>
 

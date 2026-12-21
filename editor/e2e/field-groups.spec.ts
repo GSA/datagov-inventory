@@ -60,7 +60,7 @@ test('opens a folded group when a check finds an error in it', async ({ page }) 
   await about.click()
   await expect(about).toHaveAttribute('aria-expanded', 'false')
 
-  await form.getByRole('button', { name: `Validate ${GROUPED}` }).click()
+  await expect(form.getByRole('button', { name: `Validate ${GROUPED}`, exact: true })).toHaveCount(0)
   await expect(about).toHaveAttribute('aria-expanded', 'true')
   await expect(form.getByRole('region', { name: 'Keyword' }).locator('.usa-error-message')).toBeVisible()
 })
