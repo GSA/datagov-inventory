@@ -407,6 +407,22 @@ test('a cleared bad URL is no longer an error when the catalog is checked again'
   await expect(documentForm.locator('.usa-error-message')).toHaveCount(0)
 })
 
+test('a cleared title or organization name is reported as required when the catalog is checked', async ({ page }) => {
+  const form = await openDataset(page)
+  const title = form.getByRole('textbox', { name: /^Title/ })
+  await title.fill('')
+  await title.blur()
+  await validateCatalog(page, 'Validation finished: 1 error found.')
+  await expect(page.getByRole('form').locator('.usa-error-message')).toHaveText('Title is required')
+
+  await page.getByRole('treeitem', { name: /^Example Agency Publisher · Organization/ }).click()
+  const name = page.getByRole('form').getByRole('textbox', { name: /^Name/ })
+  await name.fill('')
+  await name.blur()
+  await page.getByRole('button', { name: 'Validate catalog' }).click()
+  await expect(page.getByRole('form').locator('.usa-error-message')).toHaveText('Name is required')
+})
+
 test('the check stays with its catalog when the user leaves the editor and comes back', async ({ page }) => {
   await openDataset(page)
   await validateCatalog(page, 'Validation finished: no errors found.')
@@ -444,4 +460,65 @@ test('the previous check is stale when another tab edits the catalog while this 
   } finally {
     await otherTab.close()
   }
+})
+
+test.describe('Missing required fields', () => {
+  test('lists a required field left empty, with a link to its object', async ({ page }) => {
+    const form = await openDataset(page)
+    const description = form.getByRole('textbox', { name: /^Description/ })
+    await description.fill('')
+    await description.blur()
+
+    await page.getByRole('button', { name: 'Show missing required fields' }).click()
+
+    const results = page.getByRole('region', { name: 'Fill in this required field' })
+    await expect(results).toContainText(`${DATASET}: Description`)
+    await expect(page.getByRole('status').filter({ hasText: 'required field is missing' })).toHaveText('1 required field is missing.')
+    await expectNoAxeViolations(page, '#required-fields')
+
+    await page.getByRole('treeitem', { name: 'Example Agency Catalog', exact: true }).click()
+    await results.getByRole('button', { name: DATASET }).click()
+    await expect(page.getByRole('form', { name: `Edit ${DATASET}` })).toBeVisible()
+  })
+
+  test('says when no required field is missing', async ({ page }) => {
+    await openDataset(page)
+
+    await page.getByRole('button', { name: 'Show missing required fields' }).click()
+
+    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeVisible()
+  })
+
+  test('hides the list again', async ({ page }) => {
+    await openDataset(page)
+
+    await page.getByRole('button', { name: 'Show missing required fields' }).click()
+    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeVisible()
+    const hide = page.getByRole('button', { name: 'Hide missing required fields' })
+    await hide.click()
+
+    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Show missing required fields' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  test('says when the catalog has changed since the check', async ({ page }) => {
+    const form = await openDataset(page)
+    await page.getByRole('button', { name: 'Show missing required fields' }).click()
+    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeVisible()
+
+    const title = form.getByRole('textbox', { name: /^Title/ })
+    await title.fill('Updated title')
+    await title.blur()
+
+    await expect(page.getByRole('region', { name: 'The catalog has changed since this check' })).toBeVisible()
+  })
+
+  test('does not show the full error list', async ({ page }) => {
+    await enterInvalidIssuedDate(page)
+
+    await page.getByRole('button', { name: 'Show missing required fields' }).click()
+
+    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeVisible()
+    await expect(page.getByRole('region', { name: /in the catalog$/ })).toHaveCount(0)
+  })
 })
