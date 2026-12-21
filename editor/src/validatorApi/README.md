@@ -25,10 +25,10 @@ beside the button says where it goes. Leaving the catalog aborts the request wit
 | Response | Outcome | Shown |
 |---|---|---|
 | 200 with `validation_errors` and `validation_warnings` arrays | `checked` | "No errors found", or "Fix these N errors" listing each `path: message` |
-| Other 4xx | `refused` | The validator's `{error}` message, or a general one when the body is not JSON |
+| Other 4xx with a JSON `error`, or a 413 | `refused` | The validator's `{error}` message, or a general one for a 413 without one |
 | 429 | `unavailable`, `rate-limited` | "Too many checks": too many requests, try again in a minute |
 | 503 with a JSON `error` | `unavailable`, `busy` | "Validator busy", with the validator's own message |
-| Other 5xx, malformed 200 | `unavailable`, `server-error` | "Validator unavailable": down or having a problem |
+| Other 5xx, other 4xx without a JSON `error` (proxy 401, 403, 404, 405), malformed 200 | `unavailable`, `server-error` | "Validator unavailable": down or having a problem |
 | Network or CORS failure | `unavailable`, `unreachable` | "Could not connect": check your connection |
 | Timeout | `unavailable`, `timed-out` | "Check timed out" |
 

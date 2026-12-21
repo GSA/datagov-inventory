@@ -12,6 +12,7 @@ export const TIMED_OUT_MESSAGE = 'The Data.gov validator took too long to answer
 export const RATE_LIMITED_MESSAGE = 'The Data.gov validator is getting too many requests. Try again in a minute.'
 export const NOT_CHECKED_MESSAGE = 'The Data.gov validator could not check this catalog.'
 
+const PAYLOAD_TOO_LARGE = 413
 const PATH_AND_MESSAGE = /^(\$\S*), ([\s\S]*)$/
 
 class MalformedResponse extends Error {}
@@ -66,7 +67,7 @@ async function resultOf(response: Response): Promise<ValidatorApiResult> {
     const reason = response.status === 503 ? reasonOf(body) : undefined
     return reason ? unavailable('busy', reason) : unavailable('server-error', SERVER_ERROR_MESSAGE)
   }
-  if (!response.ok) return { outcome: 'refused', message: refusalOf(body) }
+  if (!response.ok) return refusalOf(response.status, body)
   return checkedOf(body)
 }
 
@@ -75,8 +76,11 @@ function reasonOf(body: unknown): string | undefined {
   return typeof error === 'string' && error ? error : undefined
 }
 
-function refusalOf(body: unknown): string {
-  return reasonOf(body) ?? NOT_CHECKED_MESSAGE
+function refusalOf(status: number, body: unknown): ValidatorApiResult {
+  const reason = reasonOf(body)
+  if (reason) return { outcome: 'refused', message: reason }
+  if (status === PAYLOAD_TOO_LARGE) return { outcome: 'refused', message: NOT_CHECKED_MESSAGE }
+  return unavailable('server-error', SERVER_ERROR_MESSAGE)
 }
 
 function checkedOf(body: unknown): ValidatorApiResult {
