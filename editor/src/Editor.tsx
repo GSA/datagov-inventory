@@ -20,6 +20,7 @@ import { StorageOpenDelayNotice } from './StorageOpenDelayNotice'
 import { FOLD_OVER } from './useFold'
 import { useValidatorApiCheck } from './validatorApi/useValidatorApiCheck'
 import { ValidatorApiResults } from './validatorApi/ValidatorApiResults'
+import { UNAVAILABLE_HEADINGS } from './validatorApi/unavailableHeadings'
 import {
   CATALOG_EDIT_LOCK_UNAVAILABLE_MESSAGE,
   CatalogEditLockUnavailableError,
@@ -30,7 +31,7 @@ import { MissingRequiredFields } from './validation/MissingRequiredFields'
 import type { MissingRequired } from './validation/requiredFields'
 
 function dataGovStatusOf(result: ValidatorApiResult) {
-  if (result.outcome === 'unavailable') return 'Data.gov validator: validation unavailable.'
+  if (result.outcome === 'unavailable') return `Data.gov validator: ${UNAVAILABLE_HEADINGS[result.reason].toLowerCase()}.`
   if (result.outcome === 'refused') return 'Data.gov validator: could not check this catalog.'
   const errors = result.errors.length
   return `Data.gov validator: ${errors ? `${count(errors)} ${errors === 1 ? 'error' : 'errors'}` : 'no errors'} found.`
