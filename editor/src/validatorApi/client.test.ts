@@ -4,7 +4,9 @@ import {
   VALIDATE_URL,
   NOT_CHECKED_MESSAGE,
   RATE_LIMITED_MESSAGE,
-  UNAVAILABLE_MESSAGE,
+  SERVER_ERROR_MESSAGE,
+  TIMED_OUT_MESSAGE,
+  UNREACHABLE_MESSAGE,
 } from './client'
 
 type Fetch = typeof globalThis.fetch
@@ -109,11 +111,11 @@ describe('checkWithValidatorApi', () => {
     expect(await checkWithValidatorApi(catalog, { fetch })).toEqual({ outcome: 'refused', message: NOT_CHECKED_MESSAGE })
   })
 
-  it('reports rate limiting as unavailable, marked as rate limited', async () => {
+  it('reports rate limiting with its own reason', async () => {
     expect(await checkWithValidatorApi(catalog, { fetch: respond(429, '') })).toEqual({
       outcome: 'unavailable',
+      reason: 'rate-limited',
       message: RATE_LIMITED_MESSAGE,
-      rateLimited: true,
     })
   })
 
@@ -122,23 +124,43 @@ describe('checkWithValidatorApi', () => {
       error: 'Unusual activity detected from your network. Please wait a few minutes and try again.',
     })
     expect(await checkWithValidatorApi(catalog, { fetch })).toMatchObject({
-      outcome: 'unavailable',
+      reason: 'rate-limited',
       message: RATE_LIMITED_MESSAGE,
     })
   })
 
-  it.each([500, 502, 503, 504])('reports a %i as unavailable', async (status) => {
-    expect(await checkWithValidatorApi(catalog, { fetch: respond(status, { error: 'busy' }) })).toEqual({
+  it("passes on the validator's own message when it is busy", async () => {
+    const message = 'The validator is busy with another large catalog. Please try again in a minute.'
+    expect(await checkWithValidatorApi(catalog, { fetch: respond(503, { error: message }) })).toEqual({
       outcome: 'unavailable',
-      message: UNAVAILABLE_MESSAGE,
+      reason: 'busy',
+      message,
     })
   })
 
-  it('reports a network or CORS failure as unavailable', async () => {
+  it.each([500, 502, 503, 504])('reports a %i without a reason as a server error', async (status) => {
+    const fetch = respond(status, '<html>Bad Gateway</html>', 'text/html')
+    expect(await checkWithValidatorApi(catalog, { fetch })).toEqual({
+      outcome: 'unavailable',
+      reason: 'server-error',
+      message: SERVER_ERROR_MESSAGE,
+    })
+  })
+
+  it('reports a 500 with a JSON error as a server error, not busy', async () => {
+    expect(await checkWithValidatorApi(catalog, { fetch: respond(500, { error: 'internal detail' }) })).toEqual({
+      outcome: 'unavailable',
+      reason: 'server-error',
+      message: SERVER_ERROR_MESSAGE,
+    })
+  })
+
+  it('reports a network or CORS failure as unreachable', async () => {
     const fetch = vi.fn<Fetch>().mockRejectedValue(new TypeError('Failed to fetch'))
     expect(await checkWithValidatorApi(catalog, { fetch })).toEqual({
       outcome: 'unavailable',
-      message: UNAVAILABLE_MESSAGE,
+      reason: 'unreachable',
+      message: UNREACHABLE_MESSAGE,
     })
   })
 
@@ -147,17 +169,19 @@ describe('checkWithValidatorApi', () => {
     ['missing errors', JSON.stringify({ validation_warnings: [] })],
     ['an error that is not a pair', JSON.stringify({ validation_errors: [['only one']], validation_warnings: [] })],
     ['a warning without a message', JSON.stringify({ validation_errors: [], validation_warnings: [{ title: null }] })],
-  ])('reports a 200 with %s as unavailable, never as valid', async (_, body) => {
+  ])('reports a 200 with %s as a server error, never as valid', async (_, body) => {
     expect(await checkWithValidatorApi(catalog, { fetch: respond(200, body) })).toEqual({
       outcome: 'unavailable',
-      message: UNAVAILABLE_MESSAGE,
+      reason: 'server-error',
+      message: SERVER_ERROR_MESSAGE,
     })
   })
 
-  it('reports a request that runs past the timeout as unavailable', async () => {
+  it('reports a request that runs past the timeout as timed out', async () => {
     expect(await checkWithValidatorApi(catalog, { fetch: hangUntilAborted(), timeoutMs: 10 })).toEqual({
       outcome: 'unavailable',
-      message: UNAVAILABLE_MESSAGE,
+      reason: 'timed-out',
+      message: TIMED_OUT_MESSAGE,
     })
   })
 
