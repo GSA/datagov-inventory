@@ -405,6 +405,22 @@ test('a cleared bad URL is no longer an error when the catalog is checked again'
   await expect(documentForm.locator('.usa-error-message')).toHaveCount(0)
 })
 
+test('a cleared title or organization name is reported as required when the catalog is checked', async ({ page }) => {
+  const form = await openDataset(page)
+  const title = form.getByRole('textbox', { name: /^Title/ })
+  await title.fill('')
+  await title.blur()
+  await validateCatalog(page, 'Validation finished: 1 error found.')
+  await expect(page.getByRole('form').locator('.usa-error-message')).toHaveText('Title is required')
+
+  await page.getByRole('treeitem', { name: /^Example Agency Publisher · Organization/ }).click()
+  const name = page.getByRole('form').getByRole('textbox', { name: /^Name/ })
+  await name.fill('')
+  await name.blur()
+  await page.getByRole('button', { name: 'Validate catalog' }).click()
+  await expect(page.getByRole('form').locator('.usa-error-message')).toHaveText('Name is required')
+})
+
 test('the check stays with its catalog when the user leaves the editor and comes back', async ({ page }) => {
   await openDataset(page)
   await validateCatalog(page, 'Validation finished: no errors found.')
