@@ -1,7 +1,7 @@
-import os
+from validation_common import create_runtime_engine
 
 from postgresql_audit import versioning_manager
-from sqlalchemy import Column, Integer, String, create_engine
+from sqlalchemy import Column, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session, configure_mappers, declarative_base
 
@@ -20,7 +20,7 @@ class Dataset(Base):
 
 configure_mappers()
 
-engine = create_engine(os.environ["AUDIT_DATABASE_URL"])
+engine = create_runtime_engine()
 
 Activity = versioning_manager.activity_cls
 Transaction = versioning_manager.transaction_cls
@@ -42,12 +42,26 @@ try:
         activity = (
             session.query(Activity)
             .filter(Activity.table_name == Dataset.__tablename__)
+            .filter(Activity.verb == "insert")
+            .filter(Activity.changed_data["id"].as_integer() == dataset.id)
             .order_by(Activity.id.desc())
             .first()
         )
 
+        assert activity is not None, (
+            "No audit activity was captured for the inserted dataset."
+        )
+
+        assert activity.transaction_id is not None, (
+            "Audit activity is missing its transaction ID."
+        )
+
         transaction = session.get(
             Transaction, activity.transaction_id
+        )
+
+        assert transaction is not None, (
+            "No transaction record found for the audit activity."
         )
 
         print("Activity ID:", activity.id)

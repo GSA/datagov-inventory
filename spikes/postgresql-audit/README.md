@@ -49,7 +49,7 @@ schema changes without losing existing audit history.
 | Transaction ID attribution | Passed |
 | Restricted runtime permissions | Passed |
 | SECURITY INVOKER | Passed |
-| Direct SQL audit capture | Passed, without actor attribution |
+| Direct SQL audit capture | Passed; transaction_id was NULL |
 | Audit bypass | Confirmed |
 | Migration history preservation | Passed |
 | Migration rollback | Passed |
@@ -106,9 +106,10 @@ not a full application import benchmark.
    SECURITY DEFINER by default. The initial migration
    explicitly switches the function to SECURITY INVOKER.
 
-2. Direct SQL changes are captured by the triggers
-   but may have a NULL transaction_id because actor
-   attribution is provided through the ORM.
+2. The direct SQL INSERT test generated an activity
+   record with a NULL transaction_id. The change was
+   captured, but actor attribution was unavailable because
+   the ORM transaction mechanism was bypassed.
 
 3. The runtime role can disable auditing through
    postgresql_audit.enable_versioning.
@@ -139,7 +140,17 @@ against an existing Inventory database.
 Install the pinned dependencies:
 
     python -m venv .venv
+
+Windows (Git Bash):
+
     source .venv/Scripts/activate
+
+macOS/Linux:
+
+    source .venv/bin/activate
+
+Install dependencies:
+
     python -m pip install -r requirements.txt
 
 Configure AUDIT_DATABASE_URL with the application
@@ -152,10 +163,23 @@ Run the initial migration:
 
     python -m alembic upgrade 0001
 
-Run the validation scripts:
+Apply grant_runtime_permissions.sql as inventory_app
+after running the migration.
+
+Configure AUDIT_RUNTIME_DATABASE_URL with the connection
+URL for the inventory_runtime role and securely supply
+that role's password.
+
+Run the validation scripts as inventory_runtime:
 
     python validate_audit.py
     python validate_actor.py
+
+The scripts require the audit infrastructure to exist.
+They do not create tables or run migrations.
+
+Before applying further Alembic migrations, restore the
+inventory_app password and use AUDIT_DATABASE_URL.
 
 Apply the schema migration:
 

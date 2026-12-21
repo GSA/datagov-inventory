@@ -13,15 +13,11 @@ target_metadata = None
 
 
 def run_migrations_offline():
-    context.configure(
-        url=os.environ["AUDIT_DATABASE_URL"],
-        target_metadata=target_metadata,
-        literal_binds=True,
-        dialect_opts={"paramstyle": "named"},
+    raise RuntimeError(
+        "Offline migrations are not supported by this spike. "
+        "PostgreSQL-Audit requires a live database connection "
+        "to execute its DDL listeners."
     )
-
-    with context.begin_transaction():
-        context.run_migrations()
 
 
 def run_migrations_online():

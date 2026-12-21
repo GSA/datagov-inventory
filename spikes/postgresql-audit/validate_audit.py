@@ -1,7 +1,7 @@
-import os
+from validation_common import create_runtime_engine
 
 from postgresql_audit import versioning_manager
-from sqlalchemy import Column, Integer, String, create_engine, text
+from sqlalchemy import Column, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session, configure_mappers, declarative_base
 
@@ -19,37 +19,9 @@ class Dataset(Base):
     metadata_json = Column(JSONB, nullable=False)
 
 
-engine = create_engine(os.environ["AUDIT_DATABASE_URL"])
+engine = create_runtime_engine()
 
 configure_mappers()
-
-print("\n--- Database connection ---")
-
-with engine.connect() as conn:
-    print(conn.execute(text("""
-        SELECT current_user,
-               current_setting('is_superuser')
-    """)).fetchone())
-
-print("\n--- Creating tables and audit triggers ---")
-
-with engine.begin() as connection:
-    print("Creating audit transaction table...")
-    versioning_manager.transaction_cls.__table__.create(
-        connection, checkfirst=True
-    )
-
-    print("Creating audit activity table and functions...")
-    versioning_manager.activity_cls.__table__.create(
-        connection, checkfirst=True
-    )
-
-    print("Creating audited dataset table...")
-    Dataset.__table__.create(
-        connection, checkfirst=True
-    )
-
-print("Tables created successfully")
 
 Activity = versioning_manager.activity_cls
 
