@@ -1,6 +1,6 @@
 import type { UnavailableReason, ValidatorApiError, ValidatorApiResult, ValidatorApiWarning } from './types'
 
-export const VALIDATOR_ORIGIN = 'https://harvest.data.gov'
+export const VALIDATOR_ORIGIN: string = import.meta.env.VITE_VALIDATOR_ORIGIN ?? 'https://harvest.data.gov'
 export const VALIDATE_URL = `${VALIDATOR_ORIGIN}/api/v1/validate/document?schema=dcatus3.0%20catalog&fetch_method=paste`
 /** CloudFront ends requests at 30 s; the validator gives up at 25 s. */
 export const VALIDATOR_TIMEOUT_MS = 30_000

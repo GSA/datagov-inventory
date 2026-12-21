@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
 
@@ -11,7 +11,7 @@ const productionHeaders = Object.fromEntries(
 )
 if (!productionHeaders['Content-Security-Policy']) throw new Error('No CSP found in cf/security-headers.conf')
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   worker: {
     format: 'es'
@@ -25,7 +25,7 @@ export default defineConfig({
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data:",
         "font-src 'self' data:",
-        "connect-src 'self' ws: wss: https://harvest.data.gov",
+        `connect-src 'self' ws: wss: ${loadEnv(mode, process.cwd(), 'VITE_').VITE_VALIDATOR_ORIGIN ?? 'https://harvest.data.gov'}`,
         "frame-ancestors 'none'",
         "base-uri 'self'",
         "form-action 'self'"
@@ -51,4 +51,4 @@ export default defineConfig({
     // Production's headers, so browser tests run under the CSP nginx serves.
     headers: productionHeaders,
   },
-})
+}))
