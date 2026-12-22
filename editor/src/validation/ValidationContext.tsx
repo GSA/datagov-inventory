@@ -16,6 +16,18 @@ export interface CatalogSummary {
   objectsWithErrors: Array<{ objectId: string; objectType: string; errors: number }>
 }
 
+export interface ObjectFormFeedback {
+  visitedFields: ReadonlySet<string>
+  pendingFieldChanges: ReadonlySet<string>
+  showAllErrors: boolean
+}
+
+const EMPTY_OBJECT_FORM_FEEDBACK: ObjectFormFeedback = {
+  visitedFields: new Set(),
+  pendingFieldChanges: new Set(),
+  showAllErrors: false,
+}
+
 interface ValidationContextValue {
   validationState: ValidationState
   objectValidations: Map<string, ValidationResult>
@@ -29,6 +41,11 @@ interface ValidationContextValue {
   setCatalogSummary: (summary: CatalogSummary | null) => void
   getObjectState: (objectId: string) => ValidationState
   getObjectErrors: (objectId: string) => ValidationResult['errors']
+  getObjectFormFeedback: (objectId: string) => ObjectFormFeedback
+  markFieldVisited: (objectId: string, fieldName: string) => void
+  markFieldPending: (objectId: string, fieldName: string) => void
+  clearPendingFieldChanges: (objectId: string, fieldName?: string) => void
+  revealAllObjectErrors: (objectId: string) => void
   clearAll: () => void
 }
 
@@ -38,7 +55,62 @@ export function ValidationProvider({ children }: { children: ReactNode }) {
   const [validationState, setValidationState] = useState<ValidationState>('idle')
   const [objectValidations, setObjectValidations] = useState<Map<string, ValidationResult>>(new Map())
   const [staleObjects, setStaleObjects] = useState<Set<string>>(new Set())
+  const [objectFormFeedback, setObjectFormFeedback] = useState<Map<string, ObjectFormFeedback>>(new Map())
   const [catalogSummary, setCatalogSummary] = useState<ValidationContextValue['catalogSummary']>(null)
+
+  const updateObjectFormFeedback = useCallback(
+    (objectId: string, update: (current: ObjectFormFeedback) => ObjectFormFeedback) => {
+      setObjectFormFeedback((prev) => {
+        const current = prev.get(objectId) ?? EMPTY_OBJECT_FORM_FEEDBACK
+        const updated = update(current)
+        if (updated === current) return prev
+        const next = new Map(prev)
+        next.set(objectId, updated)
+        return next
+      })
+    },
+    [],
+  )
+
+  const getObjectFormFeedback = useCallback(
+    (objectId: string) => objectFormFeedback.get(objectId) ?? EMPTY_OBJECT_FORM_FEEDBACK,
+    [objectFormFeedback],
+  )
+
+  const markFieldVisited = useCallback((objectId: string, fieldName: string) => {
+    updateObjectFormFeedback(objectId, (current) =>
+      current.visitedFields.has(fieldName)
+        ? current
+        : { ...current, visitedFields: new Set([...current.visitedFields, fieldName]) },
+    )
+  }, [updateObjectFormFeedback])
+
+  const markFieldPending = useCallback((objectId: string, fieldName: string) => {
+    updateObjectFormFeedback(objectId, (current) =>
+      current.pendingFieldChanges.has(fieldName)
+        ? current
+        : { ...current, pendingFieldChanges: new Set([...current.pendingFieldChanges, fieldName]) },
+    )
+  }, [updateObjectFormFeedback])
+
+  const clearPendingFieldChanges = useCallback((objectId: string, fieldName?: string) => {
+    updateObjectFormFeedback(objectId, (current) => {
+      const { pendingFieldChanges } = current
+      if (fieldName === undefined) {
+        return pendingFieldChanges.size === 0 ? current : { ...current, pendingFieldChanges: new Set() }
+      }
+      if (!pendingFieldChanges.has(fieldName)) return current
+      const next = new Set(pendingFieldChanges)
+      next.delete(fieldName)
+      return { ...current, pendingFieldChanges: next }
+    })
+  }, [updateObjectFormFeedback])
+
+  const revealAllObjectErrors = useCallback((objectId: string) => {
+    updateObjectFormFeedback(objectId, (current) =>
+      current.showAllErrors ? current : { ...current, showAllErrors: true },
+    )
+  }, [updateObjectFormFeedback])
 
   const setObjectValidation = useCallback((objectId: string, result: ValidationResult) => {
     setObjectValidations((prev) => {
@@ -102,6 +174,7 @@ export function ValidationProvider({ children }: { children: ReactNode }) {
     setValidationState('idle')
     setObjectValidations(new Map())
     setStaleObjects(new Set())
+    setObjectFormFeedback(new Map())
     setCatalogSummary(null)
   }, [])
 
@@ -119,6 +192,11 @@ export function ValidationProvider({ children }: { children: ReactNode }) {
         setCatalogSummary,
         getObjectState,
         getObjectErrors,
+        getObjectFormFeedback,
+        markFieldVisited,
+        markFieldPending,
+        clearPendingFieldChanges,
+        revealAllObjectErrors,
         clearAll,
       }}
     >

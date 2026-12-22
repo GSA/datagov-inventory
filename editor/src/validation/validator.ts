@@ -52,6 +52,17 @@ function withoutBranchErrors(errors: ErrorObject[]): ErrorObject[] {
   )
 }
 
+/** A shared object can fail the same schema rule at each reference; report that object-level error only once. */
+function uniqueObjectErrors(errors: ValidationError[]): ValidationError[] {
+  const seen = new Set<string>()
+  return errors.filter((error) => {
+    const key = `${error.instancePath}\0${error.schemaPath}\0${error.type}\0${error.field}\0${error.message}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 /** Validates the catalog as it would export, and gives each error to the object it is in, with a path relative to that object. */
 export function validateCatalog(catalog: CatalogGraph): CatalogValidationResult {
   const owners = pointersOf(catalog)
@@ -72,7 +83,7 @@ export function validateCatalog(catalog: CatalogGraph): CatalogValidationResult 
 
   const timestamp = Date.now()
   const objectResults: ObjectValidationResult[] = Array.from(catalog.objects.values(), (object) => {
-    const errors = errorsByObject.get(object.id) ?? []
+    const errors = uniqueObjectErrors(errorsByObject.get(object.id) ?? [])
     return {
       objectId: object.id,
       objectType: object.dcatClass,

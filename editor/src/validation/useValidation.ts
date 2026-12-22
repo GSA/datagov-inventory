@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useValidationWorker } from './useValidationWorker'
 import { useValidationContext } from './ValidationContext'
 import { useCatalog } from '../session'
+import { addRequiredTextErrors } from './requiredText'
 
 export function useValidation() {
   const { validateCatalog: validateCatalogWorker, isReady } = useValidationWorker()
@@ -30,7 +31,8 @@ export function useValidation() {
       setValidationState('validating')
 
       try {
-        return await validateCatalogWorker(open.catalog)
+        const result = await validateCatalogWorker(open.catalog)
+        return addRequiredTextErrors(open.catalog, result)
       } catch (error) {
         setValidationState('idle')
         throw error
