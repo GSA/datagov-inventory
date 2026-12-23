@@ -92,10 +92,14 @@ export function ValidationProvider({ children }: { children: ReactNode }) {
 
   const getObjectErrors = useCallback(
     (objectId: string) => {
+      if (staleObjects.has(objectId)) {
+        return []
+      }
+
       const validation = objectValidations.get(objectId)
       return validation?.errors || []
     },
-    [objectValidations]
+    [objectValidations, staleObjects]
   )
 
   const clearAll = useCallback(() => {

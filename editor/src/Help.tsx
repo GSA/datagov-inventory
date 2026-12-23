@@ -75,6 +75,10 @@ export default function Help() {
       </p>
       <h3>Validate catalog</h3>
       <p className="usa-prose measure-4">
+        Individual object forms automatically check their metadata against the
+        DCAT-US schema and show errors alongside the relevant fields.
+        These checks run in your browser.
+
         The check is advisory. It compares your catalog with the DCAT-US 3.0 schema as of {pinnedOn} (GSA/dcat-us
         commit {pin.commit.slice(0, 7)}), in this browser, so nothing is sent anywhere. Errors show on each dataset,
         distribution and contact, and exporting warns you if the last check found any. It is not the official Data.gov

@@ -13,18 +13,18 @@ export function ValidationStatusBadge({ state, errorCount }: ValidationStatusBad
       case 'validating':
         return 'Validating...'
       case 'valid':
-        return 'No errors found'
+        return 'No schema errors'
       case 'invalid':
-        return errorCount ? `${errorCount} ${errorCount === 1 ? 'error' : 'errors'}` : 'Invalid'
+        return errorCount ? `${errorCount} ${errorCount === 1 ? 'schema error' : 'schema errors'}` : 'Schema errors found'
       case 'stale':
-        return 'Changed since last check'
+        return 'Schema check pending'
       default:
         return 'Unknown'
     }
   }
 
-  // Before any check, Validate beside it says enough: the status is there for screen readers only, and stays in the
-  // page so the result of the first check is announced.
+  // Before the first automatic check, keep the status available to screen readers
+  // so subsequent schema-check results are announced.
   const getClassName = () => {
     return state === 'idle' ? 'usa-sr-only' : `validation-badge validation-badge--${state}`
   }
@@ -43,7 +43,7 @@ export function ValidationStatusBadge({ state, errorCount }: ValidationStatusBad
   }
 
   return (
-    <span className={getClassName()} role="status" aria-label={`Validation status: ${getLabel()}`}>
+    <span className={getClassName()} role="status" aria-label={`Schema check status: ${getLabel()}`}>
       {getIcon() && (
         <span className="validation-badge__icon" aria-hidden="true">
           {getIcon()}
