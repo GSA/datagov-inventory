@@ -9,9 +9,9 @@ export function ValidationStatusBadge({ state, errorCount }: ValidationStatusBad
   const getLabel = () => {
     switch (state) {
       case 'idle':
-        return 'Not checked'
+        return 'Not validated'
       case 'validating':
-        return 'Checking schema...'
+        return 'Validating...'
       case 'valid':
         return 'No schema errors'
       case 'invalid':
