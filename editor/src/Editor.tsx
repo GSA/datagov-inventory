@@ -230,18 +230,13 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
   const { saveStatus, saveError } = useCatalog()
   const [exportStatus, setExportStatus] = useState<{ type: 'success' | 'error'; message: string }>()
   const [showExportWarning, setShowExportWarning] = useState(false)
-  const { validateCatalog, catalogSummary, isReady } = useValidation()
+  const { catalogSummary } = useValidation()
   // The last check of this catalog. Any change since (an edit, link, create, copy or delete) makes a new graph,
   // so comparing the two is enough to tell it is out of date.
   const check = catalogSummary?.catalogId === open.id ? catalogSummary : undefined
   const checkIsStale = check !== undefined && check.catalog !== open.catalog
   // Whether a check's errors are listed: the user's choice, kept across checks.
   const [showValidationSummary, setShowValidationSummary] = useState(true)
-  const [isValidatingCatalog, setIsValidatingCatalog] = useState(false)
-  // Most checks finish before a person would notice (a 3,000-dataset catalog in about 0.2 s), so the button says
-  // "Validating…" only if a check runs past 400 ms, and then for at least 500 ms, so it neither flashes nor blinks.
-  const showValidating = useDelayedFlag(isValidatingCatalog, 400, 500)
-  const [validationResult, setValidationResult] = useState('')
   const dataGov = useValidatorApiCheck(open.catalog)
   const showChecking = useDelayedFlag(dataGov.checking, 400, 500)
   const [dataGovStatus, setDataGovStatus] = useState('')
@@ -255,24 +250,6 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
   }
 
   usePageTitle(object ? `${labelOf(object)} (${classLabel(object.dcatClass)})` : 'Not found')
-
-  const handleValidateCatalog = async () => {
-    // Ignores clicks while busy instead of disabling the button, which would take focus from it.
-    if (isValidatingCatalog || showValidating) return
-    setIsValidatingCatalog(true)
-    setValidationResult('')
-    try {
-      const { totalErrors } = await validateCatalog()
-      setValidationResult(
-        `Validation finished: ${totalErrors ? `${count(totalErrors)} ${totalErrors === 1 ? 'error' : 'errors'}` : 'no errors'} found.`,
-      )
-    } catch (error) {
-      console.error('Catalog validation failed:', error)
-      setValidationResult('Validation could not finish. Try again.')
-    } finally {
-      setIsValidatingCatalog(false)
-    }
-  }
 
   const handleCheckWithDataGov = async () => {
     if (dataGov.checking || showChecking || dataGov.coolingDown) return
@@ -381,24 +358,7 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
             <Button key="export" type="button" onClick={initiateExport}>
               Export catalog
             </Button>,
-            ...(isReady
-              ? [
-                  <Button
-                    key="validate"
-                    type="button"
-                    onClick={handleValidateCatalog}
-                    aria-disabled={showValidating || undefined}
-                    outline
-                  >
-                    {/* Both labels hold the space, so the button keeps its width. */}
-                    <span className="stacked-labels">
-                      <span className={showValidating ? 'stacked-labels__off' : undefined}>Validate catalog</span>
-                      <span className={showValidating ? undefined : 'stacked-labels__off'}>Validating…</span>
-                    </span>
-                  </Button>,
-                ]
-              : []),
-            ...(required.isReady
+                    ...(required.isReady
               ? [
                   <Button
                     key="required-fields"
@@ -454,9 +414,6 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
       </p>
       {/* One polite announcement when a slow check starts, and one when any check ends; never a progress bar in the page.
           An out-of-date result is cleared, which announces nothing, so it is not read later as current. */}
-      <p role="status" className="usa-sr-only">
-        {isValidatingCatalog && showValidating ? 'Validating catalog…' : checkIsStale ? '' : validationResult}
-      </p>
       <div role="status" className="usa-sr-only">
         {dataGov.checking && showChecking ? 'Checking with Data.gov…' : dataGov.stale ? '' : dataGovStatus}
       </div>

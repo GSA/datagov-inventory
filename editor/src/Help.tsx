@@ -71,9 +71,9 @@ export default function Help() {
 
       <h2>How your catalog is checked</h2>
       <p className="usa-prose measure-4">
-        The editor has two checks, both run from the buttons above the catalog. Neither changes your catalog.
+        The editor provides automatic object schema checks and catalog checks. These checks do not change your catalog.
       </p>
-      <h3>Validate catalog</h3>
+      <h3>Object schema checks</h3>
       <p className="usa-prose measure-4">
         Individual object forms automatically check their metadata against the
         DCAT-US schema and show errors alongside the relevant fields.
@@ -81,7 +81,7 @@ export default function Help() {
 
         The check is advisory. It compares your catalog with the DCAT-US 3.0 schema as of {pinnedOn} (GSA/dcat-us
         commit {pin.commit.slice(0, 7)}), in this browser, so nothing is sent anywhere. Errors show on each dataset,
-        distribution and contact, and exporting warns you if the last check found any. It is not the official Data.gov
+        distribution and contact. It is not the official Data.gov
         validator, so Data.gov may still report problems when it harvests your catalog.
       </p>
       <h3>Check with Data.gov</h3>
@@ -93,12 +93,12 @@ export default function Help() {
       </p>
       <h3>How they differ</h3>
       <ul className="usa-list font-body-sm">
-        <li>Validate catalog runs in this browser. Check with Data.gov sends your catalog to harvest.data.gov.</li>
+        <li>Object schema checks run in this browser. Check with Data.gov sends your catalog to harvest.data.gov.</li>
         <li>
-          Validate catalog checks only the schema. Check with Data.gov is the official result, and can find problems
+          Automatic object validation checks only the schema. Check with Data.gov is the official result, and can find problems
           the schema alone does not, such as duplicate identifiers.
         </li>
-        <li>Validate catalog works offline. Check with Data.gov needs a connection and can take up to 30 seconds.</li>
+        <li>Object schema checks work offline. Check with Data.gov needs a connection and can take up to 30 seconds.</li>
       </ul>
 
       <h2>Known limits</h2>

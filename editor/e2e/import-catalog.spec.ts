@@ -462,11 +462,10 @@ test('restores a catalog with schema errors, reports them, and exports it', asyn
   await page.reload()
 
   await expect(tree(page).getByRole('treeitem', { name: 'Untitled Dataset Dataset' })).toBeVisible()
-  await page.getByRole('button', { name: 'Validate catalog' }).click()
-  await expect(page.getByText(/Validation finished: \d+ errors? found/)).toBeVisible()
+  await tree(page).getByRole('treeitem', { name: 'Untitled Dataset Dataset' }).click()
+  await expect(page.locator('.validation-badge--invalid')).toBeVisible()
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export catalog' }).click()
-  await page.getByRole('button', { name: 'Download Anyway' }).click()
   expect((await download).suggestedFilename()).toMatch(/\.json$/)
 })
 

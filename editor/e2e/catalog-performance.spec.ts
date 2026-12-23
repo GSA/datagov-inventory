@@ -287,34 +287,6 @@ async function measureAll(open: () => Promise<{ page: Page; cdp: CDPSession }>, 
   const edited = await page.evaluate(() => [...document.querySelectorAll('.catalog-tree__label')].filter((e) => e.textContent?.endsWith(' edited')).length)
   if (edited !== RUNS) throw new Error(`Expected ${RUNS} edited titles after reload, found ${edited}`)
 
-  // Check: Validate catalog, from the click until the result is announced and painted. The button shows once the
-  // validator has loaded.
-  await page.evaluate(() =>
-    (window as unknown as PerfWindow).untilPainted(() =>
-      [...document.querySelectorAll('.catalog-actions button')].some((b) => b.textContent?.startsWith('Validate catalog')),
-    ),
-  )
-  for (let i = 0; i < RUNS; i++) {
-    await reset(page)
-    await page.evaluate(() => {
-      const w = window as unknown as PerfWindow
-      const status = [...document.querySelectorAll('[role="status"]')].find((s) => s.matches('.usa-sr-only'))!
-      // The click clears the last result first, so a result after that is this check's.
-      let cleared = false
-      w.pending = w.after(
-        'pointerdown',
-        () => {
-          if (!status.textContent) cleared = true
-          return cleared && !!status.textContent?.startsWith('Validation finished')
-        },
-        'the check',
-      )
-    })
-    await click(page, '.catalog-actions button', 'Validate catalogValidating…')
-    record('check: click to result painted', await pending(page))
-    record('check: click', await slowestInteraction(page))
-  }
-
   // Export: from the click until the file is offered (the download link's click) and the next frame is painted.
   for (let i = 0; i < RUNS; i++) {
     await reset(page)

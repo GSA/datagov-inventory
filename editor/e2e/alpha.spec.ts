@@ -237,12 +237,12 @@ test('the help page explains how to give feedback, storage, the check, and the k
 
   await test.step('both checks: the advisory one in this browser, and the Data.gov validator', async () => {
     await expect(main.locator('h2:has-text("How your catalog is checked") ~ h3')).toHaveText([
-      'Validate catalog',
+      'Object schema checks',
       'Check with Data.gov',
       'How they differ',
     ])
     const pin = JSON.parse(readFileSync(new URL('../schema/dcat-us.pin.json', import.meta.url), 'utf8'))
-    const check = main.locator('h3:has-text("Validate catalog") + p')
+    const check = main.locator('h3:has-text("Object schema checks") + p')
     await expect(check).toContainText('The check is advisory.')
     await expect(check).toContainText('DCAT-US 3.0 schema as of')
     await expect(check).toContainText(`GSA/dcat-us commit ${pin.commit.slice(0, 7)}`)
