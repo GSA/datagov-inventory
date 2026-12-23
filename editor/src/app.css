@@ -1,11 +1,12 @@
 /* Colors are USWDS theme tokens, written as their values (this CSS isn't built with USWDS Sass); each names its token. */
 
 /*
- * The page is a tree beside a form, so it uses the widescreen container (main in App.tsx). The banner and header
- * line up with it: their containers are 64rem wide by default, and 87.5rem is USWDS's widescreen width.
+ * The page is a tree beside a form, so it uses the widescreen container (main in App.tsx). The banner, alpha site
+ * alert and header line up with it: their containers are 64rem wide by default, and 87.5rem is USWDS's widescreen width.
  */
 .usa-banner__inner,
 .usa-banner__content,
+.usa-site-alert .usa-alert .usa-alert__body,
 .usa-header .usa-nav-container {
   max-width: 87.5rem;
 }
@@ -15,10 +16,104 @@
   width: auto;
 }
 
+.catalog-page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+@media (max-width: 39.99em) {
+  .catalog-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* The catalog management list keeps summaries and actions close while preserving a stacked phone layout. */
+.catalog-list-toolbar,
+.saved-catalog__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.catalog-list-toolbar {
+  justify-content: space-between;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 0.5rem 0;
+  background-color: #fff; /* white */
+  border-bottom: 1px solid #dfe1e2; /* base-lighter */
+}
+.catalog-list-toolbar__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem 1rem;
+  margin-left: auto;
+}
+.catalog-list-toolbar .usa-button {
+  width: auto;
+  margin: 0;
+}
+.saved-catalog--compact {
+  padding-top: 0.75rem !important;
+  padding-bottom: 0.75rem !important;
+}
+.saved-catalog__heading h2 {
+  flex: 1 1 20rem;
+}
+.saved-catalog__row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.saved-catalog__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.5rem;
+}
+/* USWDS outline defaults to primary blue; catalog deletion uses the secondary red tokens instead. */
+.catalog-delete-outline.usa-button--outline {
+  color: #d83933; /* secondary */
+  box-shadow: inset 0 0 0 2px #d83933; /* secondary */
+}
+.catalog-delete-outline.usa-button--outline:hover {
+  color: #b50909; /* secondary-dark */
+  box-shadow: inset 0 0 0 2px #b50909; /* secondary-dark */
+}
+.catalog-delete-outline.usa-button--outline:active {
+  color: #8b0a03; /* secondary-darker */
+  box-shadow: inset 0 0 0 2px #8b0a03; /* secondary-darker */
+}
+.saved-catalog__metadata {
+  line-height: 1.35;
+}
+
+@media (max-width: 39.99em) {
+  .catalog-list-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .catalog-list-toolbar__summary {
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+}
+
 /* Labels stacked in one cell (a button's, a status line's): it is as big as the biggest, so changing label moves
    nothing. The hidden one is out of the accessible name and text too. */
 .stacked-labels {
-  display: inline-grid;
+    display: inline-grid;
 }
 .stacked-labels > * {
   grid-area: 1 / 1;
@@ -79,6 +174,10 @@ a:focus:not(:focus-visible) {
   outline: none;
 }
 
+/* The filter and tree are one layout item; only the tree pane scrolls. */
+.catalog-tree-panel {
+  min-width: 0;
+}
 /* The catalog tree (#23): it scrolls on its own, and the open object stands out, so users always see where they are. */
 .catalog-tree {
   /* The rows' offsetParent, which the scroll into view in CatalogTree.tsx measures from. */
@@ -98,11 +197,21 @@ a:focus:not(:focus-visible) {
     align-self: flex-start;
     display: flex;
     flex-direction: column;
+    gap: 1rem;
     max-height: 100vh;
     padding-top: 1rem;
     padding-bottom: 1rem;
   }
-  .editor-nav .catalog-tree {
+  .editor-nav > .catalog-tree-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .catalog-tree-panel > :not(.catalog-tree) {
+    flex: none;
+  }
+  .catalog-tree-panel > .catalog-tree {
     flex: 1 1 auto;
     min-height: 0;
     max-height: none;
@@ -115,7 +224,7 @@ a:focus:not(:focus-visible) {
 }
 /*
  * One line per row, so rows keep an even height: the toggle's place (on every row, so each level lines up), then the
- * label and the field and class, which end in an ellipsis when they don't fit, then the count and shared tag, which
+ * label, which ends in an ellipsis when it doesn't fit, then the field and class, the count and the shared tag, which
  * always show. The indent by level is set inline.
  *
  * Even rows let the browser skip laying out rows out of view (content-visibility), sizing each at the 24px a row
@@ -135,15 +244,10 @@ a:focus:not(:focus-visible) {
   content-visibility: auto;
   contain-intrinsic-size: auto 24px;
 }
-.catalog-tree__label,
-.catalog-tree__class {
+.catalog-tree__label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-/* The field and class give way first: the label is cut only when it doesn't fit on its own. */
-.catalog-tree__class {
-  flex-shrink: 1000;
 }
 /* Inside the row, so the scrolling tree does not clip it. */
 .catalog-tree [role='treeitem']:focus {
@@ -178,6 +282,7 @@ a:focus:not(:focus-visible) {
   font-size: 0.8rem;
   color: #565c65; /* base-dark */
 }
+.catalog-tree__class,
 .catalog-tree__count,
 .catalog-tree__shared {
   flex: none;
@@ -209,6 +314,12 @@ a:focus:not(:focus-visible) {
   display: flex;
   gap: 1rem;
   margin-left: auto;
+}
+
+/* Equal USWDS 0.5 spacing: nested list styles must not give confirmation buttons different heights. */
+.usa-list .confirmation-actions > .usa-button-group__item {
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
 }
 
 /* "Add an existing …" (#25): the options float over the form below, under the input. */
@@ -262,4 +373,13 @@ a:focus:not(:focus-visible) {
 .object-form a:focus-visible,
 .object-form button:focus-visible {
   outline-offset: 0.25rem;
+}
+/* USWDS removes the required star's underline only inside .usa-form, which would narrow this form to 20rem. */
+.object-form abbr[title='required'] {
+  text-decoration: none;
+}
+
+/* USWDS caps list items at 68ex for prose; validator messages are one per line, so the cap only leaves empty space. */
+.validator-api-results li {
+  max-width: none;
 }

@@ -30,6 +30,17 @@ function ownerOf(instancePath: string, owners: Map<string, string>): string {
   return pointer
 }
 
+/** The value at a JSON Pointer in `document`. */
+function valueAt(document: unknown, pointer: string): unknown {
+  return pointer
+    .split('/')
+    .slice(1)
+    .reduce<unknown>(
+      (node, token) => (node as Record<string, unknown> | undefined)?.[token.replace(/~1/g, '/').replace(/~0/g, '~')],
+      document,
+    )
+}
+
 /** Ajv reports a failed anyOf/oneOf once per branch as well; at the same path only the anyOf/oneOf error says what went wrong. */
 function withoutBranchErrors(errors: ErrorObject[]): ErrorObject[] {
   const composites = errors.filter((e) => e.keyword === 'anyOf' || e.keyword === 'oneOf')
@@ -46,11 +57,15 @@ export function validateCatalog(catalog: CatalogGraph): CatalogValidationResult 
   const owners = pointersOf(catalog)
   const errorsByObject = new Map<string, ValidationError[]>()
 
-  if (!validateDocument(assemble(catalog).output)) {
+  const document = assemble(catalog).output
+  if (!validateDocument(document)) {
     for (const error of withoutBranchErrors(validateDocument.errors ?? [])) {
       const pointer = ownerOf(error.instancePath, owners)
       const objectId = owners.get(pointer)!
-      const humanized = humanizeError({ ...error, instancePath: error.instancePath.slice(pointer.length) })
+      const humanized = humanizeError(
+        { ...error, instancePath: error.instancePath.slice(pointer.length) },
+        valueAt(document, error.instancePath),
+      )
       errorsByObject.set(objectId, [...(errorsByObject.get(objectId) ?? []), humanized])
     }
   }

@@ -87,16 +87,12 @@ test('export success and failure alerts keep the icon clear of the text', async 
 
 test('import page alerts keep the icon clear of the text', async ({ page }) => {
   await loadSample(page, 'minimal-catalog.json')
-  await page.getByRole('link', { name: 'Import', exact: true }).click()
+  await page.goto('/import')
 
-  // Info, slim: a catalog is already open.
-  await expectIconClearOfText(page, page.locator('.usa-alert--info'))
-
-  // Warning: the prompt before replacing the open catalog.
-  await page.getByLabel('Sample catalog').selectOption('dataset-with-distributions.json')
-  await page.getByRole('button', { name: 'Load sample' }).click()
-  await expectIconClearOfText(page, page.locator('.usa-alert--warning'))
-  await page.getByRole('button', { name: 'Cancel' }).click()
+  // Info, slim: where the catalog is kept (#32).
+  await expectIconClearOfText(page, page.locator('.usa-alert--info').filter({ hasText: 'More about catalog storage' }))
+  // The alpha banner, a slim site alert (#32).
+  await expectIconClearOfText(page, page.getByRole('region', { name: 'Alpha' }))
 
   // Error: input that cannot be loaded.
   await page.getByLabel('Paste JSON').fill('{"@type": "Catalog", "dataset": [')
@@ -109,9 +105,11 @@ test('editor alerts keep the icon clear of the text: an empty required field, a 
   await page.getByRole('treeitem', { name: /^Air quality readings/ }).click()
   const contacts = page.getByRole('group', { name: /^Contact point/ })
   await contacts.getByRole('button', { name: /^Remove Air Quality Team/ }).click()
+  await contacts.getByRole('button', { name: 'Remove from field', exact: true }).click()
   await expectIconClearOfText(page, contacts.locator('.usa-alert--warning'))
 
-  await page.getByRole('button', { name: 'Undo' }).click()
+  await contacts.getByRole('combobox').fill('air')
+  await page.getByRole('option', { name: /Air Quality Team/ }).click()
   await page.getByRole('treeitem', { name: 'Example Agency Catalog', exact: true }).click()
   const catalogContacts = page.getByRole('group', { name: /^Contact point/ })
   await catalogContacts.getByRole('combobox').fill('air')

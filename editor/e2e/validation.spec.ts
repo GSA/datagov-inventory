@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, expectNoAxeViolations } from './fixtures'
+import { test, expect, expectNoAxeViolations, expectCatalogSaved, openGroup } from './fixtures'
 import { largeCatalog } from '../fixtures/largeCatalog'
 
 const DATASET = 'Air quality readings'
@@ -27,8 +27,10 @@ test.describe('Validation', () => {
 
     await form.getByRole('button', { name: `Validate ${DATASET}` }).click()
 
-    await expect(form.getByRole('alert').filter({ hasText: 'Fix this error' })).toContainText('Issued')
-    await expect(form.locator('.usa-error-message')).toHaveText('is not in an accepted form')
+    await expect(form.getByRole('alert').filter({ hasText: 'Fix this error' })).toContainText(
+      'Issued: "not a date" is not in an accepted form',
+    )
+    await expect(form.locator('.usa-error-message')).toHaveText('"not a date" is not in an accepted form')
     await expect(form.locator('.validation-badge--invalid')).toContainText(/error/i)
   })
 
@@ -101,6 +103,7 @@ test('marks an empty required link field in the field itself', async ({ page }) 
   // An empty required link field.
   const contacts = form.getByRole('group', { name: /^Contact point/ })
   await contacts.getByRole('button', { name: /^Remove Air Quality Team/ }).click()
+  await contacts.getByRole('button', { name: 'Remove from field', exact: true }).click()
   await form.getByRole('button', { name: `Validate ${DATASET}` }).click()
   await expect(contacts.locator('.usa-error-message')).toHaveText('Contact point is required')
   await expect(contacts.getByText('This required field has no values')).toHaveCount(0)
@@ -207,7 +210,8 @@ test.describe('Validate catalog feedback', () => {
       mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify(largeCatalog())),
     })
-    // TODO #29 Speed up the saveCatalog time for a large catalog
+    // Slow here only: Playwright's context keeps IndexedDB in memory, where storing 3,000 datasets takes about 10 s; on a
+    // profile on disk it takes about 1.5 s (#29, docs/performance.md).
     await expect(page.getByRole('tree').getByRole('treeitem')).toHaveCount(1 + 3_000, { timeout: 30_000 })
     const button = page.locator('.catalog-actions .usa-button').nth(1)
     await expect(button).toHaveAccessibleName('Validate catalog')
@@ -278,9 +282,13 @@ for (const width of [375, 1440]) {
       const tree = await box(page, '.editor-nav')
 
       // Leaving a field without typing changes nothing.
-      await page.getByRole('form', { name: `Edit ${DATASET}` }).getByRole('textbox', { name: /^Title/ }).focus()
+      const form = page.getByRole('form', { name: `Edit ${DATASET}` })
+      const title = form.getByRole('textbox', { name: /^Title/ })
+      await expect(form.locator('.validation-badge--valid')).toBeVisible()
+      await title.focus()
       await page.keyboard.press('Tab')
       await expect(checkText(page)).toContainText('✓ No errors found')
+      await expect(form.locator('.validation-badge--valid')).toBeVisible()
 
       await editDescription(page)
       await expect(checkText(page)).toHaveText(new RegExp(`^Changed since last check \\(${TIME}\\)$`))
@@ -345,16 +353,18 @@ for (const width of [375, 1440]) {
   })
 }
 
-test('any change to the catalog, an undo too, makes the check out of date', async ({ page }) => {
+test('removing and reattaching an object makes the catalog check out of date', async ({ page }) => {
   const form = await openDataset(page)
   await validateCatalog(page, 'Validation finished: no errors found.')
 
   await form.getByRole('group', { name: /^Contact point/ }).getByRole('button', { name: /^Remove Air Quality Team/ }).click()
+  await form.getByRole('group', { name: /^Contact point/ }).getByRole('button', { name: 'Remove from field', exact: true }).click()
   await expect(checkText(page)).toContainText('Changed since last check')
   await validateCatalog(page, 'Validation finished: 1 error found.')
   await expect(checkText(page)).toContainText('✕ 1 error found')
 
-  await page.getByRole('button', { name: 'Undo' }).click()
+  await form.getByRole('group', { name: /^Contact point/ }).getByRole('combobox').fill('air')
+  await page.getByRole('option', { name: /Air Quality Team/ }).click()
   await expect(checkText(page)).toContainText('Changed since last check')
   await expect(page.getByRole('region', { name: 'The catalog has changed since this check' })).toBeVisible()
 })
@@ -375,11 +385,49 @@ test("the list stays the check's own after an object is fixed and checked on its
   await expect(results.getByRole('button', { name: `${DATASET} (1 error)` })).toBeVisible()
 })
 
+test('a cleared bad URL is no longer an error when the catalog is checked again', async ({ page }) => {
+  const form = await openDataset(page)
+  await openGroup(page, 'About')
+  await form.getByRole('button', { name: 'Create new Document in Page' }).click()
+  const documentForm = page.getByRole('form', { name: /^Edit/ })
+  const title = documentForm.getByRole('textbox', { name: /^Title/ })
+  await title.fill('User guide')
+  await title.blur()
+  await openGroup(page, 'Distributions and services')
+  const accessUrl = documentForm.getByRole('textbox', { name: /^Access URL/ })
+  await accessUrl.fill('not a url')
+  await accessUrl.blur()
+  await validateCatalog(page, 'Validation finished: 1 error found.')
+  await expect(documentForm.locator('.usa-error-message')).toContainText('is not in an accepted form')
+
+  await accessUrl.fill('')
+  await accessUrl.blur()
+  await validateCatalog(page, 'Validation finished: no errors found.')
+  await expect(checkText(page)).toContainText('✓ No errors found')
+  await expect(documentForm.locator('.usa-error-message')).toHaveCount(0)
+})
+
+test('a cleared title or organization name is reported as required when the catalog is checked', async ({ page }) => {
+  const form = await openDataset(page)
+  const title = form.getByRole('textbox', { name: /^Title/ })
+  await title.fill('')
+  await title.blur()
+  await validateCatalog(page, 'Validation finished: 1 error found.')
+  await expect(page.getByRole('form').locator('.usa-error-message')).toHaveText('Title is required')
+
+  await page.getByRole('treeitem', { name: /^Example Agency Publisher · Organization/ }).click()
+  const name = page.getByRole('form').getByRole('textbox', { name: /^Name/ })
+  await name.fill('')
+  await name.blur()
+  await page.getByRole('button', { name: 'Validate catalog' }).click()
+  await expect(page.getByRole('form').locator('.usa-error-message')).toHaveText('Name is required')
+})
+
 test('the check stays with its catalog when the user leaves the editor and comes back', async ({ page }) => {
   await openDataset(page)
   await validateCatalog(page, 'Validation finished: no errors found.')
-  await page.getByRole('link', { name: 'Import' }).click()
-  await page.getByRole('link', { name: 'Back to the editor' }).click()
+  await page.getByRole('link', { name: 'All catalogs' }).click()
+  await page.getByRole('link', { name: 'Example Agency Catalog' }).click()
   await expect(checkText(page)).toContainText('✓ No errors found')
 
   // Another catalog starts with no check.
@@ -388,4 +436,89 @@ test('the check stays with its catalog when the user leaves the editor and comes
   await page.getByRole('button', { name: 'Load sample' }).click()
   await expect(page.getByRole('tree')).toBeVisible()
   await expect(checkLine(page)).toHaveCount(0)
+})
+
+test('the previous check is stale when another tab edits the catalog while this tab is away', async ({ page }) => {
+  await openDataset(page)
+  const catalogUrl = page.url()
+  await validateCatalog(page, 'Validation finished: no errors found.')
+  await page.getByRole('link', { name: 'All catalogs' }).click()
+
+  const otherTab = await page.context().newPage()
+  try {
+    await otherTab.goto(catalogUrl)
+    const form = otherTab.getByRole('form', { name: `Edit ${DATASET}` })
+    await expect(form).toBeVisible()
+    const title = form.getByRole('textbox', { name: /^Title/ })
+    await title.fill('Edited in another tab')
+    await title.blur()
+    await expectCatalogSaved(otherTab)
+    await otherTab.getByRole('link', { name: 'All catalogs' }).click()
+
+    await page.getByRole('link', { name: 'Example Agency Catalog' }).click()
+    await expect(checkText(page)).toContainText('Changed since last check')
+  } finally {
+    await otherTab.close()
+  }
+})
+
+test.describe('Missing required fields', () => {
+  test('lists a required field left empty, with a link to its object', async ({ page }) => {
+    const form = await openDataset(page)
+    const description = form.getByRole('textbox', { name: /^Description/ })
+    await description.fill('')
+    await description.blur()
+
+    await page.getByRole('button', { name: 'Show missing required fields' }).click()
+
+    const results = page.getByRole('region', { name: 'Fill in this required field' })
+    await expect(results).toContainText(`${DATASET}: Description`)
+    await expect(page.getByRole('status').filter({ hasText: 'required field is missing' })).toHaveText('1 required field is missing.')
+    await expectNoAxeViolations(page, '#required-fields')
+
+    await page.getByRole('treeitem', { name: 'Example Agency Catalog', exact: true }).click()
+    await results.getByRole('button', { name: DATASET }).click()
+    await expect(page.getByRole('form', { name: `Edit ${DATASET}` })).toBeVisible()
+  })
+
+  test('says when no required field is missing', async ({ page }) => {
+    await openDataset(page)
+
+    await page.getByRole('button', { name: 'Show missing required fields' }).click()
+
+    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeVisible()
+  })
+
+  test('hides the list again', async ({ page }) => {
+    await openDataset(page)
+
+    await page.getByRole('button', { name: 'Show missing required fields' }).click()
+    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeVisible()
+    const hide = page.getByRole('button', { name: 'Hide missing required fields' })
+    await hide.click()
+
+    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Show missing required fields' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  test('says when the catalog has changed since the check', async ({ page }) => {
+    const form = await openDataset(page)
+    await page.getByRole('button', { name: 'Show missing required fields' }).click()
+    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeVisible()
+
+    const title = form.getByRole('textbox', { name: /^Title/ })
+    await title.fill('Updated title')
+    await title.blur()
+
+    await expect(page.getByRole('region', { name: 'The catalog has changed since this check' })).toBeVisible()
+  })
+
+  test('does not show the full error list', async ({ page }) => {
+    await enterInvalidIssuedDate(page)
+
+    await page.getByRole('button', { name: 'Show missing required fields' }).click()
+
+    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeVisible()
+    await expect(page.getByRole('region', { name: /in the catalog$/ })).toHaveCount(0)
+  })
 })

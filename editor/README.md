@@ -47,6 +47,10 @@ the expected output for each valid fixture catalog as plain JSON, for other impl
 `src/schema` and is type-checked without DOM types (`src/catalog/tsconfig.json`), so it
 can run in a worker.
 
+**Data.gov validator:** "Check with Data.gov" sends the assembled catalog, anonymously, to the harvester's validator
+API and lists its errors and warnings, or says validation is unavailable. It is separate from the in-browser advisory
+check. See [src/validatorApi/README.md](src/validatorApi/README.md).
+
 ## Pages and addresses
 
 TanStack Router, with real paths (HTML5 history), so any page can be bookmarked; nginx serves `index.html`
@@ -54,9 +58,8 @@ for every path (`cf/nginx.conf`), and `vite preview` does the same.
 
 | Path | Page |
 |---|---|
-| `/` | Start: what the editor is for, and Import |
+| `/` | Lists saved catalogs; first-run introduction when none are saved. |
 | `/import` | Import a file (chosen or dropped), pasted JSON, a sample, or a blank catalog. |
-| `/editor` | Editor entry point when no catalog identity is selected |
 | `/editor/<catalog-token>` | The identified catalog root: its tree on the left, the catalog on the right |
 | `/editor/<catalog-token>/distribution/<object-token>` | A non-root object in that catalog. The tree opens down to it. |
 
@@ -75,10 +78,15 @@ label, then its field and, when it says more, its class ("Publisher · Organizat
 many items it holds, and an object used in several places says "Shared · N places"; the place it was opened in is
 selected, and its other places are outlined. It renders every row without
 virtualization: with 3,000 datasets (18,001 objects before #6546 merged their shared publisher, 15,002 now) each action paints in about 100 ms or less (measured in the pull request for #23;
-`PERF=1 npx playwright test tree-performance` measures again). Three things keep it fast: memoized rows, so an action
+`PERF=1 npx playwright test tree-performance --workers=1` measures again; [docs/performance.md](../docs/performance.md) has the whole loop at 300 to 6,000 datasets). Three things keep it fast: memoized rows, so an action
 re-renders only the rows it changes; a filter box of `type="text"`, because USWDS floats `type="search"` inputs and
 a float before the tree made each change lay out every row again; and `content-visibility: auto` on the rows, which all
 have the same height, so the browser lays out only the rows in view.
+
+A form with more than 10 optional fields keeps its required fields and its name and description in view and folds the
+rest into groups by meaning, such as "Dates and versions" (`src/fieldGroups.ts`, names in `src/labels.ts`). A property
+is in the same group in every class. A group opens when one of its fields holds a value or a check finds an error in
+one, and a property no group names, such as one a new schema release adds, shows under "Other fields".
 
 Class-valued fields (`src/LinkField.tsx`, with the logic in `src/links.ts`) list the objects they link to and offer
 "Add an existing …" and "Create new …" (#25). There are no dialogs. "Add an existing …" is a
@@ -93,11 +101,29 @@ reuse, so `linkModeOf` follows the 2026-11-06 huddle: Create new only for a cata
 distributions and value-like classes (a period of time, a checksum), and Add an existing only for datasets, series and
 services outside the catalog's own lists.
 
+Deleting an object always asks for inline confirmation; shared objects list the affected places. There is no global
+Undo. Removing an object from a field always asks for inline confirmation and keeps its data and nested objects in browser
+storage. Detached objects are not exported unless they are linked to the catalog again.
+
 An accepted catalog is stored in this browser's IndexedDB before the editor opens. Subsequent edits autosave; the
-editor reports Saving, Saved, or Not saved. Reloading an identified `/editor/<catalog-token>...` address restores that
+editor reports Saving, Saved, or Error. Reloading an identified `/editor/<catalog-token>...` address restores that
 catalog and optional object from browser storage. The copy is per browser and device, is not a backup, and is lost if
-site data is cleared. When the path changes, focus moves to the new page's `h1` (or, within the editor, to the object's 
-heading) and the tab title changes.
+site data is cleared. Opening a catalog takes an exclusive Web Lock for that catalog ID, so a second tab cannot edit
+the same catalog; different catalogs can be edited in different tabs. A blocked tab offers Try again and All catalogs,
+and editing fails closed when Web Locks or a secure browser context is unavailable. When a tab leaves the editor, it
+waits for outstanding saves before releasing its lock; closing the tab releases the browser-managed lock as well.
+Opening a different catalog releases the previous catalog's lock after saving. Delete actions in another tab are not
+coordinated by the lock, but successful deletions are broadcast to open editors; an affected editor discards its
+cached workspace, releases its lock, and shows that the catalog is no longer available. When the path changes, focus
+moves to the new page's `h1` (or, within the editor, to the object's heading) and the tab title changes.
+
+When saved catalogs exist, the start page lists them and supports confirmed deletion of one catalog or all browser-local
+catalogs.
+
+First-run guidance appears when no catalogs are saved and the saved catalogs page has not yet found a catalog in this
+tab. Once the listing finds a catalog, empty visits show the
+Saved catalogs heading and an Add a catalog action, even after deleting every catalog. A sessionStorage flag survives
+tab reloads; if storage is unavailable, this history falls back to memory for the current application lifetime.
 
 `src/loadCatalog.ts` is the one way imported JSON loads (a file, pasted JSON, a sample, or a blank catalog). It checks
 a file's size before reading it, then parses and decomposes in a
@@ -108,6 +134,11 @@ loading", stops the read or the worker.
 `src/storage/IndexedDbCatalogRepository.ts` restores saved catalogs and stores catalog metadata, metadata objects, and
 ordered object references in separate records. Create and autosave writes commit atomically across those stores;
 autosave updates only records or reference sets that changed.
+
+Each IndexedDB schema version is a migration in `src/storage/migrations.ts`, run in order inside the upgrade
+transaction; the database version is the number of migrations and is independent of the DCAT-US schema. To change a
+store, key, index or record shape, append a migration that checks each record before transforming it. Never edit a
+released one.
 
 ## npm Scripts
 
@@ -127,6 +158,7 @@ autosave updates only records or reference sets that changed.
 | `npm run schema:check` | Check the schema pin matches the submodule (runs in CI) |
 | `npm run generate:models` | Generate TypeScript form models from DCAT-US 3.0 JSON Schema |
 | `npm run generate:models:check` | Verify committed models match current schema (runs in CI) |
+| `npm run generate:catalogs` | Write generated catalogs of 300, 1,000, 3,000 and 6,000 datasets to `generated-catalogs/`, to import by hand ([performance](../docs/performance.md)) |
 
 ## Testing
 
@@ -240,10 +272,10 @@ Failed browser tests upload artifacts:
 The `build` script runs `typecheck` and `lint` before building to enforce security controls:
 
 - **SI-15 Output Sanitization**: `dangerouslySetInnerHTML` banned by ESLint (build fails if present)
-- **SC-18 Mobile Code**: CSP with `connect-src 'none'` prevents data exfiltration
+- **SC-18 Mobile Code**: CSP with `connect-src https://harvest.data.gov` only: the one request is the Data.gov validator check the user asks for
 - **SR-3 Supply Chain**: All dependencies pinned in `package-lock.json`
 
-These controls have been verified during development. Build successfully blocks dangerous code and CSP prevents network requests.
+These controls have been verified during development. Build successfully blocks dangerous code and CSP prevents network requests to anywhere but the Data.gov validator.
 
 ### Verify Security Controls
 
@@ -312,13 +344,19 @@ Generated models are committed to the repo (not in `.gitignore`) to avoid rebuil
 
 ## Deployment
 
-The [Deploy editor](../.github/workflows/deploy-editor.yml) workflow builds the app, copies `dist/` into `cf/public/` and pushes it to the cloud.gov `development` space as a static site served by nginx (`manifest.yml`, `cf/`). It runs on every push to `main` that touches `editor/` or the workflow, or by hand from the Actions tab (on `main` only: the job is skipped for any other branch). To roll back, revert the bad commit on `main`; the revert redeploys.
+The editor is a static site served by nginx (`manifest.yml`, `cf/`), deployed the same way as the other Data.gov apps. The [deploy action](../.github/actions/deploy/action.yml) builds the app, copies `dist/` into `cf/public/`, runs `cf push --strategy rolling` with the space's `vars.<space>.yml`, and smoke-tests the deployed URL.
+
+| Branch | Workflow (job) | Space | URL |
+|---|---|---|---|
+| `develop` | [Commit](../.github/workflows/commit.yml) (`deploy-development`) | `development` | https://inventory-editor-dev-datagov.app.cloud.gov |
+| `main` | [Deploy](../.github/workflows/deploy.yml) (`deploy-staging`) | `staging` | https://inventory-editor-stage-datagov.app.cloud.gov |
+| `main`, after staging passes | [Deploy](../.github/workflows/deploy.yml) (`deploy-prod`) | `prod` | https://inventory-next.data.gov |
+
+To try a branch on development, merge it into `develop` and push. Deploy can also be run by hand from the Actions tab (on `main` only: the jobs are skipped for any other branch). To roll back, revert the bad commit on `main`; the revert redeploys.
 
 The security headers, including the CSP, are set in [`cf/security-headers.conf`](cf/security-headers.conf). Paths outside `/assets/` that don't match a file serve `index.html`, so deep links work; missing files under `/assets/` return 404.
 
-URL: https://inventory-editor-dev-datagov.app.cloud.gov
-
-The workflow needs `CF_SERVICE_USER` and `CF_SERVICE_AUTH` secrets on the `development` GitHub environment: the credentials of a `space-deployer` [cloud.gov service account](https://cloud.gov/docs/services/cloud-gov-service-account/) in `gsa-datagov`/`development`. Limit that environment's deployment branches to `main`.
+Each GitHub environment (`development`, `staging`, `prod`) needs `CF_SERVICE_USER` and `CF_SERVICE_AUTH` secrets: the credentials of a `space-deployer` [cloud.gov service account](https://cloud.gov/docs/services/cloud-gov-service-account/) in the matching `gsa-datagov` space. Their passwords expire every 90 days. `inventory-next.data.gov` is an `external-domain` service in the `prod` space.
 
 ## Documentation
 

@@ -3,7 +3,7 @@ import { Accordion, Label, TextInput, Textarea, Button, Alert, AlertHeading, Ale
 import { Link, useRouterState } from '@tanstack/react-router'
 import type { CatalogObject, CatalogWorkspace } from './catalog/types'
 import { useCatalog, useEditCopy } from './session'
-import { classLabel, fieldLabel } from './labels'
+import { classLabel, fieldGroupLabels, fieldLabel } from './labels'
 import { count, labelOf } from './tree'
 import { editorPath } from './objectRoute'
 import type { FormModel, FormField } from './schema'
@@ -15,6 +15,10 @@ import { ValidationStatusBadge } from './validation/ValidationStatusBadge'
 import { useValidationContext } from './validation/ValidationContext'
 import { ValidationDisclaimer } from './validation/ValidationDisclaimer'
 import { getFieldLabel } from './validation/messages'
+import type { ValidationError } from './validation/types'
+import { Fold, type HeadingLevel } from './Fold'
+import { FOLD_OVER, useFold } from './useFold'
+import { groupFields, LEAD_FIELDS, UNGROUPED, type FieldGroupKey } from './fieldGroups'
 
 interface ObjectFormProps {
   object: CatalogObject
@@ -58,6 +62,7 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
    * this render still holds the old one, which would put the removed or replaced value back.
    */
   const handleFieldBlur = (fieldName: string, value: unknown = formState[fieldName]) => {
+    if (Object.is(object.properties[fieldName], value)) return
     updateObject(object.id, { properties: { [fieldName]: value } })
     markStale(object.id)
   }
@@ -76,7 +81,6 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
 
   // A class field can also hold strings (a Concept or Identifier given as text), which decompose keeps as properties.
   // An empty list ([]) in a class field holds no text: it shows as the field's (empty) objects instead.
-  const emptyList = (value: unknown) => Array.isArray(value) && value.length === 0
   const holdsText = (f: FormField) =>
     f.type === 'string' || (!!f.allowedClasses && isText(object.properties[f.name]) && !emptyList(object.properties[f.name]))
   const fields = byImportance(model.fields)
@@ -93,13 +97,24 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
     ...controlledFields.map(field => ({ kind: 'controlled' as const, field })),
     ...linkFields.map(field => ({ kind: 'link' as const, field })),
   ]
-  const ordered = [...kinds.filter(({ field }) => field.required), ...kinds.filter(({ field }) => !field.required)]
+  const required = kinds.filter(({ field }) => field.required)
+  const optional = kinds.filter(({ field }) => !field.required)
+  const ordered = [...required, ...optional]
+  // A long form keeps its required and lead fields in view and folds the rest into groups by meaning.
+  const lead = optional.filter(({ field }) => UNGROUPED.has(field.name))
+  const rest = optional.filter(({ field }) => !UNGROUPED.has(field.name))
+  const groups = rest.length > FOLD_OVER ? groupFields(rest, ({ field }) => field.name) : undefined
   const unknownProperties = Object.entries(object.properties).filter(
     ([key]) => !model.fields.some(f => f.name === key)
   )
 
   /** One field, as its kind shows it. */
-  const renderField = (kind: (typeof ordered)[number]['kind'], field: FormField, fieldError?: { message: string }) => {
+  const renderField = (
+    kind: (typeof ordered)[number]['kind'],
+    field: FormField,
+    fieldError?: ValidationError,
+    headingLevel?: HeadingLevel,
+  ) => {
     switch (kind) {
       case 'text':
         return (
@@ -115,10 +130,11 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
       case 'multi':
         return (
           <MultiValueField
-            key={field.name}
+            key={`${object.id} ${field.name}`}
             field={field}
             value={formState[field.name]}
-            error={fieldError?.message}
+            error={fieldError}
+            headingLevel={headingLevel}
             onChange={value => handleFieldChange(field.name, value)}
             onBlur={value => handleFieldBlur(field.name, value)}
           />
@@ -137,7 +153,18 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
           />
         )
       case 'link':
-        return open && <LinkField key={field.name} field={field} object={object} open={open} error={fieldError?.message} />
+        return (
+          open && (
+            <LinkField
+              key={`${object.id} ${field.name}`}
+              field={field}
+              object={object}
+              open={open}
+              error={fieldError}
+              headingLevel={headingLevel}
+            />
+          )
+        )
     }
   }
 
@@ -210,11 +237,11 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
           Required fields are marked with an asterisk (<abbr title="required" className="usa-hint--required">*</abbr>).
         </p>
       )}
-      {ordered.map(({ kind, field }, index) => {
+      {(groups ? [...required, ...lead] : ordered).map(({ kind, field }, index, shown) => {
         const fieldError = getFieldError(field.name)
         const rendered = renderField(kind, field, fieldError)
         // A rule between the required fields and the rest.
-        return index > 0 && !field.required && ordered[index - 1].field.required ? (
+        return index > 0 && !field.required && shown[index - 1].field.required ? (
           <div key={field.name} className="margin-top-4 padding-top-1 border-top-1px border-base-lighter">
             {rendered}
           </div>
@@ -222,29 +249,91 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
           rendered
         )
       })}
+      {groups?.map(group => (
+        <FieldGroup
+          key={`${object.id} ${group.key}`}
+          groupKey={group.key}
+          count={group.items.length}
+          filled={group.items.some(({ field }) => hasValue(object, field.name))}
+          error={group.items.map(({ field }) => getFieldError(field.name)).find(Boolean)}
+        >
+          {group.items.map(({ kind, field }) => renderField(kind, field, getFieldError(field.name), 'h4'))}
+        </FieldGroup>
+      ))}
 
       {unknownProperties.length > 0 && (
-        <section aria-labelledby="other-props-heading" className="margin-top-4">
-          <h3 id="other-props-heading">Other properties</h3>
-          <p className="text-base-dark">
-            The DCAT-US 3.0 schema does not define these for {classLabel(object.dcatClass)}. They are preserved as-is.
-          </p>
-          {unknownProperties.map(([key, value]) => (
-            <div key={key} className="margin-top-2">
-              <Label htmlFor={`unknown-${key}`}>{key}</Label>
-              <div id={`unknown-${key}`} className="usa-input height-auto padding-1 text-base-darker bg-base-lightest">
-                {typeof value === 'string' ? value : JSON.stringify(value)}
-              </div>
-            </div>
-          ))}
-        </section>
+        <OtherProperties key={object.id} properties={unknownProperties} dcatClass={object.dcatClass} />
       )}
     </form>
   )
 }
 
-/** Fields people look for first: an object's name and description, ahead of the rest in schema order. */
-const LEAD_FIELDS = ['title', 'name', 'fn', 'prefLabel', 'label', 'description']
+function hasValue(object: CatalogObject, property: string): boolean {
+  const value = object.properties[property]
+  return (object.links[property]?.length ?? 0) > 0 || !(value === undefined || value === '' || emptyList(value))
+}
+
+const emptyList = (value: unknown) => Array.isArray(value) && value.length === 0
+
+interface FieldGroupProps {
+  groupKey: FieldGroupKey
+  count: number
+  /** Whether any of its fields holds a value, which opens it. */
+  filled: boolean
+  /** The schema check's first error in any of its fields; a new one opens it. */
+  error?: ValidationError
+  children: ReactNode
+}
+
+/** A long form's related optional fields under one toggle, folded while they are all empty. */
+function FieldGroup({ groupKey, count, filled, error, children }: FieldGroupProps) {
+  const fold = useFold(true, { opened: filled, revealOn: error })
+  const headingId = `group-${groupKey}-heading`
+  return (
+    <div role="group" aria-labelledby={headingId} className="margin-top-2">
+      <Fold
+        {...fold}
+        id={`group-${groupKey}`}
+        level="h3"
+        headingClassName="margin-y-0"
+        count={count}
+        title={<span id={headingId}>{fieldGroupLabels[groupKey]}</span>}
+      >
+        {children}
+      </Fold>
+    </div>
+  )
+}
+
+/** Properties the schema doesn't define, shown read-only, folded when there are many. */
+function OtherProperties({ properties, dcatClass }: { properties: [string, unknown][]; dcatClass: string }) {
+  const fold = useFold(properties.length > FOLD_OVER)
+  return (
+    <section aria-labelledby="other-props-heading" className="margin-top-4">
+      <Fold
+        {...fold}
+        id="other-props-list"
+        level="h3"
+        count={properties.length}
+        title={<span id="other-props-heading">Other properties</span>}
+        details={
+          <p className="text-base-dark">
+            The DCAT-US 3.0 schema does not define these for {classLabel(dcatClass)}. They are preserved as-is.
+          </p>
+        }
+      >
+        {properties.map(([key, value]) => (
+          <div key={key} className="margin-top-2">
+            <Label htmlFor={`unknown-${key}`}>{key}</Label>
+            <div id={`unknown-${key}`} className="usa-input height-auto padding-1 text-base-darker bg-base-lightest">
+              {typeof value === 'string' ? value : JSON.stringify(value)}
+            </div>
+          </div>
+        ))}
+      </Fold>
+    </section>
+  )
+}
 
 /** Required fields first, then within each the lead fields, then the schema's order (the sort is stable). */
 function byImportance(fields: readonly FormField[]): FormField[] {
@@ -341,19 +430,27 @@ function TextField({ field, value, error, onChange, onBlur }: TextFieldProps) {
 interface MultiValueFieldProps {
   field: FormField
   value: unknown
-  error?: string
+  /** The schema check's first error for this field; a new one opens the list. */
+  error?: ValidationError
+  headingLevel?: HeadingLevel
   onChange: (value: unknown) => void
   /** Saves the field: the values typed so far, or `value` when a change saves at once. */
   onBlur: (value?: unknown) => void
 }
 
-function MultiValueField({ field, value, error, onChange, onBlur }: MultiValueFieldProps) {
+function MultiValueField({ field, value, error, headingLevel = 'h3', onChange, onBlur }: MultiValueFieldProps) {
   // A string-or-list field (e.g. language) may hold one string.
   const items = Array.isArray(value) ? value : typeof value === 'string' ? [value] : []
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
+  // Decided once, like the textarea: a toggle coming or going as values are added or removed would move the list.
+  const [long] = useState(() => items.length > FOLD_OVER)
+  const fold = useFold(long, { revealOn: error })
+  const headingId = `field-${field.name}-heading`
+  const message = error?.message
 
   const handleAdd = () => {
     onChange([...items, ''])
+    fold.reveal()
   }
 
   const handleRemove = (index: number) => {
@@ -374,48 +471,62 @@ function MultiValueField({ field, value, error, onChange, onBlur }: MultiValueFi
   }
 
   return (
-    <section aria-labelledby={`field-${field.name}-heading`} className="margin-top-4 padding-top-3 border-top-1px border-base-lighter">
-      <h3 id={`field-${field.name}-heading`} className="font-sans-md margin-y-0">
-        {field.label}
-        {field.required && <abbr title="required" className="usa-hint usa-hint--required"> *</abbr>}
-      </h3>
-      {field.helpText && (
-        <p className="usa-hint margin-top-05 margin-bottom-0">{field.helpText}</p>
-      )}
-      <FieldError id={`field-${field.name}-error`} error={error} />
-      {field.required && items.length === 0 && !error && (
-        <Alert type="warning" slim className="margin-top-1">
-          <AlertText>This required field has no values</AlertText>
-        </Alert>
-      )}
-      <ul className="usa-list usa-list--unstyled margin-top-1">
-        {items.map((item, index) => (
-          <li key={index} className="display-flex flex-align-center margin-top-1">
-            <TextInput
-              ref={el => { inputRefs.current[index] = el }}
-              id={`field-${field.name}-${index}`}
-              name={`${field.name}-${index}`}
-              type="text"
-              value={typeof item === 'string' ? item : ''}
-              onChange={e => handleChange(index, e.target.value)}
-              onBlur={() => onBlur()}
-              validationStatus={error ? 'error' : undefined}
-              className="flex-fill margin-top-0 margin-right-1"
-              aria-label={`${field.label} ${index + 1}`}
-              aria-describedby={error ? `field-${field.name}-error` : undefined}
-            />
-            <Button
-              type="button"
-              onClick={() => handleRemove(index)}
-              unstyled
-              className="usa-button--secondary"
-              aria-label={`Remove ${field.label} ${index + 1}`}
-            >
-              Remove
-            </Button>
-          </li>
-        ))}
-      </ul>
+    <section aria-labelledby={headingId} className="margin-top-4 padding-top-3 border-top-1px border-base-lighter">
+      <Fold
+        {...fold}
+        id={`field-${field.name}-list`}
+        level={headingLevel}
+        headingClassName="font-sans-md margin-y-0"
+        count={items.length}
+        title={
+          <span id={headingId}>
+            {field.label}
+            {field.required && <abbr title="required" className="usa-hint usa-hint--required"> *</abbr>}
+          </span>
+        }
+        details={
+          <>
+            {field.helpText && (
+              <p className="usa-hint margin-top-05 margin-bottom-0">{field.helpText}</p>
+            )}
+            <FieldError id={`field-${field.name}-error`} error={message} />
+            {field.required && items.length === 0 && !message && (
+              <Alert type="warning" slim className="margin-top-1">
+                <AlertText>This required field has no values</AlertText>
+              </Alert>
+            )}
+          </>
+        }
+      >
+        <ul className="usa-list usa-list--unstyled margin-top-1">
+          {items.map((item, index) => (
+            <li key={index} className="display-flex flex-align-center margin-top-1">
+              <TextInput
+                ref={el => { inputRefs.current[index] = el }}
+                id={`field-${field.name}-${index}`}
+                name={`${field.name}-${index}`}
+                type="text"
+                value={typeof item === 'string' ? item : ''}
+                onChange={e => handleChange(index, e.target.value)}
+                onBlur={() => onBlur()}
+                validationStatus={message ? 'error' : undefined}
+                className="flex-fill margin-top-0 margin-right-1"
+                aria-label={`${field.label} ${index + 1}`}
+                aria-describedby={message ? `field-${field.name}-error` : undefined}
+              />
+              <Button
+                type="button"
+                onClick={() => handleRemove(index)}
+                unstyled
+                className="usa-button--secondary"
+                aria-label={`Remove ${field.label} ${index + 1}`}
+              >
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </Fold>
       <Button type="button" onClick={handleAdd} outline className="margin-top-2">
         Add {field.label.toLowerCase()}
       </Button>

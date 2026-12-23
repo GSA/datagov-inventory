@@ -18,6 +18,19 @@ async function loadSample(page: Page) {
   await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
 }
 
+for (const width of [320, 375, 1440]) {
+  test(`keeps catalog navigation usable at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await loadSample(page)
+    const nav = page.getByRole('navigation', { name: 'Catalog contents' })
+    await expect(page.getByRole('heading', { name: 'Catalog contents' })).toBeVisible()
+    await expect(nav.getByLabel('Filter by title or name')).toBeVisible()
+    await expect(nav.getByRole('tree', { name: 'Catalog' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
+  })
+}
+
 test('browses the catalog tree with the mouse and the keyboard', async ({ page }) => {
   await loadSample(page)
   const catalog = item(page, 'Example Agency Catalog')
@@ -197,6 +210,74 @@ test('cuts a long label to one line, and keeps all of it in the name and on hove
   expect(await height(`${long} Dataset`)).toBe(await height(PUBLISHER, true))
 })
 
+test('cuts only the label of a long row in a narrow pane, and keeps its field and class, count and shared tag', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 })
+  await loadSample(page)
+  const cut = (element: Locator) => element.evaluate((part) => part.scrollWidth > part.clientWidth)
+  const right = (element: Locator) => element.evaluate((part) => part.getBoundingClientRect().right)
+
+  // A row that fits is not cut.
+  const short = item(page, 'Air quality readings Dataset')
+  expect(await cut(short.locator('bdi'))).toBe(false)
+  expect(await cut(short.locator('.catalog-tree__class'))).toBe(false)
+
+  const long = 'Hourly ambient air quality readings from every monitoring station in the region, 2010 to present'
+  await short.click()
+  const title = page.getByRole('textbox', { name: /^Title/ })
+  await title.fill(long)
+  await title.blur()
+  await item(page, PUBLISHER).click()
+  const name = page.getByRole('textbox', { name: /^Name/ })
+  await name.fill(long)
+  await name.blur()
+
+  const dataset = item(page, `${long} Dataset`)
+  const shared = item(page, `${long} Publisher · Organization Shared · 2 places`)
+  await expect(dataset.locator('.catalog-tree__count')).toHaveText('· 5 items')
+  await expect(shared.locator('.catalog-tree__shared')).toBeVisible()
+  for (const row of [dataset, shared]) {
+    const label = row.locator('bdi')
+    await expect(label).toHaveAttribute('title', long)
+    expect(await cut(label)).toBe(true)
+    expect(await cut(row.locator('.catalog-tree__class'))).toBe(false)
+    for (const part of await row.locator('.catalog-tree__class, .catalog-tree__count, .catalog-tree__shared').all()) {
+      expect(await right(part)).toBeLessThanOrEqual(await right(row))
+    }
+  }
+})
+
+test('keeps catalog navigation sticky while the tree scrolls independently', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/import')
+  await page.getByLabel('Choose a DCAT-US 3.0 JSON file').setInputFiles({
+    name: 'scrolling.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(largeCatalog(50))),
+  })
+  await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
+  await expect(tree(page).getByRole('treeitem')).toHaveCount(51)
+  const nav = page.getByRole('navigation', { name: 'Catalog contents' })
+  const column = page.locator('.editor-nav').filter({ has: nav })
+  await column.evaluate((element) => element.scrollIntoView({ block: 'start' }))
+  const pageBefore = await page.evaluate(() => window.scrollY)
+  await page.evaluate(() => window.scrollBy(0, window.innerHeight / 2))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(pageBefore)
+  await expect(async () => {
+    const box = await column.boundingBox()
+    expect(Math.abs(box!.y)).toBeLessThanOrEqual(1)
+  }).toPass()
+  await expect(filter(page)).toBeInViewport()
+
+  const scroll = await page.locator('.catalog-tree').evaluate((pane) => {
+    pane.scrollTop = 0
+    const before = window.scrollY
+    pane.scrollTop = pane.scrollHeight
+    return { top: pane.scrollTop, pageBefore: before, pageAfter: window.scrollY }
+  })
+  expect(scroll.top).toBeGreaterThan(0)
+  expect(scroll.pageAfter).toBe(scroll.pageBefore)
+})
+
 test('opens an object in a 3,000-dataset catalog and limits a filter that matches thousands', async ({ page }, testInfo) => {
   testInfo.setTimeout(60_000)
   await page.goto('/import')
@@ -210,10 +291,12 @@ test('opens an object in a 3,000-dataset catalog and limits a filter that matche
   await expect(tree(page).getByRole('treeitem')).toHaveCount(1 + 3_000)
 
   await filter(page).fill('json download')
+  // The filter is deferred, so on a slow runner filtering 3,000 datasets can take longer than the default wait.
   await expect(page.getByRole('status').filter({ hasText: 'match' })).toHaveText(
     '3,000 objects match. Showing the first 200: type more to narrow them down.',
+    { timeout: 15_000 },
   )
-  await expect(tree(page).getByRole('treeitem')).toHaveCount(1 + 200 * 2)
+  await expect(tree(page).getByRole('treeitem')).toHaveCount(1 + 200 * 2, { timeout: 15_000 })
   await filter(page).fill('water use 2995')
   await expect(tree(page).getByRole('treeitem')).toHaveText([
     'Generated catalog of 3,000 datasets',

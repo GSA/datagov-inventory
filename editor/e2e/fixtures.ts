@@ -28,9 +28,17 @@ export const test = base.extend<{ cspViolations: string[] }>({
 
 export { expect }
 
+/** Opens one of a long form's field groups, such as "Dates and versions", unless it is open already. */
+export async function openGroup(page: Page, name: string) {
+  const toggle = page.getByRole('button', { name: new RegExp(`^${name} · \\d+$`) })
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+}
+
 /** Waits until the current catalog's latest edit has committed to browser storage. */
 export async function expectCatalogSaved(page: Page) {
-  await expect(page.getByText(/· Saved$/)).toBeVisible()
+  const status = page.locator('.save-status')
+  await expect(status).toHaveText('Saved in browser')
 }
 
 /** WCAG 2.1 A and AA (ADR 0002), the rules #30 makes blocking. */

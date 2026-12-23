@@ -5,9 +5,10 @@ import { usesOf } from './catalog/uses'
 import { useValidationContext } from './validation/ValidationContext'
 import { count, isolate, labelOf } from './tree'
 import { editorPath } from './objectRoute'
+import type { SavedCatalogSummary } from './storage/CatalogRepository'
 
-export type SaveStatus = 'saved' | 'saving' | 'not-saved'
-export type RestoreResult = 'opened' | 'not-found'
+export type SaveStatus = 'saved' | 'saving' | 'error'
+export type RestoreResult = 'opened' | 'not-found' | 'locked'
 
 export interface CatalogContextValue {
   /** The working copy open in this tab, if any. */
@@ -16,16 +17,22 @@ export interface CatalogContextValue {
   createAndOpen: (catalog: CatalogWorkspace) => Promise<void>
   /** Loads and opens a workspace by stable id, or reports that browser storage has no match. */
   restoreAndOpen: (id: string) => Promise<RestoreResult>
+  /** Confirms the latest autosave before navigation leaves the current catalog. */
+  prepareToLeaveEditor: () => Promise<void>
+  /** Saves outstanding edits and releases this tab's ownership when it leaves the editor. */
+  leaveEditor: () => Promise<void>
+  /** Lists all working copies saved by this editor in this browser. */
+  listCatalogs: () => Promise<SavedCatalogSummary[]>
+  /** Deletes the identified browser-local working copies. */
+  deleteCatalogs: (ids: readonly string[]) => Promise<void>
+  /** Deletes every browser-local working copy. */
+  deleteAllCatalogs: () => Promise<void>
   /** Updates an existing object and queues the changed workspace for autosave. */
   updateObject: (id: string, updates: Partial<CatalogObject>) => void
-  /** Removes one object reference, records it for Undo, and queues autosave. */
+  /** Removes one object reference, retains the detached object, and queues autosave. */
   removeLink: (parentId: string, property: string, childId: string) => void
-  /** Deletes an object as graph rules allow, records it for Undo, and queues autosave. */
+  /** Deletes an object as graph rules allow and queues autosave. */
   deleteObject: (id: string) => void
-  /** Restores the most recent removal or deletion and queues autosave. */
-  undoRemoval: () => void
-  /** Whether one removal or deletion is currently available to undo. */
-  canUndo: boolean
   /** Adds an existing object to a field and queues autosave. `single` means the field holds one object, not a list. */
   linkObject: (parentId: string, property: string, childId: string, single: boolean) => void
   /** Creates and links a UUID-identified object, returns its id, and queues autosave. */
@@ -34,8 +41,10 @@ export interface CatalogContextValue {
   copyObject: (parentId: string, property: string, targetId: string) => string | undefined
   /** Current persistence state of the latest in-memory working copy. */
   saveStatus: SaveStatus
-  /** Failure from the latest autosave attempt, when `saveStatus` is `not-saved`. */
+  /** Failure from the latest autosave attempt, when `saveStatus` is `error`. */
   saveError?: Error
+  /** Whether opening browser storage is taking longer than usual. */
+  storageOpenDelayed: boolean
 }
 
 export const CatalogContext = createContext<CatalogContextValue | undefined>(undefined)

@@ -194,3 +194,27 @@ jobs:
       # (https://github.com/advisories/GHSA-fc5q-39xc-vjpf) don't block PRs.
       - name: Run npm audit
         run: npm audit --omit=dev --audit-level=moderate
+
+  deploy-development:
+    name: deploy to development space
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    environment:
+      name: development
+      url: https://inventory-editor-dev-datagov.app.cloud.gov
+    concurrency:
+      group: deploy-development
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true # the build bundles the DCAT-US schema from editor/schema/dcat-us
+
+      - name: Deploy via composite action
+        uses: ./.github/actions/deploy
+        with:
+          cf_space: development
+          cf_username: ${{ secrets.CF_SERVICE_USER }}
+          cf_password: ${{ secrets.CF_SERVICE_AUTH }}
+          app_url: https://inventory-editor-dev-datagov.app.cloud.gov

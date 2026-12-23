@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { CatalogObject, CatalogGraph } from './types'
-import { removeLink, deleteObject, undoRemoval, findParentLinks, updateObject, copyFor, createLinked, linkObject } from './edit'
+import { removeLink, deleteObject, findParentLinks, updateObject, copyFor, createLinked, linkObject } from './edit'
 import { usesOf } from './uses'
 
 const createObject = (
@@ -42,6 +42,46 @@ describe('updateObject', () => {
 
     expect(updateObject(catalog, 'catalog-root', { properties: { title: 'Same' } })).toBe(catalog)
     expect(updateObject(catalog, 'catalog-root', { properties: { title: 'Other' } })).not.toBe(catalog)
+  })
+
+  it('removes a field cleared to an empty string, keeping the others', () => {
+    const catalog = createCatalog([createObject('document', 'Document', { accessURL: 'not a url', title: 'Guide' })])
+
+    const result = updateObject(catalog, 'document', { properties: { accessURL: '' } })
+
+    expect(result.objects.get('document')?.properties).toEqual({ title: 'Guide' })
+    expect(catalog.objects.get('document')?.properties.accessURL).toBe('not a url')
+  })
+
+  it('keeps an empty string already there when it is saved unchanged', () => {
+    const catalog = createCatalog([createObject('document', 'Document', { accessURL: '' })])
+
+    expect(updateObject(catalog, 'document', { properties: { accessURL: '' } })).toBe(catalog)
+  })
+
+  it('drops blank items from a list field when it is saved', () => {
+    const catalog = createCatalog([createObject('dataset', 'Dataset', { keyword: ['air'] })])
+
+    const result = updateObject(catalog, 'dataset', { properties: { keyword: ['air', '', 'water'] } })
+
+    expect(result.objects.get('dataset')?.properties.keyword).toEqual(['air', 'water'])
+  })
+
+  it('removes a list field left with no items, keeping the others', () => {
+    const catalog = createCatalog([createObject('dataset', 'Dataset', { keyword: ['air'], title: 'Air' })])
+
+    const blanks = updateObject(catalog, 'dataset', { properties: { keyword: ['', ''] } })
+    const emptied = updateObject(catalog, 'dataset', { properties: { keyword: [] } })
+
+    expect(blanks.objects.get('dataset')?.properties).toEqual({ title: 'Air' })
+    expect(emptied.objects.get('dataset')?.properties).toEqual({ title: 'Air' })
+  })
+
+  it('keeps blank list items already there when the list is saved unchanged', () => {
+    const catalog = createCatalog([createObject('dataset', 'Dataset', { keyword: ['air', ''] })])
+    const keyword = catalog.objects.get('dataset')!.properties.keyword
+
+    expect(updateObject(catalog, 'dataset', { properties: { keyword } })).toBe(catalog)
   })
 })
 
@@ -99,22 +139,19 @@ describe('removeLink', () => {
     expect(result.catalog.objects.get('dataset-zero')?.singleLinks).toEqual([])
   })
 
-  it('returns removal record for undo', () => {
+  it('retains detached objects and their nested data without mutating the input', () => {
     const catalog = createCatalog([
       createObject('catalog-root', 'Catalog', {}, { dataset: ['dataset-zero', 'dataset-one'] }),
-      createObject('dataset-zero', 'Dataset', { title: 'Dataset 0' }),
+      createObject('dataset-zero', 'Dataset', { title: 'Dataset 0' }, { distribution: ['distribution'] }),
+      createObject('distribution', 'Distribution', { title: 'Nested data' }),
       createObject('dataset-one', 'Dataset', { title: 'Dataset 1' }),
     ])
 
-    const { undoRecord } = removeLink(catalog, 'catalog-root', 'dataset', 'dataset-zero')
-
-    expect(undoRecord).toMatchObject({
-      type: 'link',
-      parentId: 'catalog-root',
-      property: 'dataset',
-      childId: 'dataset-zero',
-      position: 0,
-    })
+    const { catalog: after } = removeLink(catalog, 'catalog-root', 'dataset', 'dataset-zero')
+    expect(after.objects.get('catalog-root')?.links.dataset).toEqual(['dataset-one'])
+    expect(after.objects.get('dataset-zero')).toBe(catalog.objects.get('dataset-zero'))
+    expect(after.objects.get('distribution')).toBe(catalog.objects.get('distribution'))
+    expect(catalog.objects.get('catalog-root')?.links.dataset).toEqual(['dataset-zero', 'dataset-one'])
   })
 })
 
@@ -149,165 +186,59 @@ describe('deleteObject', () => {
     expect(result.catalog.objects.get('dataset-one')?.links.contactPoint).toBeUndefined()
   })
 
-  it('recursively deletes child objects when parent deleted', () => {
-    const catalog = createCatalog([
-      createObject('catalog-root', 'Catalog', {}, { dataset: ['dataset-zero'] }),
-      createObject('dataset-zero', 'Dataset', { title: 'Dataset' }, {
-        distribution: ['distribution-zero', 'distribution-one']
-      }),
-      createObject('distribution-zero', 'Distribution', { title: 'Dist 0' }),
-      createObject('distribution-one', 'Distribution', { title: 'Dist 1' }),
-    ])
-
-    const result = deleteObject(catalog, 'dataset-zero')
-
-    expect(result.catalog.objects.has('dataset-zero')).toBe(false)
-    expect(result.catalog.objects.has('distribution-zero')).toBe(false)
-    expect(result.catalog.objects.has('distribution-one')).toBe(false)
-  })
-
-  it('does not delete shared child objects', () => {
+  it('retains all descendants for reuse when their ancestor is deleted', () => {
     const catalog = createCatalog([
       createObject('catalog-root', 'Catalog', {}, { dataset: ['dataset-zero', 'dataset-one'] }),
-      createObject('dataset-zero', 'Dataset', {}, { publisher: ['shared-organization'] }),
-      createObject('dataset-one', 'Dataset', {}, { publisher: ['shared-organization'] }),
+      createObject('dataset-zero', 'Dataset', { title: 'Dataset' }, {
+        distribution: ['distribution-zero', 'distribution-one'], publisher: ['shared-organization'],
+      }),
+      createObject('dataset-one', 'Dataset', { title: 'Another Dataset' }, { publisher: ['shared-organization'] }),
+      createObject('distribution-zero', 'Distribution', { title: 'Dist 0' }, { checksum: ['checksum-zero'] }),
+      createObject('distribution-one', 'Distribution', { title: 'Dist 1' }),
+      createObject('checksum-zero', 'Checksum', { algorithm: 'sha256' }),
       createObject('shared-organization', 'Organization', { name: 'Shared Org' }),
     ])
 
     const result = deleteObject(catalog, 'dataset-zero')
 
     expect(result.catalog.objects.has('dataset-zero')).toBe(false)
-    expect(result.catalog.objects.has('shared-organization')).toBe(true)
-    expect(result.catalog.objects.get('dataset-one')?.links.publisher).toEqual(['shared-organization'])
+    expect(result.catalog.objects.get('catalog-root')?.links.dataset).toEqual(['dataset-one'])
+    for (const id of ['dataset-one', 'distribution-zero', 'distribution-one', 'checksum-zero', 'shared-organization']) {
+      expect(result.catalog.objects.get(id)).toBe(catalog.objects.get(id))
+    }
+    const reused = linkObject(result.catalog, 'dataset-one', 'distribution', 'distribution-zero')
+    expect(reused.objects.get('dataset-one')?.links.distribution).toEqual(['distribution-zero'])
   })
 
-  it('returns undo record with object data and all parent links', () => {
+  it('removes repeated references across fields and disconnected parents while preserving other links', () => {
     const catalog = createCatalog([
-      createObject('catalog-root', 'Catalog', {}, { dataset: ['dataset-zero', 'dataset-one'] }),
-      createObject('dataset-zero', 'Dataset', { title: 'First' }, {
-        contactPoint: ['shared-contact']
+      createObject('catalog-root', 'Catalog', {}, { dataset: ['parent'] }),
+      createObject('parent', 'Dataset', {}, {
+        hasPart: ['other', 'selected', 'selected', 'other', 'selected'],
+        previousVersion: ['selected'],
+        hasCurrentVersion: ['other'],
       }),
-      createObject('dataset-one', 'Dataset', { title: 'Second' }, {
-        contactPoint: ['shared-contact']
-      }),
-      createObject('shared-contact', 'Kind', { fn: 'Shared Contact' }),
+      createObject('selected', 'Dataset', {}, { distribution: ['child'] }),
+      createObject('other', 'Dataset'),
+      createObject('child', 'Distribution'),
+      createObject('disconnected', 'Dataset', {}, { source: ['selected', 'other'] }),
     ])
+    catalog.objects.get('parent')!.singleLinks = ['previousVersion', 'hasCurrentVersion']
 
-    const { undoRecord } = deleteObject(catalog, 'shared-contact')
+    const { catalog: deleted } = deleteObject(catalog, 'selected')
 
-    expect(undoRecord.type).toBe('object')
-    expect(undoRecord.object).toMatchObject({
-      id: 'shared-contact',
-      dcatClass: 'Kind',
-      properties: { fn: 'Shared Contact' },
-    })
-    expect(undoRecord.parentLinks).toEqual([
-      { parentId: 'dataset-zero', property: 'contactPoint', position: 0 },
-      { parentId: 'dataset-one', property: 'contactPoint', position: 0 },
-    ])
-  })
-})
-
-describe('undoRemoval', () => {
-  it('restores removed link to parent at original position', () => {
-    const catalog = createCatalog([
-      createObject('catalog-root', 'Catalog', {}, { dataset: ['dataset-one'] }),
-      createObject('dataset-zero', 'Dataset', { title: 'Dataset 0' }),
-      createObject('dataset-one', 'Dataset', { title: 'Dataset 1' }),
-    ])
-
-    const undoRecord = {
-      type: 'link' as const,
-      parentId: 'catalog-root',
-      property: 'dataset',
-      childId: 'dataset-zero',
-      position: 0,
-      wasSingleLink: false,
-    }
-
-    const result = undoRemoval(catalog, undoRecord)
-
-    expect(result.objects.get('catalog-root')?.links.dataset).toEqual([
-      'dataset-zero',
-      'dataset-one'
-    ])
+    expect(deleted.objects.get('parent')?.links).toEqual({ hasPart: ['other', 'other'], hasCurrentVersion: ['other'] })
+    expect(deleted.objects.get('parent')?.singleLinks).toEqual(['hasCurrentVersion'])
+    expect(deleted.objects.get('disconnected')?.links.source).toEqual(['other'])
+    expect(deleted.objects.get('child')).toBe(catalog.objects.get('child'))
+    expect(deleted.objects.has('selected')).toBe(false)
   })
 
-  it('restores singleLinks when undoing single-link removal', () => {
-    const catalog = createCatalog([
-      createObject('catalog-root', 'Catalog', {}, { dataset: ['dataset-zero'] }),
-      createObject('dataset-zero', 'Dataset', {}, {}),
-      createObject('organization-zero', 'Organization', { name: 'Org' }),
-    ])
+  it('rejects deletion of an object that does not exist', () => {
+    const catalog = createCatalog([createObject('catalog-root', 'Catalog')])
 
-    const undoRecord = {
-      type: 'link' as const,
-      parentId: 'dataset-zero',
-      property: 'publisher',
-      childId: 'organization-zero',
-      position: 0,
-      wasSingleLink: true,
-    }
-
-    const result = undoRemoval(catalog, undoRecord)
-
-    expect(result.objects.get('dataset-zero')?.links.publisher).toEqual(['organization-zero'])
-    expect(result.objects.get('dataset-zero')?.singleLinks).toContain('publisher')
-  })
-
-  it('restores deleted object and all parent links', () => {
-    const catalog = createCatalog([
-      createObject('catalog-root', 'Catalog', {}, { dataset: ['dataset-zero', 'dataset-one'] }),
-      createObject('dataset-zero', 'Dataset', {}, { contactPoint: [] }),
-      createObject('dataset-one', 'Dataset', {}, { contactPoint: [] }),
-    ])
-
-    const undoRecord = {
-      type: 'object' as const,
-      object: createObject('shared-contact', 'Kind', { fn: 'Shared Contact' }),
-      children: [],
-      parentLinks: [
-        { parentId: 'dataset-zero', property: 'contactPoint', position: 0 },
-        { parentId: 'dataset-one', property: 'contactPoint', position: 0 },
-      ],
-    }
-
-    const result = undoRemoval(catalog, undoRecord)
-
-    expect(result.objects.has('shared-contact')).toBe(true)
-    expect(result.objects.get('shared-contact')).toMatchObject({
-      id: 'shared-contact',
-      dcatClass: 'Kind',
-      properties: { fn: 'Shared Contact' },
-    })
-    expect(result.objects.get('dataset-zero')?.links.contactPoint).toEqual(['shared-contact'])
-    expect(result.objects.get('dataset-one')?.links.contactPoint).toEqual(['shared-contact'])
-  })
-
-  it('restores deleted object with its children', () => {
-    const catalog = createCatalog([
-      createObject('catalog-root', 'Catalog', {}, { dataset: [] }),
-    ])
-
-    const deletedDataset = createObject('dataset-zero', 'Dataset', { title: 'Dataset' }, {
-      distribution: ['distribution-zero']
-    })
-    const deletedDist = createObject('distribution-zero', 'Distribution', { title: 'Dist' })
-
-    const undoRecord = {
-      type: 'object' as const,
-      object: deletedDataset,
-      children: [deletedDist],
-      parentLinks: [
-        { parentId: 'catalog-root', property: 'dataset', position: 0 },
-      ],
-    }
-
-    const result = undoRemoval(catalog, undoRecord)
-
-    expect(result.objects.has('dataset-zero')).toBe(true)
-    expect(result.objects.has('distribution-zero')).toBe(true)
-    expect(result.objects.get('catalog-root')?.links.dataset).toEqual(['dataset-zero'])
+    expect(() => deleteObject(catalog, 'missing')).toThrow('Object missing not found')
+    expect([...catalog.objects.keys()]).toEqual(['catalog-root'])
   })
 })
 

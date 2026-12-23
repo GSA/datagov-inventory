@@ -25,7 +25,7 @@ export default defineConfig({
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data:",
         "font-src 'self' data:",
-        "connect-src 'self' ws: wss:",
+        "connect-src 'self' ws: wss: https://harvest.data.gov",
         "frame-ancestors 'none'",
         "base-uri 'self'",
         "form-action 'self'"
@@ -35,7 +35,7 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     // Maps without the sourceMappingURL comment: DevTools would fetch them, and the CSP's
-    // connect-src 'none' blocks that.
+    // connect-src, which allows only the validator, not 'self', blocks that.
     sourcemap: 'hidden',
     rollupOptions: {
       output: {

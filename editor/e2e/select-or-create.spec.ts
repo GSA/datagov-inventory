@@ -1,7 +1,7 @@
 /** Select an existing object or create a new one from any class-valued field (#25): no dialogs, one form at a time. */
 import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
-import { test, expect, expectCatalogSaved } from './fixtures'
+import { test, expect, expectCatalogSaved, openGroup } from './fixtures'
 
 async function loadSample(page: Page) {
   await page.goto('/import')
@@ -150,6 +150,7 @@ test('creates a new object in place of the form, three levels deep, and comes ba
   const distributionTitle = page.getByRole('textbox', { name: /^Title/ })
   await distributionTitle.fill('Readings as Parquet')
   await distributionTitle.blur()
+  await openGroup(page, 'Distributions and services')
 
   // Another level down, then back up one level at a time; each Back lands on the row of the object it came from.
   await field(page, 'Checksum').getByRole('button', { name: 'Create new Checksum' }).click()
@@ -182,6 +183,7 @@ test('restores newly created nested objects and their links after reload', async
   const title = page.getByRole('textbox', { name: /^Title/ })
   await title.fill('Persistent Parquet')
   await title.blur()
+  await openGroup(page, 'Distributions and services')
   await field(page, 'Checksum').getByRole('button', { name: 'Create new Checksum' }).click()
   await expectCatalogSaved(page)
 
@@ -230,6 +232,7 @@ test('leaves a long list with Tab, and the caret keys leave the options', async 
   await page.goto('/import')
   await page.getByLabel('Paste JSON').fill(JSON.stringify({ '@type': 'Catalog', title: 'Many', dataset: datasets }))
   await page.getByRole('button', { name: 'Load pasted JSON' }).click()
+  await openGroup(page, 'People and organizations')
   const picker = field(page, 'Contact point').getByRole('combobox')
   await expect(picker).toHaveAccessibleName('Add an existing Contact to Contact point')
 
@@ -344,20 +347,6 @@ test('goes back to the place it came from when an object is used in several', as
   await expect(field(page, 'Distribution').getByRole('link', { name: 'Untitled Distribution' })).toBeFocused()
 })
 
-test('ends the undo of a removal once something is added', async ({ page }) => {
-  await loadSample(page)
-  await page.getByRole('treeitem', { name: /^Air quality readings/ }).click()
-  await field(page, 'Distribution').getByRole('link', { name: 'Readings API' }).click()
-  await page.getByRole('button', { name: 'Delete object' }).click()
-  const undo = page.getByRole('button', { name: 'Undo' })
-  await expect(undo).toBeEnabled()
-
-  await page.getByRole('treeitem', { name: /^Air quality readings/ }).click()
-  await field(page, 'Distribution').getByRole('button', { name: /^Create new Distribution/ }).click()
-  await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}\/distribution\/[A-Za-z0-9_-]{22}$/)
-  await expect(undo).toBeDisabled()
-})
-
 test('exports every object added to a list field that was read as one object', async ({ page }) => {
   await page.goto('/import')
   await page.getByLabel('Paste JSON').fill(
@@ -389,6 +378,7 @@ test('counts only places still in the catalog, and keeps focus in a field emptie
   await page.getByRole('button', { name: 'Places and copy options' }).click()
   await page.getByRole('link', { name: 'Example Agency Catalog › Publisher' }).click()
   await field(page, 'Dataset').getByRole('button', { name: 'Remove Air quality readings from Dataset' }).click()
+  await field(page, 'Dataset').getByRole('button', { name: 'Remove from field', exact: true }).click()
   await expect(field(page, 'Dataset').getByRole('button', { name: /^Create new Dataset/ })).toBeFocused()
   await expect(field(page, 'Dataset').getByRole('status')).toHaveText(`Removed ${iso('Air quality readings')} from Dataset.`)
   await expect(field(page, 'Publisher').getByText(/^Organization · Used in/)).toHaveCount(0)

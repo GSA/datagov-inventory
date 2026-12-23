@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Alert, AlertHeading, AlertText, Button, ButtonGroup } from '@trussworks/react-uswds'
+import { Accordion, Alert, AlertHeading, AlertText, Button, ButtonGroup, Icon } from '@trussworks/react-uswds'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import type { CatalogObject, CatalogWorkspace } from './catalog/types'
 import { getFormModel } from './schema'
@@ -7,14 +7,40 @@ import { useCatalog, usePageTitle } from './session'
 import { findParentLinks } from './catalog/edit'
 import { CatalogTree } from './CatalogTree'
 import { ObjectForm } from './ObjectForm'
-import { classLabel, fieldLabel } from './labels'
+import { classLabel, fieldLabel, saveStatusLabels } from './labels'
 import { ancestorIds, count, labelOf, parentsOf } from './tree'
-import { catalogPath, editorAddress, editorPath } from './objectRoute'
+import { editorAddress, editorPath } from './objectRoute'
 import { useValidation } from './validation/useValidation'
 import { ValidationSummary } from './validation/ValidationSummary'
 import { CatalogCheckStatus } from './validation/CatalogCheckStatus'
 import { useDelayedFlag } from './validation/useDelayedFlag'
 import { ExportWarningDialog } from './validation/ExportWarningDialog'
+import { storageErrorHelp, type StorageErrorHelp } from './storageErrorHelp'
+import { StorageOpenDelayNotice } from './StorageOpenDelayNotice'
+import { FOLD_OVER } from './useFold'
+import { useValidatorApiCheck } from './validatorApi/useValidatorApiCheck'
+import { ValidatorApiResults } from './validatorApi/ValidatorApiResults'
+import {
+  CATALOG_EDIT_LOCK_UNAVAILABLE_MESSAGE,
+  CatalogEditLockUnavailableError,
+} from './storage/CatalogEditLock'
+import type { ValidatorApiResult } from './validatorApi/types'
+import { useRequiredFieldsCheck } from './validation/useRequiredFieldsCheck'
+import { MissingRequiredFields } from './validation/MissingRequiredFields'
+import type { MissingRequired } from './validation/requiredFields'
+
+function dataGovStatusOf(result: ValidatorApiResult) {
+  if (result.outcome === 'unavailable') return 'Data.gov validator: validation unavailable.'
+  if (result.outcome === 'refused') return 'Data.gov validator: could not check this catalog.'
+  const errors = result.errors.length
+  return `Data.gov validator: ${errors ? `${count(errors)} ${errors === 1 ? 'error' : 'errors'}` : 'no errors'} found.`
+}
+
+function requiredStatusOf(missing: MissingRequired[]) {
+  const fields = missing.reduce((sum, object) => sum + object.fields.length, 0)
+  if (fields === 0) return 'No required fields are missing.'
+  return `${count(fields)} required ${fields === 1 ? 'field is' : 'fields are'} missing.`
+}
 
 /** A link to an object. */
 function ObjectLink({
@@ -74,15 +100,15 @@ function Breadcrumb({
   )
 }
 
-/** Deletes the open object. One used in several places asks first, in place (no dialog), listing the places. */
+/** Delete an object from the open catalog after confirmation. */
 function DeleteObject({ object, open }: { object: CatalogObject; open: CatalogWorkspace }) {
   const { deleteObject } = useCatalog()
   const catalog = open.catalog
   const navigate = useNavigate()
-  const [places, setPlaces] = useState<{ key: string; parent: string; field: string }[]>()
+  const [parentReferences, setParentReferences] = useState<{ key: string; parentLabel: string; fieldLabel: string }[]>()
   const deleteButton = useRef<HTMLButtonElement>(null)
-  const confirming = places !== undefined
-  // Focus follows the question: to its heading when it opens, and back to Delete when it is cancelled.
+  const confirming = parentReferences !== undefined
+  // Focus starts on the confirmation heading and returns to Delete when the object is kept.
   const opened = useRef(false)
   useEffect(() => {
     if (confirming) document.getElementById('delete-heading')?.focus()
@@ -93,56 +119,62 @@ function DeleteObject({ object, open }: { object: CatalogObject; open: CatalogWo
   const handleDeleteClick = () => {
     const parentLinks = findParentLinks(catalog, object.id)
 
-    if (parentLinks.length <= 1) {
-      const firstParentId = parentLinks[0]?.parentId || catalog.rootId
-      deleteObject(object.id)
-      const firstParent = catalog.objects.get(firstParentId)
-      navigate({
-        to: '/editor/$',
-        params: {
-          _splat: editorPath(open, firstParent ?? open.catalog.objects.get(open.catalog.rootId)!),
-        },
-      })
-    } else {
-      setPlaces(
-        parentLinks.map((link) => {
-          const parent = catalog.objects.get(link.parentId)!
-          return { key: `${link.parentId} ${link.property} ${link.position}`, parent: labelOf(parent), field: fieldLabel(link.property) }
-        }),
-      )
-    }
+    setParentReferences(
+      parentLinks.map((link) => {
+        const parent = catalog.objects.get(link.parentId)!
+        return { key: `${link.parentId} ${link.property} ${link.position}`, parentLabel: labelOf(parent), fieldLabel: fieldLabel(link.property) }
+      }),
+    )
   }
 
   const handleConfirmDelete = () => {
+    const firstParentId = findParentLinks(catalog, object.id)[0]?.parentId ?? catalog.rootId
+    // Navigate to catalog root if deleted object was shared
+    const destination = parentReferences && parentReferences.length > 1 ? catalog.rootId : firstParentId
     deleteObject(object.id)
-    setPlaces(undefined)
-    navigate({ to: '/editor/$', params: { _splat: catalogPath(open.id) } })
+    setParentReferences(undefined)
+    navigate({ to: '/editor/$', params: { _splat: editorPath(open, catalog.objects.get(destination)!) } })
   }
+
+  const placeList = parentReferences && (
+    <ul className="usa-list">
+      {parentReferences.map((reference) => (
+        <li key={reference.key}><bdi>{reference.parentLabel}</bdi> › {reference.fieldLabel}</li>
+      ))}
+    </ul>
+  )
 
   return (
     <div className="maxw-tablet margin-top-5 padding-top-3 border-top-1px border-base-lighter">
       {confirming ? (
         <Alert type="warning" className="margin-top-0">
           <AlertHeading level="h3" id="delete-heading" tabIndex={-1}>
-            Delete this shared object?
+            {parentReferences.length > 1 ? 'Delete this shared object?' : 'Delete this object?'}
           </AlertHeading>
-          <AlertText>
-            <bdi>{labelOf(object)}</bdi> is used in {count(places.length)} places:
-          </AlertText>
-          <ul className="usa-list">
-            {places.map((place) => (
-              <li key={place.key}>
-                <bdi>{place.parent}</bdi> › {place.field}
-              </li>
-            ))}
-          </ul>
-          <AlertText>Deleting it removes it from all of them. Undo, at the top of the page, puts it back.</AlertText>
+          {parentReferences.length > 1 ? (
+            <>
+              <AlertText><strong><bdi>{labelOf(object)}</bdi></strong> is used in {count(parentReferences.length)} places:</AlertText>
+              {/* Folded when there are many, as "Used in" folds them; the line above gives the count. */}
+              {parentReferences.length > FOLD_OVER ? (
+                <Accordion
+                  bordered={false}
+                  items={[{ id: 'delete-places', title: 'Places', headingLevel: 'h4', expanded: false, content: placeList }]}
+                />
+              ) : (
+                placeList
+              )}
+              <AlertText>Deleting it removes it from all of them.</AlertText>
+            </>
+          ) : (
+            <AlertText><strong><bdi>{labelOf(object)}</bdi></strong> is not used anywhere else in this catalog.</AlertText>
+          )}
+
           <ButtonGroup className="margin-top-2">
-            <Button type="button" secondary onClick={handleConfirmDelete}>
-              Delete from all {count(places.length)} places
+            <Button type="button" outline onClick={() => setParentReferences(undefined)}>
+              Keep object
             </Button>
-            <Button type="button" outline onClick={() => setPlaces(undefined)}>
-              Cancel
+            <Button type="button" secondary onClick={handleConfirmDelete}>
+              {parentReferences.length > 1 ? `Delete from all ${count(parentReferences.length)} places` : 'Delete object'}
             </Button>
           </ButtonGroup>
         </Alert>
@@ -194,11 +226,11 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
   const root = objects.get(rootId)!
   const object = objects.get(id)
   const parents = useMemo(() => parentsOf(open.catalog), [open.catalog])
-  const { undoRemoval, canUndo, saveStatus, saveError } = useCatalog()
+  const { saveStatus, saveError } = useCatalog()
   const [exportStatus, setExportStatus] = useState<{ type: 'success' | 'error'; message: string }>()
   const [showExportWarning, setShowExportWarning] = useState(false)
   const { validateCatalog, catalogSummary, isReady } = useValidation()
-  // The last check of this catalog. Any change since (an edit, link, create, copy, delete or undo) makes a new graph,
+  // The last check of this catalog. Any change since (an edit, link, create, copy or delete) makes a new graph,
   // so comparing the two is enough to tell it is out of date.
   const check = catalogSummary?.catalogId === open.id ? catalogSummary : undefined
   const checkIsStale = check !== undefined && check.catalog !== open.catalog
@@ -209,7 +241,17 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
   // "Validating…" only if a check runs past 400 ms, and then for at least 500 ms, so it neither flashes nor blinks.
   const showValidating = useDelayedFlag(isValidatingCatalog, 400, 500)
   const [validationResult, setValidationResult] = useState('')
+  const dataGov = useValidatorApiCheck(open.catalog)
+  const showChecking = useDelayedFlag(dataGov.checking, 400, 500)
+  const [dataGovStatus, setDataGovStatus] = useState('')
+  const required = useRequiredFieldsCheck(open.catalog)
+  const showRequiredChecking = useDelayedFlag(required.checking, 400, 500)
+  const [showRequiredFields, setShowRequiredFields] = useState(false)
+  const [requiredStatus, setRequiredStatus] = useState('')
   const navigate = useNavigate()
+  const openObject = (objectId: string) => {
+    navigate({ to: '/editor/$', params: { _splat: editorPath(open, objects.get(objectId)!) } })
+  }
 
   usePageTitle(object ? `${labelOf(object)} (${classLabel(object.dcatClass)})` : 'Not found')
 
@@ -228,6 +270,32 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
       setValidationResult('Validation could not finish. Try again.')
     } finally {
       setIsValidatingCatalog(false)
+    }
+  }
+
+  const handleCheckWithDataGov = async () => {
+    if (dataGov.checking || showChecking || dataGov.coolingDown) return
+    setDataGovStatus('')
+    try {
+      setDataGovStatus(dataGovStatusOf(await dataGov.check()))
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) throw error
+    }
+  }
+
+  const handleRequiredFields = async () => {
+    if (required.checking || showRequiredChecking) return
+    if (showRequiredFields) {
+      setShowRequiredFields(false)
+      return
+    }
+    setRequiredStatus('')
+    try {
+      setRequiredStatus(requiredStatusOf(await required.check()))
+      setShowRequiredFields(true)
+    } catch (error) {
+      console.error('Required fields check failed:', error)
+      setRequiredStatus('The required fields check could not finish. Try again.')
     }
   }
 
@@ -286,32 +354,27 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
 
   return (
     <>
+      <AllCatalogsLink />
       <h1 tabIndex={-1} className="text-break margin-bottom-0">
         <bdi>{labelOf(root)}</bdi>
       </h1>
       <p className="margin-top-1 text-base-dark">
-        From <bdi>{open.sourceName}</bdi> · {count(objects.size)} {objects.size === 1 ? 'object' : 'objects'} ·{' '}
+        From <bdi>{open.sourceName}</bdi> · {count(objects.size)} {objects.size === 1 ? 'object' : 'objects'}
         {/* Kept on one line, so a phone never splits the count from what it counts. */}
         {open.merged ? (
           <>
+            {' '}
+            ·{' '}
             <span className="text-no-wrap">
               {count(open.merged)} identical {open.merged === 1 ? 'copy' : 'copies'} merged
-            </span>{' '}
-            ·{' '}
+            </span>
           </>
         ) : null}
-        Open in this browser only (nothing is uploaded) ·{' '}
-        {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? 'Saved' : 'Not saved'}
       </p>
-      {saveError && (
-        <Alert type="error" slim role="alert" className="margin-top-2">
-          <AlertText>Your latest changes could not be saved in this browser. {saveError.message}</AlertText>
-        </Alert>
-      )}
       {/* The actions, and the last check's status beside them (under them, on a phone). */}
       <div className="display-flex flex-wrap flex-align-center margin-top-105">
         {/* ButtonGroup wraps each child in an item, so the optional button is left out of the list rather than rendered as false. */}
-        {/* In a row that wraps, even on phones, where USWDS would stack three full-width buttons above the tree. */}
+        {/* In a row that wraps, even on phones, where USWDS would stack four full-width buttons above the tree. */}
         <ButtonGroup className="catalog-actions flex-row flex-wrap margin-right-2">
           {[
             <Button key="export" type="button" onClick={initiateExport}>
@@ -326,7 +389,7 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
                     aria-disabled={showValidating || undefined}
                     outline
                   >
-                    {/* Both labels hold the space, so the button keeps its width and Undo stays put. */}
+                    {/* Both labels hold the space, so the button keeps its width. */}
                     <span className="stacked-labels">
                       <span className={showValidating ? 'stacked-labels__off' : undefined}>Validate catalog</span>
                       <span className={showValidating ? undefined : 'stacked-labels__off'}>Validating…</span>
@@ -334,8 +397,41 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
                   </Button>,
                 ]
               : []),
-            <Button key="undo" type="button" onClick={undoRemoval} disabled={!canUndo} outline>
-              Undo
+            ...(required.isReady
+              ? [
+                  <Button
+                    key="required-fields"
+                    type="button"
+                    onClick={handleRequiredFields}
+                    aria-disabled={showRequiredChecking || undefined}
+                    aria-expanded={showRequiredFields}
+                    aria-controls={showRequiredFields ? 'required-fields' : undefined}
+                    outline
+                  >
+                    <span className="stacked-labels">
+                      <span className={showRequiredChecking || showRequiredFields ? 'stacked-labels__off' : undefined}>
+                        Show missing required fields
+                      </span>
+                      <span className={!showRequiredChecking && showRequiredFields ? undefined : 'stacked-labels__off'}>
+                        Hide missing required fields
+                      </span>
+                      <span className={showRequiredChecking ? undefined : 'stacked-labels__off'}>Checking…</span>
+                    </span>
+                  </Button>,
+                ]
+              : []),
+            <Button
+              key="data-gov"
+              type="button"
+              onClick={handleCheckWithDataGov}
+              aria-disabled={showChecking || dataGov.coolingDown || undefined}
+              aria-describedby="data-gov-hint"
+              outline
+            >
+              <span className="stacked-labels">
+                <span className={showChecking ? 'stacked-labels__off' : undefined}>Check with Data.gov</span>
+                <span className={showChecking ? undefined : 'stacked-labels__off'}>Checking…</span>
+              </span>
             </Button>,
           ]}
         </ButtonGroup>
@@ -350,11 +446,22 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
           />
         )}
       </div>
+      <p id="data-gov-hint" className="usa-hint margin-top-1 margin-bottom-0">
+        {dataGov.coolingDown
+          ? 'Wait a minute, then check with Data.gov again.'
+          : 'Check with Data.gov sends this catalog to the Data.gov validator at harvest.data.gov.'}
+      </p>
       {/* One polite announcement when a slow check starts, and one when any check ends; never a progress bar in the page.
           An out-of-date result is cleared, which announces nothing, so it is not read later as current. */}
       <p role="status" className="usa-sr-only">
         {isValidatingCatalog && showValidating ? 'Validating catalog…' : checkIsStale ? '' : validationResult}
       </p>
+      <div role="status" className="usa-sr-only">
+        {dataGov.checking && showChecking ? 'Checking with Data.gov…' : dataGov.stale ? '' : dataGovStatus}
+      </div>
+      <div role="status" className="usa-sr-only">
+        {required.checking && showRequiredChecking ? 'Checking required fields…' : required.stale ? '' : requiredStatus}
+      </div>
       {check && !check.valid && showValidationSummary && (
         <ValidationSummary
           id="validation-results"
@@ -365,11 +472,23 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
             const object = objects.get(objectId)
             return object ? [{ objectId, objectType, errors, label: labelOf(object) }] : []
           })}
-          onNavigateToObject={(objectId) => {
-            navigate({ to: '/editor/$', params: { _splat: editorPath(open, objects.get(objectId)!) } })
-          }}
+          onNavigateToObject={openObject}
         />
       )}
+      {showRequiredFields && required.missing && (
+        <MissingRequiredFields
+          id="required-fields"
+          timestamp={required.timestamp!}
+          stale={required.stale}
+          // Labels as they are now, of the objects missing fields at the check that still exist.
+          objects={required.missing.flatMap(({ objectId, objectType, fields }) => {
+            const object = objects.get(objectId)
+            return object ? [{ objectId, objectType, fields, label: labelOf(object) }] : []
+          })}
+          onNavigateToObject={openObject}
+        />
+      )}
+      {dataGov.result && <ValidatorApiResults result={dataGov.result} stale={dataGov.stale} />}
       {check && (
         <ExportWarningDialog
           isOpen={showExportWarning}
@@ -390,17 +509,40 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
         </Alert>
       )}
       <div className="grid-row grid-gap-lg margin-top-3">
-        <nav aria-labelledby="tree-heading" className="editor-nav tablet:grid-col-5 desktop:grid-col-4">
-          <h2 id="tree-heading" className="font-sans-md margin-top-0">
-            Catalog contents
-          </h2>
-          <CatalogTree
-            catalog={open.catalog}
-            pathFor={(objectId) => editorPath(open, open.catalog.objects.get(objectId)!)}
-            parents={parents}
-            selectedId={id}
-          />
-        </nav>
+        <div className="editor-nav tablet:grid-col-5 desktop:grid-col-4">
+          <div className="display-flex flex-row flex-wrap flex-align-center">
+            <h2 id="tree-heading" className="font-sans-md margin-y-0 margin-right-1">
+              Catalog contents
+            </h2>
+            <span className="save-status text-base-dark display-flex flex-align-center">
+              {/* Keep the icon slot the same size so saving does not move the tree below this row. */}
+              <span aria-hidden="true" className="display-inline-flex flex-align-center flex-justify-center flex-none width-3 height-3 margin-right-05">
+                {saveStatus === 'saved' && (
+                  <Icon.Check aria-hidden="true" focusable={false} size={3} className="text-success-dark" />
+                )}
+                {saveStatus === 'error' && (
+                  <Icon.Close aria-hidden="true" focusable={false} size={3} className="text-error-dark" />
+                )}
+              </span>
+              {saveStatusLabels[saveStatus]}
+            </span>
+          </div>
+          {saveError && (
+            <Alert type="error" slim role="alert" className="margin-top-0">
+              <AlertText>
+                Your latest changes could not be saved in this browser. {storageErrorHelp(saveError)?.guidance ?? saveError.message}
+              </AlertText>
+            </Alert>
+          )}
+          <nav aria-labelledby="tree-heading" className="catalog-tree-panel">
+            <CatalogTree
+              catalog={open.catalog}
+              pathFor={(objectId) => editorPath(open, open.catalog.objects.get(objectId)!)}
+              parents={parents}
+              selectedId={id}
+            />
+          </nav>
+        </div>
         <div className="tablet:grid-col-7 desktop:grid-col-8 margin-top-4 tablet:margin-top-0 tablet:padding-top-2">
           {object ? (
             <ObjectDetail key={object.id} object={object} open={open} parents={parents} />
@@ -421,71 +563,121 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
   )
 }
 
-/** The generic `/editor` entry point when this tab has no working catalog. */
-function NoCatalog() {
-  usePageTitle('No catalog open')
+function AllCatalogsLink() {
   return (
-    <>
-      <h1 tabIndex={-1}>No catalog open</h1>
-      <p>
-        The editor keeps your catalog in this browser tab only, so it closes when you reload or leave. Import it again
-        to create a new working copy.
-      </p>
-      <Link to="/import" className="usa-button">
-        Import a catalog
-      </Link>
-    </>
+    <Link to="/" className="usa-link display-inline-flex flex-align-center gap-05 margin-top-1">
+      <Icon.ArrowBack aria-hidden="true" focusable={false} size={3} />
+      All catalogs
+    </Link>
   )
 }
 
 /** A well-formed catalog address with no matching catalog in this browser's storage. */
 function CatalogNotFound() {
+  const heading = useRef<HTMLHeadingElement>(null)
   usePageTitle('Catalog not found')
+  useEffect(() => heading.current?.focus(), [])
   return (
     <>
-      <h1 tabIndex={-1}>Catalog not found in this browser</h1>
+      <AllCatalogsLink />
+      <h1 ref={heading} tabIndex={-1}>Catalog not found in this browser</h1>
       <p>
         This address identifies a specific catalog, but it is not available in this browser. It may belong to another
         browser or device, or its site data may have been cleared.
       </p>
-      <Link to="/import" className="usa-button">
-        Import a catalog
-      </Link>
     </>
   )
 }
 
-function CatalogStorageUnavailable() {
-  usePageTitle('Browser storage unavailable')
+const STORAGE_UNAVAILABLE: StorageErrorHelp = {
+  heading: 'Browser storage unavailable',
+  guidance: 'Reload the page or import a recovery copy.',
+}
+
+function CatalogStorageUnavailable({ error }: { error: unknown }) {
+  const { heading, guidance } = storageErrorHelp(error) ?? STORAGE_UNAVAILABLE
+  usePageTitle(heading)
   return (
     <>
-      <h1 tabIndex={-1}>Browser storage unavailable</h1>
-      <p>The editor could not read this catalog from browser storage. Reload the page or import a recovery copy.</p>
-      <Link to="/import" className="usa-button">
-        Import a catalog
-      </Link>
+      <AllCatalogsLink />
+      <h1 tabIndex={-1}>{heading}</h1>
+      <p>The editor could not read this catalog from browser storage. {guidance}</p>
+    </>
+  )
+}
+
+function CatalogAlreadyBeingEdited({ onRetry }: { onRetry: () => void }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  usePageTitle('Catalog already being edited')
+  useEffect(() => heading.current?.focus(), [])
+  return (
+    <>
+      <AllCatalogsLink />
+      <h1 ref={heading} tabIndex={-1}>Catalog already being edited</h1>
+      <Alert type="warning" role="alert">
+        <AlertText>This catalog is already being edited in another tab. Close that editor before editing here.</AlertText>
+      </Alert>
+      <ButtonGroup className="margin-top-2">
+        <Button type="button" onClick={onRetry}>Try again</Button>
+      </ButtonGroup>
+    </>
+  )
+}
+
+function CatalogEditingUnavailable() {
+  const heading = useRef<HTMLHeadingElement>(null)
+  usePageTitle('Catalog editing unavailable')
+  useEffect(() => heading.current?.focus(), [])
+  return (
+    <>
+      <AllCatalogsLink />
+      <h1 ref={heading} tabIndex={-1}>Catalog editing unavailable</h1>
+      <Alert type="error" role="alert">
+        <AlertText>{CATALOG_EDIT_LOCK_UNAVAILABLE_MESSAGE}</AlertText>
+      </Alert>
     </>
   )
 }
 
 function RestoreCatalog({ catalogId }: { catalogId: string }) {
-  const { restoreAndOpen } = useCatalog()
-  const [state, setState] = useState<'loading' | 'missing' | 'error'>('loading')
+  const { restoreAndOpen, storageOpenDelayed } = useCatalog()
+  const [state, setState] = useState<'loading' | 'locked' | 'missing' | 'unavailable' | { error: unknown }>('loading')
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let active = true
     restoreAndOpen(catalogId).then(
       (result) => {
-        if (!active) return
-        if (result === 'not-found') setState('missing')
+        if (active && result !== 'opened') setState(result === 'locked' ? 'locked' : 'missing')
       },
-      () => active && setState('error'),
+      (error: unknown) => {
+        if (!active) return
+        setState(error instanceof CatalogEditLockUnavailableError ? 'unavailable' : { error })
+      },
     )
     return () => {
       active = false
     }
-  }, [catalogId, restoreAndOpen])
-  if (state === 'loading') return <p role="status">Loading catalog…</p>
-  if (state === 'error') return <CatalogStorageUnavailable />
+  }, [attempt, catalogId, restoreAndOpen])
+  if (state === 'loading') {
+    return (
+      <>
+        <p role="status">Loading catalog…</p>
+        <StorageOpenDelayNotice delayed={storageOpenDelayed} />
+      </>
+    )
+  }
+  if (state === 'locked') {
+    return (
+      <CatalogAlreadyBeingEdited
+        onRetry={() => {
+          setState('loading')
+          setAttempt((current) => current + 1)
+        }}
+      />
+    )
+  }
+  if (state === 'unavailable') return <CatalogEditingUnavailable />
+  if (typeof state === 'object') return <CatalogStorageUnavailable error={state.error} />
   return <CatalogNotFound />
 }
 
@@ -494,29 +686,18 @@ function InvalidEditorAddress() {
   usePageTitle('Invalid editor address')
   return (
     <>
+      <AllCatalogsLink />
       <h1 tabIndex={-1}>Invalid editor address</h1>
       <p>This editor address is incomplete or malformed.</p>
-      <Link to="/editor/$" params={{ _splat: '' }} className="usa-button">
-        Open the editor
-      </Link>
     </>
   )
-}
-
-/** Replaces the generic `/editor` entry point with the open catalog's canonical address. */
-function CatalogRedirect({ catalogId }: { catalogId: string }) {
-  const navigate = useNavigate()
-  useEffect(() => {
-    void navigate({ to: '/editor/$', params: { _splat: catalogPath(catalogId) }, replace: true })
-  }, [catalogId, navigate])
-  return null
 }
 
 export default function Editor() {
   const { open } = useCatalog()
   const { _splat } = useParams({ from: '/editor/$' })
 
-  if (!_splat) return open ? <CatalogRedirect catalogId={open.id} /> : <NoCatalog />
+  if (!_splat) return <InvalidEditorAddress />
 
   const address = editorAddress(_splat)
   if (!address) return <InvalidEditorAddress />
