@@ -12,7 +12,7 @@ import { rowId } from './links'
 import { LinkField } from './LinkField'
 import { useValidation } from './validation/useValidation'
 import { ValidationStatusBadge } from './validation/ValidationStatusBadge'
-import { useValidationContext } from './validation/ValidationContext'
+import { useValidationContext } from './validation/useValidationContext'
 import { ValidationDisclaimer } from './validation/ValidationDisclaimer'
 import { getFieldLabel } from './validation/messages'
 import type { ValidationError } from './validation/types'
@@ -31,18 +31,42 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
   const { updateObject, open } = useCatalog()
   const notice = useRouterState({ select: s => s.location.state.notice })
   const [formState, setFormState] = useState(object.properties)
-  const { validateObject, getObjectState, getObjectErrors, isReady } = useValidation()
-  const { markStale } = useValidationContext()
+  const { validateObject, getObjectState, getObjectErrors, isReady, catalogSummary } = useValidation()
+  const {
+    markStale,
+    getObjectFormFeedback,
+    markFieldVisited,
+    markFieldPending,
+    clearPendingFieldChanges,
+    revealAllObjectErrors,
+  } = useValidationContext()
   const [isValidating, setIsValidating] = useState(false)
+  const [localPendingFieldChanges, setLocalPendingFieldChanges] = useState<Set<string>>(() => new Set())
 
   const validationState = getObjectState(object.id)
   const validationErrors = getObjectErrors(object.id)
+  const formFeedback = getObjectFormFeedback(object.id)
+  const visitedFields = formFeedback.visitedFields
+  const pendingFieldChanges = new Set([...formFeedback.pendingFieldChanges, ...localPendingFieldChanges])
+  const showAllErrors = formFeedback.showAllErrors
 
   useEffect(() => {
     setFormState(object.properties)
   }, [object.id, object.properties])
 
+  useEffect(() => {
+    setLocalPendingFieldChanges(new Set())
+  }, [object.id])
+
+  useEffect(() => {
+    if (validationState !== 'stale') {
+      clearPendingFieldChanges(object.id)
+      setLocalPendingFieldChanges(new Set())
+    }
+  }, [object.id, validationState, clearPendingFieldChanges])
+
   const handleValidate = async () => {
+    revealAllObjectErrors(object.id)
     setIsValidating(true)
     try {
       await validateObject(object.id)
@@ -55,6 +79,7 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
 
   const handleFieldChange = (fieldName: string, value: unknown) => {
     setFormState(prev => ({ ...prev, [fieldName]: value }))
+    setLocalPendingFieldChanges(prev => new Set(prev).add(fieldName))
   }
 
   /**
@@ -62,20 +87,48 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
    * this render still holds the old one, which would put the removed or replaced value back.
    */
   const handleFieldBlur = (fieldName: string, value: unknown = formState[fieldName]) => {
-    if (Object.is(object.properties[fieldName], value)) return
+    markFieldVisited(object.id, fieldName)
+    if (Object.is(object.properties[fieldName], value)) {
+      clearPendingFieldChanges(object.id, fieldName)
+      setLocalPendingFieldChanges(prev => {
+        if (!prev.has(fieldName)) return prev
+        const next = new Set(prev)
+        next.delete(fieldName)
+        return next
+      })
+      return
+    }
+    markFieldPending(object.id, fieldName)
     updateObject(object.id, { properties: { [fieldName]: value } })
     markStale(object.id)
   }
 
   useEffect(() => {
     if (validationState === 'stale' && isReady) {
-      const timer = setTimeout(() => {
+      let validationStarted = false
+      const validate = () => {
+        if (validationStarted) return
+        validationStarted = true
         validateObject(object.id).catch((error) => {
+          validationStarted = false
           console.error('Auto-revalidation failed:', error)
         })
-      }, 2000)
+      }
+      const revalidateOnReturn = () => {
+        if (document.visibilityState === 'visible') {
+          clearTimeout(timer)
+          validate()
+        }
+      }
+      const timer = setTimeout(validate, 2000)
+      document.addEventListener('visibilitychange', revalidateOnReturn)
+      window.addEventListener('focus', revalidateOnReturn)
 
-      return () => clearTimeout(timer)
+      return () => {
+        clearTimeout(timer)
+        document.removeEventListener('visibilitychange', revalidateOnReturn)
+        window.removeEventListener('focus', revalidateOnReturn)
+      }
     }
   }, [validationState, isReady, object.id, validateObject])
 
@@ -104,6 +157,9 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
   const lead = optional.filter(({ field }) => UNGROUPED.has(field.name))
   const rest = optional.filter(({ field }) => !UNGROUPED.has(field.name))
   const groups = rest.length > FOLD_OVER ? groupFields(rest, ({ field }) => field.name) : undefined
+  const showAllValidationErrors =
+    showAllErrors ||
+    (!!open && catalogSummary?.catalogId === open.id && catalogSummary.catalog === open.catalog)
   const unknownProperties = Object.entries(object.properties).filter(
     ([key]) => !model.fields.some(f => f.name === key)
   )
@@ -169,14 +225,35 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
   }
 
   /** The schema check's first message about a field: its value, a value in its list, or the field missing. */
+  const errorMatchesField = (error: (typeof validationErrors)[number], fieldName: string) =>
+    error.instancePath === `/${fieldName}` ||
+    error.instancePath.startsWith(`/${fieldName}/`) ||
+    (error.type === 'required' && error.instancePath === '' && error.field === getFieldLabel(fieldName)) ||
+    error.field.toLowerCase() === fieldName.split(':')[1]?.toLowerCase()
+
   const getFieldError = (fieldName: string) => {
-    return validationErrors.find(e =>
-      e.instancePath === `/${fieldName}` ||
-      e.instancePath.startsWith(`/${fieldName}/`) ||
-      (e.type === 'required' && e.instancePath === '' && e.field === getFieldLabel(fieldName)) ||
-      e.field.toLowerCase() === fieldName.split(':')[1]?.toLowerCase()
-    )
+    if (pendingFieldChanges.has(fieldName)) return undefined
+    if (!showAllValidationErrors && !visitedFields.has(fieldName)) return undefined
+    return validationErrors.find(error => errorMatchesField(error, fieldName))
   }
+
+  const visibleValidationErrors: Pick<ValidationError, 'field' | 'message'>[] = [
+    ...validationErrors
+      .filter(error =>
+        !fields.some(({ name }) => pendingFieldChanges.has(name) && errorMatchesField(error, name)) &&
+        (showAllValidationErrors ||
+          fields.some(({ name }) => visitedFields.has(name) && errorMatchesField(error, name)))
+      )
+      .map(({ field, message }) => ({ field, message })),
+  ]
+  const visibleValidationState =
+    visibleValidationErrors.length > 0
+      ? validationState === 'idle' || validationState === 'valid' || validationState === 'invalid'
+        ? 'invalid'
+        : validationState
+      : validationState === 'invalid'
+        ? 'valid'
+        : validationState
 
   // One width (a USWDS tablet, 40rem) for fields, hints, rows and rules, so lines stay readable on a wide screen.
   return (
@@ -198,7 +275,7 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
 
         {/* The badge and its button on one line, even on a phone, where USWDS buttons are otherwise full width. */}
         <div className="display-flex flex-wrap flex-align-center margin-top-2">
-          <ValidationStatusBadge state={validationState} errorCount={validationErrors.length} />
+          <ValidationStatusBadge state={visibleValidationState} errorCount={visibleValidationErrors.length} />
           {isReady && (
             <Button
               type="button"
@@ -213,13 +290,15 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
           )}
         </div>
 
-        {validationErrors.length > 0 && (
+        {visibleValidationErrors.length > 0 && (
           <Alert type="error" role="alert" aria-live="polite" className="margin-top-2">
             <AlertHeading level="h3">
-              {validationErrors.length === 1 ? 'Fix this error' : `Fix these ${count(validationErrors.length)} errors`}
+              {visibleValidationErrors.length === 1
+                ? 'Fix this error'
+                : `Fix these ${count(visibleValidationErrors.length)} errors`}
             </AlertHeading>
             <ul className="usa-list margin-y-1">
-              {validationErrors.map((error, idx) => (
+              {visibleValidationErrors.map((error, idx) => (
                 <li key={idx}>
                   <strong>{error.field}:</strong> {error.message}
                 </li>

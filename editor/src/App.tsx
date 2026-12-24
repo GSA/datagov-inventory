@@ -22,7 +22,8 @@ import {
   removeLink,
   updateObject as updateCatalogObject,
 } from './catalog/edit'
-import { ValidationProvider, useValidationContext } from './validation/ValidationContext'
+import { ValidationProvider } from './validation/ValidationContext'
+import { useValidationContext } from './validation/useValidationContext'
 import ImportPage from './ImportPage'
 import Editor from './Editor'
 import CatalogsPage from './CatalogsPage'

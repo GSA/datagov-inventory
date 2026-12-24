@@ -2,6 +2,10 @@ import type { Page } from '@playwright/test'
 import { test, expect, expectNoAxeViolations, expectCatalogSaved, openGroup } from './fixtures'
 import { largeCatalog } from '../fixtures/largeCatalog'
 
+declare const Buffer: {
+  from(value: string): Uint8Array
+}
+
 const DATASET = 'Air quality readings'
 
 async function openDataset(page: Page) {
@@ -11,6 +15,13 @@ async function openDataset(page: Page) {
   await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
   await page.getByRole('treeitem', { name: `${DATASET} Dataset` }).click()
   return page.getByRole('form', { name: `Edit ${DATASET}` })
+}
+
+async function createContact(page: Page) {
+  const dataset = await openDataset(page)
+  await dataset.getByRole('group', { name: /^Contact point/ })
+    .getByRole('button', { name: 'Create new Contact' }).click()
+  return page.locator('form.object-form')
 }
 
 async function enterInvalidIssuedDate(page: Page) {
@@ -95,6 +106,7 @@ test.describe('Validation', () => {
 
     await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}\/dataset\/[A-Za-z0-9_-]{22}$/)
     await expect(page.getByRole('form', { name: `Edit ${DATASET}` })).toBeVisible()
+    await expect(page.locator('#field-issued-error')).toHaveText('"not a date" is not in an accepted form')
   })
 })
 
@@ -107,6 +119,113 @@ test('marks an empty required link field in the field itself', async ({ page }) 
   await form.getByRole('button', { name: `Validate ${DATASET}` }).click()
   await expect(contacts.locator('.usa-error-message')).toHaveText('Contact point is required')
   await expect(contacts.getByText('This required field has no values')).toHaveCount(0)
+})
+
+test('shows auto-validation errors only after their fields are visited', async ({ page }) => {
+  const form = await createContact(page)
+  await page.setViewportSize({ width: 375, height: 812 })
+  const status = form.getByRole('status', { name: /^Validation status:/ })
+  const fullName = form.getByRole('textbox', { name: /^Full name/ })
+  await fullName.fill('New contact')
+  await fullName.blur()
+
+  await expect(status).toHaveAccessibleName('Validation status: Changed since last check')
+  await expect(status).toHaveAccessibleName('Validation status: No errors found')
+  await expect(form.locator('.validation-badge--valid')).toContainText('No errors found')
+  await expect(form.locator('#field-hasEmail-error')).toHaveCount(0)
+  await expect(form.getByRole('alert')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  await expectNoAxeViolations(page)
+
+  const email = form.getByRole('textbox', { name: /^Email/ })
+  await email.focus()
+  await email.blur()
+  await expect(form.locator('#field-hasEmail-error')).toHaveText('Email is required')
+  await expect(form.getByRole('alert').filter({ hasText: 'Fix this error' })).toContainText('Email is required')
+  await expect(status).toHaveAccessibleName('Validation status: 1 error')
+  await expectNoAxeViolations(page)
+})
+
+test('does not carry visited fields or explicit validation to another object', async ({ page }) => {
+  const firstContact = await createContact(page)
+  await firstContact.getByRole('textbox', { name: /^Full name/ }).fill('First contact')
+  await firstContact.getByRole('textbox', { name: /^Full name/ }).blur()
+  await firstContact.getByRole('button', { name: /^Validate/ }).click()
+  await expect(firstContact.locator('#field-hasEmail-error')).toHaveText('Email is required')
+
+  await page.getByRole('treeitem', { name: `${DATASET} Dataset` }).click()
+  await page.getByRole('form', { name: `Edit ${DATASET}` })
+    .getByRole('group', { name: /^Contact point/ })
+    .getByRole('button', { name: 'Create new Contact' }).click()
+  const secondContact = page.locator('form.object-form')
+  await expect(secondContact.getByRole('textbox', { name: /^Email/ })).toBeVisible()
+  await expect(secondContact.locator('#field-hasEmail-error')).toHaveCount(0)
+})
+
+test('revalidates a saved field when returning to the editor', async ({ page }) => {
+  const datasetForm = await openDataset(page)
+  await datasetForm.getByRole('group', { name: /^Contact point/ })
+    .getByRole('link', { name: 'Air Quality Team' }).click()
+  await page.clock.install()
+
+  const email = page.getByRole('textbox', { name: /^Email/ })
+  await email.fill('mailto:air@example')
+  await email.blur()
+  await expect(page.getByRole('status', { name: 'Validation status: Changed since last check' })).toBeVisible()
+
+  await page.getByRole('treeitem', { name: `${DATASET} Dataset` }).click()
+  await page.getByRole('treeitem', { name: 'Air Quality Team Contact point · Contact' }).click()
+  const restoredEmail = page.getByRole('textbox', { name: /^Email/ })
+  await expect(restoredEmail).toHaveValue('mailto:air@example')
+
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.locator('#field-hasEmail-error')).toHaveText('"mailto:air@example" must match the expected format')
+  await expectNoAxeViolations(page)
+})
+
+test('waits for validation results before showing or clearing required errors', async ({ page }) => {
+  await page.addInitScript(holdValidationResults)
+  const form = await createContact(page)
+  const status = form.getByRole('status', { name: /^Validation status:/ })
+  const email = form.getByRole('textbox', { name: /^Email/ })
+  await email.fill('mailto:support@example.gov')
+  await email.blur()
+
+  await expect(status).toHaveAccessibleName('Validation status: No errors found')
+  await expect(form.locator('#field-hasEmail-error')).toHaveCount(0)
+
+  await email.fill('   ')
+  await expect(form.locator('#field-hasEmail-error')).toHaveCount(0)
+  await email.blur()
+  await expect(form.locator('#field-hasEmail-error')).toHaveText('Email is required')
+
+  await page.evaluate(() => Object.assign(window, { holdValidation: true }))
+  await email.fill('mailto:support@example.gov')
+  await expect(form.locator('#field-hasEmail-error')).toHaveCount(0)
+  await email.blur()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { held: unknown[] }).held.length)).toBe(1)
+  await expect(form.locator('#field-hasEmail-error')).toHaveCount(0)
+  await page.evaluate(() => (window as unknown as { releaseValidation: () => void }).releaseValidation())
+  await expect(status).toHaveAccessibleName('Validation status: No errors found')
+
+  await page.evaluate(() => Object.assign(window, { holdValidation: true }))
+  await email.fill('   ')
+  await expect(form.locator('#field-hasEmail-error')).toHaveCount(0)
+  await email.blur()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { held: unknown[] }).held.length)).toBe(1)
+  await expect(form.locator('#field-hasEmail-error')).toHaveCount(0)
+  await page.evaluate(() => (window as unknown as { releaseValidation: () => void }).releaseValidation())
+  await expect(form.locator('#field-hasEmail-error')).toHaveText('Email is required')
+})
+
+test('Validate reveals required errors for fields not yet visited', async ({ page }) => {
+  const form = await createContact(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await form.getByRole('button', { name: 'Validate Untitled Contact' }).click()
+
+  await expect(form.locator('#field-hasEmail-error')).toHaveText('Email is required')
+  await expect(form.locator('#field-fn-error')).toHaveText('Full name is required')
+  await expectNoAxeViolations(page)
 })
 
 /** Holds the validation worker's results until `releaseValidation()`, so a check runs as long as a test needs. */
