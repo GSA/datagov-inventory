@@ -204,6 +204,7 @@ function Layout() {
             ))}
           </IdentifierLinks>
           <IdentifierGov aria-label="U.S. government information and services">
+            <div className="usa-identifier__usagov-description">Looking for U.S. government information and services?</div>
             <IdentifierLink href="https://www.usa.gov/">Visit USA.gov</IdentifierLink>
           </IdentifierGov>
         </Identifier>

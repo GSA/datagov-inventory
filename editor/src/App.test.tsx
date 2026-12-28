@@ -54,6 +54,7 @@ describe('App', () => {
       'https://www.gsa.gov/website-information/website-policies#privacy',
     )
     expect(links.getAllByRole('link')).toHaveLength(7)
+    expect(screen.getByText('Looking for U.S. government information and services?')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Visit USA.gov' })).toHaveAttribute('href', 'https://www.usa.gov/')
   })
 })
