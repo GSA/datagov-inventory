@@ -81,6 +81,17 @@ test.describe('App page frame', () => {
     expect(overflows).toBe(false)
   })
 
+  for (const width of [375, 1440]) {
+    test(`footer ends at the bottom of a short page at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1400 })
+      await page.goto('/no-such-page')
+      const footer = page.getByRole('contentinfo')
+      await expect(footer).toBeVisible()
+      const gapBelow = await footer.evaluate((element) => window.innerHeight - element.getBoundingClientRect().bottom)
+      expect(gapBelow).toBeLessThanOrEqual(1)
+    })
+  }
+
   test('should not have automatically detectable accessibility issues', async ({ page }) => {
     await page.goto('/')
 
