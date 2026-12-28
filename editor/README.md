@@ -358,6 +358,19 @@ The security headers, including the CSP, are set in [`cf/security-headers.conf`]
 
 Each GitHub environment (`development`, `staging`, `prod`) needs `CF_SERVICE_USER` and `CF_SERVICE_AUTH` secrets: the credentials of a `space-deployer` [cloud.gov service account](https://cloud.gov/docs/services/cloud-gov-service-account/) in the matching `gsa-datagov` space. Their passwords expire every 90 days. `inventory-next.data.gov` is an `external-domain` service in the `prod` space.
 
+### Basic auth on development and staging
+
+`development` and `staging` are behind HTTP basic auth, with the same username and password as catalog and harvester, so search engines and visitors don't land on a lower environment. `prod` is public. The per-space `vars.<space>.yml` sets `basic_auth_enabled` and the `services` to bind; the editor's `cf/.profile` writes `.htpasswd` from the `datagov-inventory-secrets` service, and `cf/nginx.conf` requires it. Auth fails closed: it is on unless `BASIC_AUTH_ENABLED` is exactly `false`.
+
+Setup, once per gated space (`development`, `staging`):
+
+```bash
+cf target -o gsa-datagov -s <space>
+cf create-user-provided-service datagov-inventory-secrets -p '{"PROXY_USER":"<user>","PROXY_PASSWORD":"<password>"}'
+```
+
+Use `cf update-user-provided-service` to rotate, then restage. Also add `PROXY_USER` and `PROXY_PASSWORD` secrets to the matching GitHub environment: the deploy smoke test checks that an unauthenticated request gets `401` and then signs in to run its other checks.
+
 ## Documentation
 
 - [Inventory v2 Architecture](../docs/architecture.md)
