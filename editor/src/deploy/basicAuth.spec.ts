@@ -79,11 +79,11 @@ describe('cloud.gov configuration', () => {
 
   it.each(['development', 'staging'])('locks %s behind basic auth', (space) => {
     expect(vars(space)).toContain('datagov-inventory-secrets')
-    expect(vars(space)).toMatch(/basic_auth_enabled:\s*true/)
+    expect(vars(space)).toMatch(/basic_auth_enabled:\s*"true"/)
   })
 
   it('keeps prod public and unbound from the secrets service', () => {
     expect(vars('prod')).not.toContain('datagov-inventory-secrets')
-    expect(vars('prod')).toMatch(/basic_auth_enabled:\s*false/)
+    expect(vars('prod')).toMatch(/basic_auth_enabled:\s*"false"/)
   })
 })
