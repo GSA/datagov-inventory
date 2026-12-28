@@ -44,7 +44,7 @@ describe('App', () => {
     listCatalogs.mockResolvedValue([])
     render(<App />)
     const links = within(await screen.findByRole('navigation', { name: 'Important links' }))
-    expect(links.getByRole('link', { name: 'About GSA' })).toHaveAttribute('href', 'https://www.gsa.gov/about-us')
+    expect(links.getByRole('link', { name: 'About GSA' })).toHaveAttribute('href', 'https://www.gsa.gov/about-gsa')
     expect(links.getByRole('link', { name: 'Accessibility statement' })).toHaveAttribute(
       'href',
       'https://www.gsa.gov/website-information/accessibility-statement',
