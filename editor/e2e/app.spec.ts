@@ -88,7 +88,7 @@ test.describe('App page frame', () => {
       const footer = page.getByRole('contentinfo')
       await expect(footer).toBeVisible()
       const gapBelow = await footer.evaluate((element) => window.innerHeight - element.getBoundingClientRect().bottom)
-      expect(gapBelow).toBeLessThanOrEqual(1)
+      expect(Math.abs(gapBelow)).toBeLessThanOrEqual(1)
     })
   }
 
