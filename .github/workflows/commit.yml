@@ -218,3 +218,6 @@ jobs:
           cf_username: ${{ secrets.CF_SERVICE_USER }}
           cf_password: ${{ secrets.CF_SERVICE_AUTH }}
           app_url: https://inventory-editor-dev-datagov.app.cloud.gov
+          basic_auth_enabled: "true"
+          proxy_user: ${{ secrets.PROXY_USER }}
+          proxy_password: ${{ secrets.PROXY_PASSWORD }}
