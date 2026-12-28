@@ -44,16 +44,18 @@ describe('App', () => {
     listCatalogs.mockResolvedValue([])
     render(<App />)
     const links = within(await screen.findByRole('navigation', { name: 'Important links' }))
-    expect(links.getByRole('link', { name: 'About GSA' })).toHaveAttribute('href', 'https://www.gsa.gov/about-gsa')
-    expect(links.getByRole('link', { name: 'Accessibility statement' })).toHaveAttribute(
-      'href',
-      'https://www.gsa.gov/website-information/accessibility-statement',
+    const requiredLinks = [
+      ['About GSA', 'https://www.gsa.gov/about-gsa'],
+      ['Accessibility statement', 'https://www.gsa.gov/website-information/accessibility-statement'],
+      ['FOIA requests', 'https://www.gsa.gov/reference/freedom-of-information-act-foia'],
+      ['No FEAR Act data', 'https://www.gsa.gov/reference/civil-rights-programs/the-no-fear-act'],
+      ['Office of the Inspector General', 'https://www.gsaig.gov'],
+      ['Performance reports', 'https://www.gsa.gov/about-gsa/newsroom/budget-and-performance'],
+      ['Privacy policy', 'https://www.gsa.gov/website-information/website-policies#privacy'],
+    ]
+    expect(links.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual(
+      requiredLinks,
     )
-    expect(links.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute(
-      'href',
-      'https://www.gsa.gov/website-information/website-policies#privacy',
-    )
-    expect(links.getAllByRole('link')).toHaveLength(7)
     expect(screen.getByText('Looking for U.S. government information and services?')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Visit USA.gov' })).toHaveAttribute('href', 'https://www.usa.gov/')
   })
