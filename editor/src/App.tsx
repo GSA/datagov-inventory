@@ -73,15 +73,15 @@ function catalogIdAtPath(pathname: string) {
 }
 
 const GSA_REQUIRED_LINKS = [
-  { label: 'About GSA', href: 'https://www.gsa.gov/about-us' },
+  { label: 'About GSA', href: 'https://www.gsa.gov/about-gsa' },
   { label: 'Accessibility statement', href: 'https://www.gsa.gov/website-information/accessibility-statement' },
   { label: 'FOIA requests', href: 'https://www.gsa.gov/reference/freedom-of-information-act-foia' },
   {
     label: 'No FEAR Act data',
-    href: 'https://www.gsa.gov/reference/civil-rights-programs/notification-and-federal-employee-antidiscrimination-and-retaliation-act-of-2002',
+    href: 'https://www.gsa.gov/reference/civil-rights-programs/the-no-fear-act',
   },
   { label: 'Office of the Inspector General', href: 'https://www.gsaig.gov' },
-  { label: 'Performance reports', href: 'https://www.gsa.gov/reference/reports/budget-performance' },
+  { label: 'Performance reports', href: 'https://www.gsa.gov/about-gsa/newsroom/budget-and-performance' },
   { label: 'Privacy policy', href: 'https://www.gsa.gov/website-information/website-policies#privacy' },
 ]
 
@@ -204,6 +204,7 @@ function Layout() {
             ))}
           </IdentifierLinks>
           <IdentifierGov aria-label="U.S. government information and services">
+            <div className="usa-identifier__usagov-description">Looking for U.S. government information and services?</div>
             <IdentifierLink href="https://www.usa.gov/">Visit USA.gov</IdentifierLink>
           </IdentifierGov>
         </Identifier>
