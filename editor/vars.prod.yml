@@ -2,3 +2,6 @@
 app_name: inventory-editor
 instances: 2
 route_external: inventory-next.data.gov
+services:
+  - logstack-space-drain
+basic_auth_enabled: "false"

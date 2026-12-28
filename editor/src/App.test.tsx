@@ -25,7 +25,7 @@ describe('App', () => {
     ).toBeInTheDocument()
     expect(screen.getByText(/An official website of the United States government/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Import your catalog' })).toHaveAttribute('href', '/import')
-    expect(screen.getByRole('link', { name: 'Catalogs' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Saved catalogs' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/help')
   })
 })

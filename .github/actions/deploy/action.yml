@@ -18,6 +18,15 @@ inputs:
   app_url:
     description: "Base URL for the smoke test (set per environment)"
     required: true
+  basic_auth_enabled:
+    description: "Whether the environment is behind basic auth (true or false)"
+    required: true
+  proxy_user:
+    description: "Basic auth username, used when basic auth is enabled"
+    required: false
+  proxy_password:
+    description: "Basic auth password, used when basic auth is enabled"
+    required: false
 
 runs:
   using: "composite"
@@ -55,9 +64,19 @@ runs:
       shell: bash
       env:
         APP_URL: ${{ inputs.app_url }}
+        BASIC_AUTH_ENABLED: ${{ inputs.basic_auth_enabled }}
+        PROXY_USER: ${{ inputs.proxy_user }}
+        PROXY_PASSWORD: ${{ inputs.proxy_password }}
       run: |
+        auth=()
+        if [ "$BASIC_AUTH_ENABLED" = "true" ]; then
+          status=$(curl -sS --retry 3 --retry-all-errors -o /dev/null -D "$RUNNER_TEMP/denied-headers" -w '%{http_code}' "$APP_URL/")
+          test "$status" = 401 || { echo "expected 401 without credentials, got $status"; exit 1; }
+          grep -qi '^www-authenticate: basic' "$RUNNER_TEMP/denied-headers" || { echo "missing WWW-Authenticate: Basic"; exit 1; }
+          auth=(--user "$PROXY_USER:$PROXY_PASSWORD")
+        fi
         check() { # url, then header patterns that must all be present
-          headers=$(curl -fsS --compressed --retry 3 --retry-all-errors -o /dev/null -D - "$1")
+          headers=$(curl -fsS "${auth[@]}" --compressed --retry 3 --retry-all-errors -o /dev/null -D - "$1")
           echo "== $1"; echo "$headers"
           shift
           for h in "$@"; do grep -qi "^$h" <<<"$headers" || { echo "missing: $h"; exit 1; }; done
@@ -68,11 +87,11 @@ runs:
             "content-security-policy: .*connect-src https://harvest\.data\.gov;" 'strict-transport-security:' \
             'x-content-type-options: nosniff' 'referrer-policy: no-referrer' 'x-frame-options: deny'
         done
-        asset=$(curl -fsS "$APP_URL/" | grep -oE '/assets/[^"]+\.js' | head -1)
+        asset=$(curl -fsS "${auth[@]}" "$APP_URL/" | grep -oE '/assets/[^"]+\.js' | head -1)
         test -n "$asset"
         check "$APP_URL$asset" 'content-type: text/javascript' 'cache-control: .*immutable' \
           'content-encoding: gzip' 'vary: accept-encoding'
         # The entry bundle must carry the DCAT-US schema (the submodule was checked out) and no source map URL.
-        js=$(curl -fsS --compressed "$APP_URL$asset")
+        js=$(curl -fsS "${auth[@]}" --compressed "$APP_URL$asset")
         grep -q 'dcat-us/3.0.0/definitions/dataset' <<<"$js" || { echo "DCAT-US schema not bundled"; exit 1; }
         if grep -q 'sourceMappingURL' <<<"$js"; then echo "unexpected sourceMappingURL"; exit 1; fi

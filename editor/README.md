@@ -109,7 +109,7 @@ An accepted catalog is stored in this browser's IndexedDB before the editor open
 editor reports Saving, Saved, or Error. Reloading an identified `/editor/<catalog-token>...` address restores that
 catalog and optional object from browser storage. The copy is per browser and device, is not a backup, and is lost if
 site data is cleared. Opening a catalog takes an exclusive Web Lock for that catalog ID, so a second tab cannot edit
-the same catalog; different catalogs can be edited in different tabs. A blocked tab offers Try again and All catalogs,
+the same catalog; different catalogs can be edited in different tabs. A blocked tab offers Try again and Saved catalogs,
 and editing fails closed when Web Locks or a secure browser context is unavailable. When a tab leaves the editor, it
 waits for outstanding saves before releasing its lock; closing the tab releases the browser-managed lock as well.
 Opening a different catalog releases the previous catalog's lock after saving. Delete actions in another tab are not
@@ -357,6 +357,19 @@ To try a branch on development, merge it into `develop` and push. Deploy can als
 The security headers, including the CSP, are set in [`cf/security-headers.conf`](cf/security-headers.conf). Paths outside `/assets/` that don't match a file serve `index.html`, so deep links work; missing files under `/assets/` return 404.
 
 Each GitHub environment (`development`, `staging`, `prod`) needs `CF_SERVICE_USER` and `CF_SERVICE_AUTH` secrets: the credentials of a `space-deployer` [cloud.gov service account](https://cloud.gov/docs/services/cloud-gov-service-account/) in the matching `gsa-datagov` space. Their passwords expire every 90 days. `inventory-next.data.gov` is an `external-domain` service in the `prod` space.
+
+### Basic auth on development and staging
+
+`development` and `staging` are behind HTTP basic auth, with the same username and password as catalog and harvester, so search engines and visitors don't land on a lower environment. `prod` is public. The per-space `vars.<space>.yml` sets `basic_auth_enabled` and the `services` to bind; the editor's `cf/.profile` writes `.htpasswd` from the `datagov-inventory-secrets` service, and `cf/nginx.conf` requires it. Auth fails closed: it is on unless `BASIC_AUTH_ENABLED` is exactly `false`.
+
+Setup, once per gated space (`development`, `staging`):
+
+```bash
+cf target -o gsa-datagov -s <space>
+cf create-user-provided-service datagov-inventory-secrets -p '{"PROXY_USER":"<user>","PROXY_PASSWORD":"<password>"}'
+```
+
+Use `cf update-user-provided-service` to rotate, then restage. Also add `PROXY_USER` and `PROXY_PASSWORD` secrets to the matching GitHub environment: the deploy smoke test checks that an unauthenticated request gets `401` and then signs in to run its other checks.
 
 ## Documentation
 
