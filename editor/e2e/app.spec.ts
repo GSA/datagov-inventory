@@ -55,6 +55,43 @@ test.describe('App page frame', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
   })
 
+  test('shows the GSA seal and powered-by footer on every page', async ({ page }) => {
+    for (const path of ['/', '/help', '/no-such-page']) {
+      await page.goto(path)
+      const footer = page.getByRole('contentinfo')
+      await expect(footer).toContainText('Powered by the U.S. General Services Administration')
+      await expect(footer.getByRole('img', { name: 'GSA seal' })).toBeVisible()
+      await expect(footer.getByRole('navigation', { name: 'Important links' })).toBeVisible()
+    }
+  })
+
+  test('serves the GSA seal from the app origin', async ({ request }) => {
+    const response = await request.get('/gsa-seal-white.svg')
+    expect(response.ok()).toBe(true)
+    expect(response.headers()['content-type']).toContain('image/svg+xml')
+  })
+
+  test('footer does not scroll the page sideways at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 })
+    await page.goto('/')
+    await expect(page.getByRole('contentinfo')).toBeVisible()
+    const overflows = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    )
+    expect(overflows).toBe(false)
+  })
+
+  for (const width of [375, 1440]) {
+    test(`footer ends at the bottom of a short page at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1400 })
+      await page.goto('/no-such-page')
+      const footer = page.getByRole('contentinfo')
+      await expect(footer).toBeVisible()
+      const gapBelow = await footer.evaluate((element) => window.innerHeight - element.getBoundingClientRect().bottom)
+      expect(Math.abs(gapBelow)).toBeLessThanOrEqual(1)
+    })
+  }
+
   test('should not have automatically detectable accessibility issues', async ({ page }) => {
     await page.goto('/')
 

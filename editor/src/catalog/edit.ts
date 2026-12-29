@@ -74,6 +74,7 @@ export function deleteObject(
 ): { catalog: CatalogGraph } {
   const object = graph.objects.get(objectId)
   if (!object) throw new Error(`Object ${objectId} not found`)
+  if (objectId === graph.rootId) throw new Error('The catalog root cannot be deleted')
   const parentLinks = findParentLinks(graph, objectId)
   const incomingLinksByParent = new Map<string, Set<string>>()
   for (const { parentId, property } of parentLinks) {

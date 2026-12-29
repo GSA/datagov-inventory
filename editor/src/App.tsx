@@ -1,5 +1,21 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { GovBanner, Header, NavMenuButton, PrimaryNav, SiteAlert, Title } from '@trussworks/react-uswds'
+import {
+  GovBanner,
+  Header,
+  Identifier,
+  IdentifierGov,
+  IdentifierIdentity,
+  IdentifierLink,
+  IdentifierLinkItem,
+  IdentifierLinks,
+  IdentifierLogo,
+  IdentifierLogos,
+  IdentifierMasthead,
+  NavMenuButton,
+  PrimaryNav,
+  SiteAlert,
+  Title,
+} from '@trussworks/react-uswds'
 import {
   createRootRoute,
   createRoute,
@@ -55,6 +71,19 @@ function catalogIdAtPath(pathname: string) {
     ? editorAddress(pathname.slice(editorPrefix.length))?.catalogId
     : undefined
 }
+
+const GSA_REQUIRED_LINKS = [
+  { label: 'About GSA', href: 'https://www.gsa.gov/about-gsa' },
+  { label: 'Accessibility statement', href: 'https://www.gsa.gov/website-information/accessibility-statement' },
+  { label: 'FOIA requests', href: 'https://www.gsa.gov/reference/freedom-of-information-act-foia' },
+  {
+    label: 'No FEAR Act data',
+    href: 'https://www.gsa.gov/reference/civil-rights-programs/the-no-fear-act',
+  },
+  { label: 'Office of the Inspector General', href: 'https://www.gsaig.gov' },
+  { label: 'Performance reports', href: 'https://www.gsa.gov/about-gsa/newsroom/budget-and-performance' },
+  { label: 'Privacy policy', href: 'https://www.gsa.gov/website-information/website-policies#privacy' },
+]
 
 /**
  * The page frame. When the path changes, focus moves to the new page's main heading, or within the editor to the
@@ -137,7 +166,7 @@ function Layout() {
                 activeProps={{ className: 'usa-current' }}
                 onClick={close}
               >
-                <span>Catalogs</span>
+                <span>Saved catalogs</span>
               </Link>,
               <Link
                 key="help"
@@ -155,6 +184,31 @@ function Layout() {
       <main id="main-content" className="grid-container-widescreen padding-bottom-8">
         <Outlet />
       </main>
+      <footer>
+        <Identifier>
+          <IdentifierMasthead aria-label="Agency identifier">
+            <IdentifierLogos>
+              <IdentifierLogo href="https://www.gsa.gov/">
+                <img className="usa-identifier__logo-img" src="/gsa-seal-white.svg" alt="GSA seal" />
+              </IdentifierLogo>
+            </IdentifierLogos>
+            <IdentifierIdentity domain="inventory.data.gov">
+              Powered by the <IdentifierLink href="https://www.gsa.gov/">U.S. General Services Administration</IdentifierLink>
+            </IdentifierIdentity>
+          </IdentifierMasthead>
+          <IdentifierLinks navProps={{ 'aria-label': 'Important links' }}>
+            {GSA_REQUIRED_LINKS.map(({ label, href }) => (
+              <IdentifierLinkItem key={href}>
+                <IdentifierLink href={href}>{label}</IdentifierLink>
+              </IdentifierLinkItem>
+            ))}
+          </IdentifierLinks>
+          <IdentifierGov aria-label="U.S. government information and services">
+            <div className="usa-identifier__usagov-description">Looking for U.S. government information and services?</div>
+            <IdentifierLink href="https://www.usa.gov/">Visit USA.gov</IdentifierLink>
+          </IdentifierGov>
+        </Identifier>
+      </footer>
     </>
   )
 }

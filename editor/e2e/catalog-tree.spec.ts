@@ -256,6 +256,7 @@ test('keeps catalog navigation sticky while the tree scrolls independently', asy
   })
   await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
   await expect(tree(page).getByRole('treeitem')).toHaveCount(51)
+  await tree(page).getByRole('treeitem', { name: /^Air quality 0 / }).click()
   const nav = page.getByRole('navigation', { name: 'Catalog contents' })
   const column = page.locator('.editor-nav').filter({ has: nav })
   await column.evaluate((element) => element.scrollIntoView({ block: 'start' }))
