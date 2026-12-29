@@ -111,6 +111,11 @@ describe('checkWithValidatorApi', () => {
     expect(await checkWithValidatorApi(catalog, { fetch })).toEqual({ outcome: 'refused', message: NOT_CHECKED_MESSAGE })
   })
 
+  it("refuses with a general message when the validator's own 422 has no error", async () => {
+    const fetch = respond(422, { message: 'Validation error', detail: { json: { schema: ['Missing data'] } } })
+    expect(await checkWithValidatorApi(catalog, { fetch })).toEqual({ outcome: 'refused', message: NOT_CHECKED_MESSAGE })
+  })
+
   it.each([
     [401, '<html>401 Authorization Required</html>', 'text/html'],
     [403, '<html>403 Forbidden</html>', 'text/html'],
