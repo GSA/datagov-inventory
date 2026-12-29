@@ -68,6 +68,14 @@ Canonical paths have the form `/editor/<catalog-token>` for a root and
 token reversibly encodes a UUID. The catalog token selects the loaded catalog; the lowercase
 DCAT class identifies the expected object type; and the object token selects one object within it.
 
+Under "Catalog contents", a switch chooses between two views of the same catalog (`src/CatalogNav.tsx`): "By catalog structure",
+the tree below, and "By type" (`src/TypeList.tsx`, groups from `src/typeGroups.ts`). "By type" lists every object in the
+catalog once, in groups by class that open and close (A to Z, as are the objects in them), including objects no field links to
+("Not linked yet") and marking one used in several places ("Shared · N places"). Each object is a link to its form, a group opens
+when the open object is in it or the filter ("Filter by title or name", as in the tree) matches in it, and a class chooser
+with "Create new" below the list makes an object with no parent (`createDetached` in `src/catalog/edit.ts`) and opens its form. Such an
+object is saved with the catalog but, like any detached object, not exported until a field links it ("Add an existing …").
+
 The catalog tree (`src/CatalogTree.tsx`, rows from `src/tree.ts`) shows the catalog and, under each open object, the
 objects it links to, in order. USWDS has no tree view, so it is a custom
 [WAI-ARIA treeview](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/): one tab stop, arrow keys, Home and End move,

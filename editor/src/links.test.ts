@@ -7,6 +7,7 @@ import {
   CREATE_ONLY_FIELDS,
   PICK_LIMIT,
   candidatesFor,
+  creatableClasses,
   linkModeOf,
   search,
 } from './links'
@@ -92,5 +93,17 @@ describe('search', () => {
     expect(search(pool, '1 contact').total).toBe(12)
     expect(search(pool, 'contact 2 1').items.map((o) => o.properties.fn)).toEqual(['Contact 12', 'Contact 21'])
     expect(search(pool, 'contact x').total).toBe(0)
+  })
+})
+
+describe('creatableClasses', () => {
+  it('offers the classes a field can hold, once each', () => {
+    const classes = creatableClasses()
+    expect(classes).toEqual(expect.arrayContaining(['Organization', 'Kind', 'Dataset', 'Distribution']))
+    expect(new Set(classes).size).toBe(classes.length)
+  })
+
+  it('leaves out the catalog itself', () => {
+    expect(creatableClasses()).not.toContain('Catalog')
   })
 })

@@ -32,6 +32,7 @@ import { catalogGraphsEqual } from './catalog/equality'
 import { keepIndex } from './catalog/uses'
 import {
   copyFor,
+  createDetached,
   createLinked,
   deleteObject,
   linkObject,
@@ -517,6 +518,13 @@ function AppContent() {
     return id
   }, [installEdit, open])
 
+  const handleCreateDetachedObject = useCallback((dcatClass: string) => {
+    if (!open) return undefined
+    const { catalog, id } = createDetached(open.catalog, dcatClass)
+    installEdit({ ...open, catalog })
+    return id
+  }, [installEdit, open])
+
   const handleCopyObject = useCallback((parentId: string, property: string, targetId: string) => {
     if (!open) return undefined
     const { catalog, id } = copyFor(open.catalog, parentId, property, targetId)
@@ -539,6 +547,7 @@ function AppContent() {
       deleteObject: handleDeleteObject,
       linkObject: handleLinkObject,
       createObject: handleCreateObject,
+      createDetachedObject: handleCreateDetachedObject,
       copyObject: handleCopyObject,
       saveStatus,
       saveError,

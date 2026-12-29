@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { CatalogObject, CatalogGraph } from './types'
-import { removeLink, deleteObject, findParentLinks, updateObject, copyFor, createLinked, linkObject } from './edit'
+import { removeLink, deleteObject, findParentLinks, updateObject, copyFor, createLinked, createDetached, linkObject } from './edit'
 import { usesOf } from './uses'
 
 const createObject = (
@@ -338,6 +338,29 @@ describe('linkObject', () => {
     expect(() => linkObject(catalog, 'water-dataset', 'x', 'catalog-root')).toThrow(/loop/)
     expect(() => linkObject(catalog, 'water-dataset', 'x', 'water-dataset')).toThrow(/loop/)
     expect(linkObject(catalog, 'water-dataset', 'contactPoint', 'shared-contact')).toBe(catalog)
+  })
+})
+
+describe('createDetached', () => {
+  it('adds a blank object of the class that nothing links to', () => {
+    const { catalog, id } = createDetached(shared(), 'Organization', uuids(UUID_1))
+    expect(id).toBe(UUID_1)
+    expect(catalog.objects.get(id)).toEqual(object(id, 'Organization', { '@type': 'Organization' }))
+    expect(findParentLinks(catalog, id)).toEqual([])
+  })
+
+  it('leaves the original catalog unchanged', () => {
+    const start = shared()
+    const size = start.objects.size
+    const { catalog } = createDetached(start, 'Kind', uuids(UUID_1))
+    expect(start.objects.size).toBe(size)
+    expect(catalog.objects.size).toBe(size + 1)
+    expect(catalog.rootId).toBe(start.rootId)
+  })
+
+  it('can be linked afterwards', () => {
+    const { catalog, id } = createDetached(shared(), 'Kind', uuids(UUID_1))
+    expect(linkObject(catalog, 'water-dataset', 'contactPoint', id).objects.get('water-dataset')!.links.contactPoint).toContain(id)
   })
 })
 

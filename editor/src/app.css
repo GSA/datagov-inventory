@@ -397,8 +397,82 @@ a:focus:not(:focus-visible) {
   max-width: none;
 }
 
-
 /* Keep the object schema-check status stable while validation runs. */
 .object-validation-status {
   min-height: 2.5rem;
+}
+
+/* The view switch above the filter: its two buttons share the row and wrap, not scroll, on a narrow screen. */
+.catalog-views {
+  flex-wrap: wrap;
+  margin: 0.5rem 0 1rem;
+}
+
+/* The By type list: groups that open, each a plain list of links, with the tree's one-line rows. */
+.type-list,
+.type-list__items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.type-list__heading {
+  margin: 0;
+  font-size: 1rem;
+}
+.type-list__heading button {
+  width: 100%;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.type-list__toggle {
+  display: inline-block;
+  width: 1.5rem;
+  text-align: center;
+}
+.type-list__toggle::before {
+  content: '▸';
+}
+[aria-expanded='true'] > .type-list__toggle::before {
+  content: '▾';
+}
+.type-list__heading button:hover {
+  background-color: #f0f0f0; /* base-lightest */
+}
+.type-list__items li {
+  max-width: none;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 24px;
+}
+.type-list__items a {
+  display: flex;
+  align-items: baseline;
+  column-gap: 0.25rem;
+  min-height: 24px;
+  padding: 0.125rem 0.5rem 0.125rem 2rem;
+  white-space: nowrap;
+  text-decoration: none;
+  color: inherit;
+}
+.type-list__items a:hover {
+  background-color: #f0f0f0; /* base-lightest */
+}
+.type-list__items a[aria-current='page'],
+.type-list__items a[aria-current='page']:hover {
+  font-weight: 700;
+  color: #fff;
+  background-color: #1a4480; /* primary-dark */
+}
+
+/* Creating an object with no parent sits below the list, so it stays in view while the list scrolls. */
+.type-create {
+  padding-top: 0.5rem;
+}
+.type-create .usa-select {
+  margin-top: 0.25rem;
 }
