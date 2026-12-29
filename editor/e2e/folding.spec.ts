@@ -80,15 +80,25 @@ test('opens a list with an error when the form loads or is checked', async ({ pa
   const error = form.getByRole('region', { name: 'Keyword' }).locator('.usa-error-message')
   await expect(keywords).toHaveAttribute('aria-expanded', 'false')
 
-  await form.getByRole('button', { name: `Validate ${LONG}` }).click()
+  await expect(form.getByRole('button', { name: `Validate ${LONG}`, exact: true })).toHaveCount(0)
   await expect(keywords).toHaveAttribute('aria-expanded', 'true')
   await expect(error).toBeVisible()
 
-  // Folded again, the error stays in view, and the next check opens the list.
+  // Folded again, the error stays in view.
+  // Editing another field triggers a schema recheck and opens the list.
   await keywords.click()
   await expect(error).toBeVisible()
-  await form.getByRole('button', { name: `Validate ${LONG}` }).click()
+
+  const title = form.getByRole('textbox', { name: /^Title/ })
+  await title.fill(`${LONG} updated`)
+  await title.blur()
+
   await expect(keywords).toHaveAttribute('aria-expanded', 'true')
+  await expect(error).toBeVisible()
+
+  await title.fill(LONG)
+  await title.blur()
+  await expect(form.locator('.validation-badge--invalid')).toBeVisible()
 
   // Opened again later, the form loads with the list open.
   await page.getByRole('treeitem', { name: `${SHORT} Dataset` }).click()
