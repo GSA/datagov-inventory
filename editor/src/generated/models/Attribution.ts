@@ -8,6 +8,7 @@ export const AttributionModel: FormModel = {
       label: '@id',
       type: 'string',
       required: false,
+      requirement: 'optional',
       cardinality: 'single',
     },
 {
@@ -15,6 +16,7 @@ export const AttributionModel: FormModel = {
       label: '@type',
       type: 'string',
       required: false,
+      requirement: 'optional',
       cardinality: 'single',
     },
 {
@@ -22,6 +24,7 @@ export const AttributionModel: FormModel = {
       label: 'Had role',
       type: 'string',
       required: true,
+      requirement: 'mandatory',
       cardinality: 'single',
       helpText: 'The function of an entity or agent with respect to another entity or resource',
     },
@@ -30,6 +33,7 @@ export const AttributionModel: FormModel = {
       label: 'Agent',
       type: 'object',
       required: true,
+      requirement: 'mandatory',
       cardinality: 'single',
       helpText: 'The agent that plays a role in the resource',
       allowedClasses: ['Agent'],

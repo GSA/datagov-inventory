@@ -27,6 +27,19 @@ export const fieldGroupLabels = {
   other: 'Other fields',
 } as const
 
+/** The sections a form's fields are shown in, by the schema's requirement level. */
+export const requirementSectionLabels = {
+  mandatory: 'Required fields',
+  recommended: 'Recommended fields',
+  optional: 'Optional fields',
+} as const
+
+export const requirementSectionHints = {
+  mandatory: 'DCAT-US 3.0 requires these.',
+  recommended: 'DCAT-US 3.0 recommends these.',
+  optional: 'DCAT-US 3.0 leaves these up to you.',
+} as const
+
 /** Display names for classes whose schema name means little to people: vCard's `Kind` is a contact. */
 const CLASS_NAMES: Record<string, string> = { Kind: 'Contact' }
 

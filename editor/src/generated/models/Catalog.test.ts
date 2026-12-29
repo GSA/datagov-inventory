@@ -28,6 +28,14 @@ describe('CatalogModel', () => {
     expect(catalogField?.allowedClasses).toEqual(['Catalog'])
   })
 
+  it('marks dataset mandatory, conformsTo recommended and accessRights optional', () => {
+    const level = (name: string) => CatalogModel.fields.find((f) => f.name === name)?.requirement
+
+    expect(level('dataset')).toBe('mandatory')
+    expect(level('conformsTo')).toBe('recommended')
+    expect(level('accessRights')).toBe('optional')
+  })
+
   it('includes help text for fields', () => {
     const fieldsWithHelp = CatalogModel.fields.filter((f) => f.helpText)
 

@@ -83,10 +83,14 @@ re-renders only the rows it changes; a filter box of `type="text"`, because USWD
 a float before the tree made each change lay out every row again; and `content-visibility: auto` on the rows, which all
 have the same height, so the browser lays out only the rows in view.
 
-A form with more than 10 optional fields keeps its required fields and its name and description in view and folds the
-rest into groups by meaning, such as "Dates and versions" (`src/fieldGroups.ts`, names in `src/labels.ts`). A property
-is in the same group in every class. A group opens when one of its fields holds a value or a check finds an error in
-one, and a property no group names, such as one a new schema release adds, shows under "Other fields".
+A form shows its fields in Required, Recommended and Optional sections, by each property's `requirementLevel` in the
+DCAT-US 3.0 schema (the generator writes it as `requirement` on each field). Each section is ordered as the DCAT-US 3.0
+documentation lists it: the name and description first, then A to Z by property name (`src/fieldSections.ts`). A form
+with only one section has no section headings. Only the Optional section folds: when it has more than 10 fields other than
+the name and description, they fold into groups by meaning, such as "Dates and versions" (`src/fieldGroups.ts`, names
+in `src/labels.ts`). A property is in the same group in every class. A group opens when one of its fields holds a value
+or a check finds an error in one, and a property no group names, such as one a new schema release adds, shows under
+"Other fields".
 
 Class-valued fields (`src/LinkField.tsx`, with the logic in `src/links.ts`) list the objects they link to and offer
 "Add an existing …" and "Create new …" (#25). There are no dialogs. "Add an existing …" is a

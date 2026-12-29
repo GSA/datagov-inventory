@@ -55,14 +55,15 @@ test('opens a group that holds a value', async ({ page }) => {
 })
 
 test('opens a folded group when a check finds an error in it', async ({ page }) => {
-  const form = await openDataset(page, { keyword: [''] })
+  const form = await openDataset(page, { image: 'not a link' })
   const about = group(page, 'About')
   await about.click()
   await expect(about).toHaveAttribute('aria-expanded', 'false')
 
   await expect(form.getByRole('button', { name: `Validate ${GROUPED}`, exact: true })).toHaveCount(0)
   await expect(about).toHaveAttribute('aria-expanded', 'true')
-  await expect(form.getByRole('region', { name: 'Keyword' }).locator('.usa-error-message')).toBeVisible()
+  await expect(form.getByRole('textbox', { name: /^Image/ })).toBeVisible()
+  await expect(form.locator('#field-image').locator('xpath=..').locator('.usa-error-message')).toBeVisible()
 })
 
 test('starts each object with its own groups', async ({ page }) => {
@@ -75,9 +76,9 @@ test('starts each object with its own groups', async ({ page }) => {
 })
 
 test('puts the headings of fields in a group a level under the group’s', async ({ page }) => {
-  const form = await openDataset(page, { keyword: ['air'] })
-  await expect(form.getByRole('heading', { level: 3, name: /^About · / })).toBeVisible()
-  await expect(form.getByRole('heading', { level: 4, name: 'Keyword' })).toBeVisible()
+  const form = await openDataset(page, { language: ['en'] })
+  await expect(form.getByRole('heading', { level: 4, name: /^About · / })).toBeVisible()
+  await expect(form.getByRole('heading', { level: 5, name: 'Language' })).toBeVisible()
 })
 
 test('leaves a short form ungrouped', async ({ page }) => {

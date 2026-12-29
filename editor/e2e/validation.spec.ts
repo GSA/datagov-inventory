@@ -91,7 +91,6 @@ test('a cleared bad URL is no longer an error after automatic validation', async
   const title = documentForm.getByRole('textbox', { name: /^Title/ })
   await title.fill('User guide')
   await title.blur()
-  await openGroup(page, 'Distributions and services')
   const accessUrl = documentForm.getByRole('textbox', { name: /^Access URL/ })
   await accessUrl.fill('not a url')
   await accessUrl.blur()

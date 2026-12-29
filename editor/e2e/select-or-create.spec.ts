@@ -69,6 +69,7 @@ test('offers only objects of the field\'s classes, and none already in it', asyn
   await expect(field(page, 'Publisher').getByRole('combobox')).toHaveCount(0)
 
   await page.getByRole('treeitem', { name: /^Air quality readings/ }).click()
+  await openGroup(page, 'People and organizations')
   const creators = field(page, 'Creator')
   await creators.getByRole('combobox').fill('example')
   await expect(page.getByRole('listbox', { name: 'Add an existing Agent or Organization' }).getByRole('option')).toHaveText([
@@ -93,6 +94,7 @@ test('picks with the keyboard alone', async ({ page }) => {
   // The catalog and dataset share one publisher (merged on import); give the catalog a copy, so there are two to pick.
   await field(page, 'Publisher').getByRole('button', { name: /^Edit a copy for this one/ }).click()
   await page.getByRole('treeitem', { name: /^Air quality readings/ }).click()
+  await openGroup(page, 'People and organizations')
   const picker = field(page, 'Creator').getByRole('combobox')
   await picker.focus()
   await expect(picker).toHaveAttribute('aria-expanded', 'false')
@@ -253,6 +255,7 @@ test('leaves a long list with Tab, and the caret keys leave the options', async 
 test('creates an Organization in a field that allows Agents', async ({ page }) => {
   await loadSample(page)
   await page.getByRole('treeitem', { name: /^Air quality readings/ }).click()
+  await openGroup(page, 'People and organizations')
   const creators = field(page, 'Creator')
   await expect(creators.getByRole('button', { name: /^Create new/ })).toHaveText(['Create new Agent in Creator', 'Create new Organization in Creator'])
   await creators.getByRole('button', { name: 'Create new Organization' }).click()
@@ -368,6 +371,7 @@ test('exports every object added to a list field that was read as one object', a
 test('counts only places still in the catalog, and keeps focus in a field emptied by Remove', async ({ page }) => {
   await loadSample(page)
   await page.getByRole('treeitem', { name: /^Air quality readings/ }).click()
+  await openGroup(page, 'People and organizations')
   await field(page, 'Creator').getByRole('combobox').fill('example')
   await page.getByRole('option').first().click()
   await field(page, 'Creator').getByRole('link', { name: 'Example Agency' }).click()
