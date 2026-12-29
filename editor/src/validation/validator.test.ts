@@ -7,6 +7,7 @@ import type { CatalogGraph } from '../catalog/types'
 import { validateDocument as runtimeValidator } from '../schema/validator'
 import { validateDocument as precompiledValidator } from '../generated/validateDocument'
 import { pointersOf, validateCatalog } from './validator'
+import { addRequiredTextErrors } from './requiredText'
 
 const load = (files: Record<string, string>) =>
   Object.entries(files).map(([path, text]) => [path.slice(path.lastIndexOf('/') + 1), text] as const)
@@ -47,6 +48,17 @@ describe('validateCatalog', () => {
     )
   })
 
+  it.each([null, ' \t '])('treats blank required contact email values as missing (%j)', (email) => {
+    const catalog = decompose(fixture('dataset-with-distributions.json'))
+    const contact = [...catalog.objects.values()].find((object) => object.dcatClass === 'Kind')!
+    contact.properties.hasEmail = email
+    const result = addRequiredTextErrors(catalog, validateCatalog(catalog))
+
+    expect(result.objectResults.find((object) => object.objectId === contact.id)?.errors).toContainEqual(
+      expect.objectContaining({ type: 'required', field: 'Email', message: 'Email is required' }),
+    )
+  })
+
   it('gives errors to the deepest object, with paths relative to it', () => {
     const catalog = decompose(fixture('contact-email-not-mailto.json'))
     const result = validateCatalog(catalog)
@@ -56,6 +68,26 @@ describe('validateCatalog', () => {
     )
     expect(resultFor(catalog, '#/dataset/0').errors.every((e) => e.instancePath.startsWith('/contactPoint'))).toBe(true)
     expect(result.errorSummary.Kind).toBeGreaterThan(0)
+  })
+
+  it('reports a shared contact email error only once', () => {
+    const contact = { '@type': 'Kind', fn: 'Air Quality Team', hasEmail: 'mailto:air@example' }
+    const catalog = decompose(JSON.stringify({
+      '@type': 'Catalog',
+      title: 'Example catalog',
+      contactPoint: [contact],
+      dataset: [{ '@type': 'Dataset', title: 'Air quality readings', contactPoint: [contact] }],
+    }))
+    const contactObject = [...catalog.objects.values()].find((object) => object.dcatClass === 'Kind')!
+    const result = resultFor(catalog, contactObject.id)
+
+    expect(result.errors.filter((error) => error.field === 'Email')).toEqual([
+      expect.objectContaining({
+        type: 'pattern',
+        instancePath: '/hasEmail',
+        message: '"mailto:air@example" must match the expected format',
+      }),
+    ])
   })
 
   it('gives errors at the top level to the root object', () => {

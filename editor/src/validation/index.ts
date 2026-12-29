@@ -1,4 +1,5 @@
-export { ValidationProvider, useValidationContext } from './ValidationContext'
+export { ValidationProvider } from './ValidationContext'
+export { useValidationContext, useMarkStaleOnChange } from './useValidationContext'
 export { useValidation } from './useValidation'
 export { useValidationWorker } from './useValidationWorker'
 export { ValidationStatusBadge } from './ValidationStatusBadge'
