@@ -13,6 +13,7 @@ export const RATE_LIMITED_MESSAGE = 'The Data.gov validator is getting too many 
 export const NOT_CHECKED_MESSAGE = 'The Data.gov validator could not check this catalog.'
 
 const PAYLOAD_TOO_LARGE = 413
+const UNPROCESSABLE_CONTENT = 422
 const PATH_AND_MESSAGE = /^(\$\S*), ([\s\S]*)$/
 
 class MalformedResponse extends Error {}
@@ -79,7 +80,7 @@ function reasonOf(body: unknown): string | undefined {
 function refusalOf(status: number, body: unknown): ValidatorApiResult {
   const reason = reasonOf(body)
   if (reason) return { outcome: 'refused', message: reason }
-  if (status === PAYLOAD_TOO_LARGE) return { outcome: 'refused', message: NOT_CHECKED_MESSAGE }
+  if (status === PAYLOAD_TOO_LARGE || status === UNPROCESSABLE_CONTENT) return { outcome: 'refused', message: NOT_CHECKED_MESSAGE }
   return unavailable('server-error', SERVER_ERROR_MESSAGE)
 }
 
