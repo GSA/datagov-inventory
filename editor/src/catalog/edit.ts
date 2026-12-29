@@ -152,6 +152,14 @@ export function linkObject(
   return withLinks(catalog, parent, property, [...ids, childId], single)
 }
 
+const blankObject = (id: string, dcatClass: string): CatalogObject => ({
+  id,
+  dcatClass,
+  properties: record({ '@type': dcatClass }),
+  links: record({}),
+  singleLinks: [],
+})
+
 /**
  * Creates a blank object of `dcatClass` with a UUID and links it at the end of `parentId`'s `property`. Its `@type`
  * names its class, so a subclass (an Organization in an Agent field) stays one after export and import.
@@ -168,11 +176,23 @@ export function createLinked(
   const ids = parent.links[property] ?? []
   if (single && ids.length > 0) throw new Error(`${parentId}.${property} holds one object already`)
   const id = createUuidForObject()
-  const object: CatalogObject = { id, dcatClass, properties: record({ '@type': dcatClass }), links: record({}), singleLinks: [] }
+  const object = blankObject(id, dcatClass)
   // A new object links to nothing, so it cannot make a loop: no loop check, and no index built for nothing.
   const linked = withLinks(catalog, parent, property, [...ids, id], single)
   linked.objects.set(id, object)
   return { catalog: linked, id }
+}
+
+/** Creates a blank object of `dcatClass` that no field links to; it is exported once something links it. */
+export function createDetached(
+  catalog: CatalogGraph,
+  dcatClass: string,
+  createUuidForObject: CreateUuid = createUuid,
+): { catalog: CatalogGraph; id: string } {
+  const id = createUuidForObject()
+  const objects = new Map(catalog.objects)
+  objects.set(id, blankObject(id, dcatClass))
+  return { catalog: { ...catalog, objects }, id }
 }
 
 /**
