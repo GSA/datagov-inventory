@@ -70,9 +70,11 @@ runs:
       run: |
         auth=()
         if [ "$BASIC_AUTH_ENABLED" = "true" ]; then
-          status=$(curl -sS --retry 3 --retry-all-errors -o /dev/null -D "$RUNNER_TEMP/denied-headers" -w '%{http_code}' "$APP_URL/")
-          test "$status" = 401 || { echo "expected 401 without credentials, got $status"; exit 1; }
-          grep -qi '^www-authenticate: basic' "$RUNNER_TEMP/denied-headers" || { echo "missing WWW-Authenticate: Basic"; exit 1; }
+          for path in / /assets/basic-auth-check.js; do
+            status=$(curl -sS --retry 3 --retry-all-errors -o /dev/null -D "$RUNNER_TEMP/denied-headers" -w '%{http_code}' "$APP_URL$path")
+            test "$status" = 401 || { echo "expected 401 without credentials at $path, got $status"; exit 1; }
+            grep -qi '^www-authenticate: basic' "$RUNNER_TEMP/denied-headers" || { echo "missing WWW-Authenticate: Basic at $path"; exit 1; }
+          done
           auth=(--user "$PROXY_USER:$PROXY_PASSWORD")
         fi
         check() { # url, then header patterns that must all be present
