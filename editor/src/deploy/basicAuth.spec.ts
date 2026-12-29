@@ -43,6 +43,14 @@ describe('cf/.profile', () => {
     expect(readFileSync(htpasswd, 'utf8')).not.toContain('correct horse')
   })
 
+  it.each([
+    ['the service is not bound', '{}'],
+    ['PROXY_USER is missing', JSON.stringify({ 'user-provided': [{ name: 'datagov-inventory-secrets', credentials: { PROXY_PASSWORD: 'x' } }] })],
+    ['PROXY_PASSWORD is empty', JSON.stringify({ 'user-provided': [{ name: 'datagov-inventory-secrets', credentials: { PROXY_USER: 'tester', PROXY_PASSWORD: '' } }] })],
+  ])('fails the push when %s', (_case, services) => {
+    expect(() => runProfile({ VCAP_SERVICES: services, BASIC_AUTH_ENABLED: 'true' })).toThrow()
+  })
+
   it('writes nothing when basic auth is disabled', () => {
     const htpasswd = runProfile({ VCAP_SERVICES: '{}', BASIC_AUTH_ENABLED: 'false' })
     expect(existsSync(htpasswd)).toBe(false)
