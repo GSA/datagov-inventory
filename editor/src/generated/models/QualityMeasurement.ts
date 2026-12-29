@@ -8,6 +8,7 @@ export const QualityMeasurementModel: FormModel = {
       label: '@id',
       type: 'string',
       required: false,
+      requirement: 'optional',
       cardinality: 'single',
     },
 {
@@ -15,6 +16,7 @@ export const QualityMeasurementModel: FormModel = {
       label: '@type',
       type: 'string',
       required: false,
+      requirement: 'optional',
       cardinality: 'single',
     },
 {
@@ -22,6 +24,7 @@ export const QualityMeasurementModel: FormModel = {
       label: 'Is measurement of',
       type: 'object',
       required: true,
+      requirement: 'mandatory',
       cardinality: 'single',
       helpText: 'The metric being observed',
       allowedClasses: ['Metric'],
@@ -31,6 +34,7 @@ export const QualityMeasurementModel: FormModel = {
       label: 'Value',
       type: 'string',
       required: true,
+      requirement: 'mandatory',
       cardinality: 'single',
       helpText: 'The value computed by metric',
     },
@@ -39,6 +43,7 @@ export const QualityMeasurementModel: FormModel = {
       label: 'Unit measure',
       type: 'string',
       required: false,
+      requirement: 'optional',
       cardinality: 'single',
       helpText: 'Unit of measure associated with the value',
     }

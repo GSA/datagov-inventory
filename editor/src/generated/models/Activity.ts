@@ -8,6 +8,7 @@ export const ActivityModel: FormModel = {
       label: '@id',
       type: 'string',
       required: false,
+      requirement: 'optional',
       cardinality: 'single',
     },
 {
@@ -15,6 +16,7 @@ export const ActivityModel: FormModel = {
       label: '@type',
       type: 'string',
       required: false,
+      requirement: 'optional',
       cardinality: 'single',
     },
 {
@@ -22,6 +24,7 @@ export const ActivityModel: FormModel = {
       label: 'Category',
       type: 'object',
       required: false,
+      requirement: 'optional',
       cardinality: 'multiple',
       helpText: 'List of categories for the Activity',
       allowedClasses: ['Concept'],
@@ -31,6 +34,7 @@ export const ActivityModel: FormModel = {
       label: 'Label',
       type: 'string',
       required: true,
+      requirement: 'mandatory',
       cardinality: 'single',
       helpText: 'A human-readable label for the activity',
     }

@@ -8,6 +8,7 @@ export const ChecksumModel: FormModel = {
       label: '@id',
       type: 'string',
       required: false,
+      requirement: 'optional',
       cardinality: 'single',
     },
 {
@@ -15,6 +16,7 @@ export const ChecksumModel: FormModel = {
       label: '@type',
       type: 'string',
       required: false,
+      requirement: 'optional',
       cardinality: 'single',
     },
 {
@@ -22,6 +24,7 @@ export const ChecksumModel: FormModel = {
       label: 'Algorithm',
       type: 'string',
       required: true,
+      requirement: 'mandatory',
       cardinality: 'single',
       helpText: 'The algorithm used to produce the checksum',
     },
@@ -30,6 +33,7 @@ export const ChecksumModel: FormModel = {
       label: 'Checksum value',
       type: 'string',
       required: true,
+      requirement: 'mandatory',
       cardinality: 'single',
       helpText: 'A lower case hexadecimal encoded digest value produced using a specific algorithm',
     }
