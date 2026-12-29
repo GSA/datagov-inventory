@@ -463,3 +463,11 @@ a:focus:not(:focus-visible) {
   color: #fff;
   background-color: #1a4480; /* primary-dark */
 }
+
+/* Creating an object with no parent sits below the list, so it stays in view while the list scrolls. */
+.type-create {
+  padding-top: 0.5rem;
+}
+.type-create .usa-select {
+  margin-top: 0.25rem;
+}

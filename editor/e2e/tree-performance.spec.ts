@@ -146,3 +146,22 @@ test('select and create in a field on 3,000 datasets', async ({ page }) => {
   }
   report()
 })
+
+test('by type view on 3,000 datasets', async ({ page }) => {
+  const { record, report } = await openLargeCatalog(page)
+  const byType = page.getByRole('button', { name: 'By type', exact: true })
+  const byStructure = page.getByRole('button', { name: 'By catalog structure' })
+  const dataset = page.getByRole('button', { name: /^Dataset \(/ })
+  const filter = page.getByLabel('Filter by title or name')
+
+  for (let i = 0; i < 3; i++) {
+    record('switch to By type (groups closed)', await measure(page, () => byType.click()))
+    record('open the Dataset group (3,000 rows)', await measure(page, () => dataset.click()))
+    record('close the Dataset group', await measure(page, () => dataset.click()))
+    record('filter: type "water" at 8 keys/s, slowest key', await measure(page, () => filter.pressSequentially('water', { delay: 120 })))
+    record('filter: clear', await measure(page, () => filter.fill('')))
+    record('create new object', await measure(page, () => page.getByRole('navigation', { name: 'Catalog contents' }).getByRole('button', { name: 'Create new', exact: true }).click()))
+    record('switch back to By catalog structure', await measure(page, () => byStructure.click()))
+  }
+  report()
+})

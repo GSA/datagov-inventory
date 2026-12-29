@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect } from './fixtures'
+import { test, expect, expectCatalogSaved } from './fixtures'
 
 const tree = (page: Page) => page.getByRole('tree', { name: 'Catalog' })
 const views = (page: Page) => page.getByRole('list', { name: 'View catalog contents' })
@@ -47,6 +47,9 @@ for (const width of [320, 375, 1440]) {
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
   })
 }
+
+const createNew = (page: Page) =>
+  page.getByRole('navigation', { name: 'Catalog contents' }).getByRole('button', { name: 'Create new', exact: true }).click()
 
 const group = (page: Page, name: RegExp) => page.getByRole('button', { name })
 
@@ -112,4 +115,43 @@ test('opens a group and an object by keyboard, and has no axe violations', async
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: /^Example Agency Shared/ })).toBeFocused()
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
+})
+
+test('creates an object with no parent from the By type view', async ({ page }) => {
+  await loadSample(page)
+  await page.getByRole('button', { name: 'By type' }).click()
+  await page.getByLabel('Object type').selectOption({ label: 'Contact' })
+  await createNew(page)
+  await expect(page).toHaveURL(/\/editor\/[\w-]{22}\/kind\/[\w-]{22}$/)
+  await expect(page.getByText('Not linked to any field yet.')).toBeVisible()
+  await expect(group(page, /^Contact \(2\)/)).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('link', { name: /Untitled Contact Not linked yet/ })).toHaveAttribute('aria-current', 'page')
+})
+
+test('keeps a created object after a reload', async ({ page }) => {
+  await loadSample(page)
+  await page.getByRole('button', { name: 'By type' }).click()
+  await page.getByLabel('Object type').selectOption({ label: 'Organization' })
+  await createNew(page)
+  await expectCatalogSaved(page)
+  await page.reload()
+  await page.getByRole('button', { name: 'By type' }).click()
+  await expect(group(page, /^Organization \(2\)/)).toBeVisible()
+})
+
+test('links an object created on its own to a field afterwards', async ({ page }) => {
+  await loadSample(page)
+  await page.getByRole('button', { name: 'By type' }).click()
+  await page.getByLabel('Object type').selectOption({ label: 'Contact' })
+  await createNew(page)
+  await page.getByRole('textbox', { name: /^Full name/ }).fill('Prepared Contact')
+  await page.getByRole('textbox', { name: /^Full name/ }).blur()
+  await expectCatalogSaved(page)
+
+  await page.getByRole('button', { name: 'By catalog structure' }).click()
+  await page.getByRole('treeitem', { name: /Air quality readings/ }).click()
+  await page.getByRole('combobox', { name: /Add an existing Contact/ }).fill('Prepared')
+  await page.getByRole('option', { name: /Prepared Contact/ }).click()
+  await page.getByRole('button', { name: 'By type' }).click()
+  await expect(page.getByRole('link', { name: /^Prepared Contact/ })).not.toContainText('Not linked yet')
 })

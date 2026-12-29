@@ -1,8 +1,12 @@
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { Label, TextInput } from '@trussworks/react-uswds'
-import { Link } from '@tanstack/react-router'
+import { Button, Label, Select, TextInput } from '@trussworks/react-uswds'
+import { Link, useNavigate } from '@tanstack/react-router'
 import type { CatalogGraph, CatalogObject } from './catalog/types'
 import { usesOf } from './catalog/uses'
+import { classLabel } from './labels'
+import { creatableClasses } from './links'
+import { editorPath } from './objectRoute'
+import { useCatalog } from './session'
 import { revealSelected } from './revealSelected'
 import { FILTER_LIMIT, count, labelOf } from './tree'
 import { filterTypeGroups, typeGroups, type TypeGroup } from './typeGroups'
@@ -36,6 +40,15 @@ export function TypeList({
   const groups = found?.groups ?? all
   const uses = usesOf(catalog)
   const pane = useRef<HTMLDivElement>(null)
+  const { open: workspace, createDetachedObject } = useCatalog()
+  const navigate = useNavigate()
+  const [newClass, setNewClass] = useState('Organization')
+
+  const create = () => {
+    const id = createDetachedObject(newClass)
+    if (id === undefined || !workspace) return
+    return navigate({ to: '/editor/$', params: { _splat: editorPath(workspace, { id, dcatClass: newClass }) } })
+  }
 
   useEffect(() => {
     if (needle) pane.current?.scrollTo(0, 0)
@@ -84,6 +97,21 @@ export function TypeList({
           </ul>
         </div>
       )}
+      <div className="type-create">
+        <Label htmlFor="type-create-class" className="margin-top-0">
+          Object type
+        </Label>
+        <Select id="type-create-class" name="type-create-class" value={newClass} onChange={(e) => setNewClass(e.target.value)}>
+          {creatableClasses().map((dcatClass) => (
+            <option key={dcatClass} value={dcatClass}>
+              {classLabel(dcatClass)}
+            </option>
+          ))}
+        </Select>
+        <Button type="button" outline className="margin-top-1" onClick={create}>
+          Create new
+        </Button>
+      </div>
     </>
   )
 }
