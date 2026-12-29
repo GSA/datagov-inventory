@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { count as formatCount } from './tree'
 
-export type HeadingLevel = 'h2' | 'h3' | 'h4'
+export type HeadingLevel = 'h2' | 'h3' | 'h4' | 'h5'
 
 interface FoldProps {
   /** The list's id, which the toggle controls. */
