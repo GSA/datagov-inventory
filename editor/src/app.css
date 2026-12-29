@@ -396,3 +396,9 @@ a:focus:not(:focus-visible) {
 .validator-api-results li {
   max-width: none;
 }
+
+/* The view switch above the filter: its two buttons share the row and wrap, not scroll, on a narrow screen. */
+.catalog-views {
+  flex-wrap: wrap;
+  margin: 0.5rem 0 1rem;
+}
