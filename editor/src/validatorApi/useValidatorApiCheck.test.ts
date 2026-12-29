@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import type { CatalogGraph } from '../catalog/types'
-import { checkWithValidatorApi, RATE_LIMITED_MESSAGE, UNAVAILABLE_MESSAGE } from './client'
+import { checkWithValidatorApi, RATE_LIMITED_MESSAGE, SERVER_ERROR_MESSAGE } from './client'
 import { RATE_LIMIT_COOLDOWN_MS, useValidatorApiCheck } from './useValidatorApiCheck'
 
 vi.mock('../catalog/assemble', () => ({ assemble: () => ({ output: {} }) }))
@@ -11,7 +11,7 @@ vi.mock('./client', async (importOriginal) => ({
 }))
 
 const catalog = {} as CatalogGraph
-const rateLimited = { outcome: 'unavailable', message: RATE_LIMITED_MESSAGE, rateLimited: true } as const
+const rateLimited = { outcome: 'unavailable', reason: 'rate-limited', message: RATE_LIMITED_MESSAGE } as const
 
 describe('useValidatorApiCheck', () => {
   beforeEach(() => vi.useFakeTimers())
@@ -33,8 +33,8 @@ describe('useValidatorApiCheck', () => {
     expect(result.current.coolingDown).toBe(false)
   })
 
-  it('does not cool down when the validator is unreachable for another reason', async () => {
-    vi.mocked(checkWithValidatorApi).mockResolvedValue({ outcome: 'unavailable', message: UNAVAILABLE_MESSAGE })
+  it.each(['busy', 'server-error', 'unreachable', 'timed-out'] as const)('does not cool down when %s', async (reason) => {
+    vi.mocked(checkWithValidatorApi).mockResolvedValue({ outcome: 'unavailable', reason, message: SERVER_ERROR_MESSAGE })
     const { result } = renderHook(() => useValidatorApiCheck(catalog))
 
     await act(() => result.current.check())
