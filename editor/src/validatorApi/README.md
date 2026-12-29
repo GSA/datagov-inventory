@@ -47,7 +47,8 @@ check shows "Changed since last check".
 
 `connect-src https://harvest.data.gov` (`cf/security-headers.conf`) is the only connection a deployed editor may make.
 
-The dev server (`npm run dev`) calls `https://harvest-dev.data.gov` instead: `.env.development` sets
-`VITE_VALIDATOR_ORIGIN`, which `client.ts` reads and `vite.config.ts` puts in the dev server's CSP. Builds and tests
-leave it unset, so they use production. `harvest-dev.data.gov` is behind basic auth, so until its validate paths skip
-that, the browser's anonymous request gets a 401 it cannot read and the dev editor shows "Could not connect".
+The dev server (`npm run dev`) calls production too. To point it at `https://harvest-dev.data.gov`, put
+`VITE_VALIDATOR_ORIGIN=https://harvest-dev.data.gov` in `.env.development.local` (git-ignored). `client.ts` reads it and
+`vite.config.ts` puts it in the dev server's CSP. Builds and tests leave it unset, so they use production.
+`harvest-dev.data.gov` is behind basic auth, so until its validate paths skip that, the browser's anonymous request gets
+a 401 it cannot read and the dev editor shows "Could not connect".
