@@ -369,7 +369,7 @@ cf target -o gsa-datagov -s <space>
 cf create-user-provided-service datagov-inventory-secrets -p '{"PROXY_USER":"<user>","PROXY_PASSWORD":"<password>"}'
 ```
 
-Use `cf update-user-provided-service` to rotate, then restage. Also add `PROXY_USER` and `PROXY_PASSWORD` secrets to the matching GitHub environment: the deploy smoke test checks that an unauthenticated request gets `401` and then signs in to run its other checks.
+Use `cf update-user-provided-service` to rotate, then restage. Also add `PROXY_USER` and `PROXY_PASSWORD` secrets to the matching GitHub environment: the deploy smoke test checks that an unauthenticated request to `/` and to an `/assets/` path gets `401` and then signs in to run its other checks.
 
 ## Documentation
 
