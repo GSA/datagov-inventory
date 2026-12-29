@@ -31,7 +31,7 @@ export function CatalogNav(props: ComponentProps<typeof CatalogTree>) {
           </Button>
         ))}
       </ButtonGroup>
-      {view === 'structure' ? <CatalogTree {...props} /> : <TypeList />}
+      {view === 'structure' ? <CatalogTree {...props} /> : <TypeList catalog={props.catalog} pathFor={props.pathFor} selectedId={props.selectedId} />}
     </>
   )
 }
