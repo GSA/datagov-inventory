@@ -90,16 +90,42 @@ test.describe('Check with Data.gov', () => {
     await openSample(page)
     await checkWithDataGov(page)
 
-    await expect(results(page)).toContainText('Validation unavailable')
+    await expect(results(page).getByRole('heading', { name: 'Could not connect' })).toBeVisible()
     await expect(results(page)).not.toContainText('No errors found')
     await expectNoAxeViolations(page)
   })
 
-  test('reports rate limiting as unavailable', async ({ page }) => {
+  test('says the validator is down, not rate limiting, when the server fails', async ({ page }) => {
+    await page.route(VALIDATOR, (route) =>
+      route.fulfill({ status: 503, contentType: 'text/html', body: '<html>Service Unavailable</html>', headers: CORS }),
+    )
+    await openSample(page)
+    await checkWithDataGov(page)
+
+    await expect(results(page).getByRole('heading', { name: 'Validator unavailable' })).toBeVisible()
+    await expect(results(page)).toContainText('down or having a problem')
+    await expect(results(page)).not.toContainText('too many requests')
+    await expect(page.getByRole('button', { name: 'Check with Data.gov' })).not.toHaveAttribute('aria-disabled')
+    await expectNoAxeViolations(page)
+  })
+
+  test("shows the validator's own message when it is busy", async ({ page }) => {
+    const busy = 'The validator is busy with another large catalog. Please try again in a minute.'
+    await page.route(VALIDATOR, answer(503, { error: busy }))
+    await openSample(page)
+    await checkWithDataGov(page)
+
+    await expect(results(page).getByRole('heading', { name: 'Validator busy' })).toBeVisible()
+    await expect(results(page)).toContainText(busy)
+    await expectNoAxeViolations(page)
+  })
+
+  test('reports rate limiting as too many checks', async ({ page }) => {
     await page.route(VALIDATOR, (route) => route.fulfill({ status: 429, body: '', headers: CORS }))
     await openSample(page)
     await checkWithDataGov(page)
 
+    await expect(results(page).getByRole('heading', { name: 'Too many checks' })).toBeVisible()
     await expect(results(page)).toContainText('too many requests')
   })
 
