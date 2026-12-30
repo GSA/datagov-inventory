@@ -4,6 +4,8 @@
  * themselves (linkObject, createLinked, copyFor) are in catalog/edit.ts; this file holds what the field offers.
  */
 import { subclasses } from './catalog/decompose'
+import { classLabel } from './labels'
+import { classSchemas, getClassProperties } from './schema'
 import type { CatalogObject, CatalogGraph } from './catalog/types'
 import { linkersOf } from './catalog/uses'
 import { labelOf } from './tree'
@@ -89,4 +91,16 @@ export function search(pool: readonly CatalogObject[], query: string) {
     if (++total <= PICK_LIMIT) items.push(object)
   }
   return { items, total }
+}
+
+let creatable: string[] | undefined
+
+/** The classes some field can hold, A to Z, except the catalog itself: what an object can be created as on its own. */
+export function creatableClasses(): readonly string[] {
+  creatable ??= [
+    ...new Set([...classSchemas.keys()].flatMap((name) => [...getClassProperties(name).values()].flatMap(classesFor))),
+  ]
+    .filter((dcatClass) => dcatClass !== 'Catalog')
+    .sort((a, b) => collator.compare(classLabel(a), classLabel(b)))
+  return creatable
 }

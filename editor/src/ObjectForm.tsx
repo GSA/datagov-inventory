@@ -653,7 +653,7 @@ function UsedIn({ object, open }: { object: CatalogObject; open: CatalogWorkspac
   if (object.id === open.catalog.rootId) return null
 
   const { uses, parentOf, place, linkTo } = placesOf(object, open, from)
-  if (uses.length === 0) return <p className="text-base-dark margin-top-2 margin-bottom-0">Not used anywhere in this catalog.</p>
+  if (uses.length === 0) return <p className="text-base-dark margin-top-2 margin-bottom-0">Not linked to any field yet. It is left out of the export until a field links it.</p>
   if (uses.length === 1) return null
   return (
     <div role="group" aria-labelledby="used-in-heading" className="margin-top-2">

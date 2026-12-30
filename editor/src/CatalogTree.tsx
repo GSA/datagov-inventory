@@ -4,16 +4,8 @@ import { useNavigate, useRouterState } from '@tanstack/react-router'
 import type { CatalogGraph } from './catalog/types'
 import { usesOf } from './catalog/uses'
 import { fieldAndClass } from './labels'
+import { revealSelected } from './revealSelected'
 import { FILTER_LIMIT, ancestorIds, count, filterTree, labelOf, treeRows, type TreeRow } from './tree'
-
-/** Scrolls the selected row into the pane's view when none of it shows. */
-function revealSelected(pane: HTMLElement | null) {
-  const item = pane?.querySelector<HTMLElement>('[aria-selected="true"]')
-  if (!pane || !item) return
-  if (item.offsetTop + item.offsetHeight <= pane.scrollTop || item.offsetTop >= pane.scrollTop + pane.clientHeight) {
-    pane.scrollTop = item.offsetTop - item.offsetHeight
-  }
-}
 
 /**
  * The catalog as a tree, filtered by title or name. USWDS has no tree view, so this is a custom WAI-ARIA treeview

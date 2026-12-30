@@ -5,7 +5,7 @@ import type { CatalogObject, CatalogWorkspace } from './catalog/types'
 import { getFormModel } from './schema'
 import { useCatalog, usePageTitle } from './session'
 import { findParentLinks } from './catalog/edit'
-import { CatalogTree } from './CatalogTree'
+import { CatalogNav } from './CatalogNav'
 import { ObjectForm } from './ObjectForm'
 import { classLabel, fieldLabel, saveStatusLabels } from './labels'
 import { ancestorIds, count, labelOf, parentsOf } from './tree'
@@ -555,7 +555,7 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
             </Alert>
           )}
           <nav aria-labelledby="tree-heading" className="catalog-tree-panel">
-            <CatalogTree
+            <CatalogNav
               catalog={open.catalog}
               pathFor={(objectId) => editorPath(open, open.catalog.objects.get(objectId)!)}
               parents={parents}

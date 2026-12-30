@@ -37,6 +37,8 @@ export interface CatalogContextValue {
   linkObject: (parentId: string, property: string, childId: string, single: boolean) => void
   /** Creates and links a UUID-identified object, returns its id, and queues autosave. */
   createObject: (parentId: string, property: string, dcatClass: string, single: boolean) => string | undefined
+  /** Creates a UUID-identified object that no field links to, returns its id, and queues autosave. */
+  createDetachedObject: (dcatClass: string) => string | undefined
   /** Copies a shared object for one parent, returns the copy's id, and queues autosave. */
   copyObject: (parentId: string, property: string, targetId: string) => string | undefined
   /** Current persistence state of the latest in-memory working copy. */
