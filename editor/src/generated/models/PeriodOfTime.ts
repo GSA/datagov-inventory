@@ -8,6 +8,7 @@ export const PeriodOfTimeModel: FormModel = {
       label: '@id',
       type: 'string',
       required: false,
+      requirement: 'optional',
       cardinality: 'single',
     },
 {
@@ -15,6 +16,7 @@ export const PeriodOfTimeModel: FormModel = {
       label: '@type',
       type: 'string',
       required: false,
+      requirement: 'optional',
       cardinality: 'single',
     },
 {
@@ -22,6 +24,7 @@ export const PeriodOfTimeModel: FormModel = {
       label: 'End date',
       type: 'string',
       required: false,
+      requirement: 'recommended',
       cardinality: 'single',
       helpText: 'The end date of the period of time',
     },
@@ -30,6 +33,7 @@ export const PeriodOfTimeModel: FormModel = {
       label: 'Start date',
       type: 'string',
       required: false,
+      requirement: 'recommended',
       cardinality: 'single',
       helpText: 'The start date of the period of time',
     }

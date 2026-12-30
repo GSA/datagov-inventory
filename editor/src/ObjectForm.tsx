@@ -3,7 +3,7 @@ import { Accordion, Label, TextInput, Textarea, Button, Alert, AlertHeading, Ale
 import { Link, useRouterState } from '@tanstack/react-router'
 import type { CatalogObject, CatalogWorkspace } from './catalog/types'
 import { useCatalog, useEditCopy } from './session'
-import { classLabel, fieldGroupLabels, fieldLabel } from './labels'
+import { classLabel, fieldGroupLabels, fieldLabel, requirementSectionHints, requirementSectionLabels } from './labels'
 import { count, labelOf } from './tree'
 import { editorPath } from './objectRoute'
 import type { FormModel, FormField } from './schema'
@@ -18,7 +18,8 @@ import { getFieldLabel } from './validation/messages'
 import type { ValidationError } from './validation/types'
 import { Fold, type HeadingLevel } from './Fold'
 import { FOLD_OVER, useFold } from './useFold'
-import { groupFields, LEAD_FIELDS, UNGROUPED, type FieldGroupKey } from './fieldGroups'
+import { groupFields, UNGROUPED, type FieldGroupKey } from './fieldGroups'
+import { sectionFields } from './fieldSections'
 
 interface ObjectFormProps {
   object: CatalogObject
@@ -83,34 +84,30 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
   // An empty list ([]) in a class field holds no text: it shows as the field's (empty) objects instead.
   const holdsText = (f: FormField) =>
     f.type === 'string' || (!!f.allowedClasses && isText(object.properties[f.name]) && !emptyList(object.properties[f.name]))
-  const fields = byImportance(model.fields)
+  const fields = model.fields
   const textFields = fields.filter(f => !f.name.startsWith('@') && holdsText(f) && f.cardinality === 'single' && !f.allowedValues)
   const multiFields = fields.filter(f => !f.name.startsWith('@') && holdsText(f) && f.cardinality === 'multiple')
   const controlledFields = fields.filter(f => !f.name.startsWith('@') && f.type === 'string' && f.allowedValues)
   // A class field holding text shows as a text field above; anything else as written (null, a mixed list) is left
   // alone, with no pick or create.
   const linkFields = fields.filter(f => !f.name.startsWith('@') && f.allowedClasses && f.allowedClasses.length > 0 && (object.properties[f.name] === undefined || emptyList(object.properties[f.name])))
-  // Required fields first, whatever their kind, so a form opens on what it must have; then the rest by kind.
+  // Fields in sections by requirement level, whatever their kind, so a form opens on what it must have.
   const kinds = [
     ...textFields.map(field => ({ kind: 'text' as const, field })),
     ...multiFields.map(field => ({ kind: 'multi' as const, field })),
     ...controlledFields.map(field => ({ kind: 'controlled' as const, field })),
     ...linkFields.map(field => ({ kind: 'link' as const, field })),
   ]
-  const required = kinds.filter(({ field }) => field.required)
-  const optional = kinds.filter(({ field }) => !field.required)
-  const ordered = [...required, ...optional]
-  // A long form keeps its required and lead fields in view and folds the rest into groups by meaning.
-  const lead = optional.filter(({ field }) => UNGROUPED.has(field.name))
-  const rest = optional.filter(({ field }) => !UNGROUPED.has(field.name))
-  const groups = rest.length > FOLD_OVER ? groupFields(rest, ({ field }) => field.name) : undefined
+  const sections = sectionFields(kinds, ({ field }) => field.name, ({ field }) => field.requirement)
+  const sectioned = sections.length > 1
+  const fieldHeading: HeadingLevel | undefined = sectioned ? 'h4' : undefined
   const unknownProperties = Object.entries(object.properties).filter(
     ([key]) => !model.fields.some(f => f.name === key)
   )
 
   /** One field, as its kind shows it. */
   const renderField = (
-    kind: (typeof ordered)[number]['kind'],
+    kind: (typeof kinds)[number]['kind'],
     field: FormField,
     fieldError?: ValidationError,
     headingLevel?: HeadingLevel,
@@ -178,6 +175,41 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
     )
   }
 
+  /** A section's fields. A long optional section keeps its lead fields in view and folds the rest into groups by meaning. */
+  const renderSection = ({ level, items }: (typeof sections)[number]) => {
+    const rest = level === 'optional' ? items.filter(({ field }) => !UNGROUPED.has(field.name)) : []
+    const groups = rest.length > FOLD_OVER ? groupFields(rest, ({ field }) => field.name) : undefined
+    const shown = groups ? items.filter(({ field }) => UNGROUPED.has(field.name)) : items
+    const content = (
+      <>
+        {shown.map(({ kind, field }) => renderField(kind, field, getFieldError(field.name), fieldHeading))}
+        {groups?.map(group => (
+          <FieldGroup
+            key={`${object.id} ${group.key}`}
+            groupKey={group.key}
+            level={sectioned ? 'h4' : 'h3'}
+            count={group.items.length}
+            filled={group.items.some(({ field }) => hasValue(object, field.name))}
+            error={group.items.map(({ field }) => getFieldError(field.name)).find(Boolean)}
+          >
+            {group.items.map(({ kind, field }) =>
+              renderField(kind, field, getFieldError(field.name), sectioned ? 'h5' : 'h4'),
+            )}
+          </FieldGroup>
+        ))}
+      </>
+    )
+    if (!sectioned) return <div key={level}>{content}</div>
+    const headingId = `requirement-${level}-heading`
+    return (
+      <section key={level} aria-labelledby={headingId} className="margin-top-4">
+        <h3 id={headingId} className="margin-y-0">{requirementSectionLabels[level]}</h3>
+        <p className="usa-hint margin-top-05 margin-bottom-0">{requirementSectionHints[level]}</p>
+        {content}
+      </section>
+    )
+  }
+
   // One width (a USWDS tablet, 40rem) for fields, hints, rows and rules, so lines stay readable on a wide screen.
   return (
     <form aria-label={`Edit ${labelOf(object)}`} className="object-form maxw-tablet">
@@ -237,29 +269,7 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
           Required fields are marked with an asterisk (<abbr title="required" className="usa-hint--required">*</abbr>).
         </p>
       )}
-      {(groups ? [...required, ...lead] : ordered).map(({ kind, field }, index, shown) => {
-        const fieldError = getFieldError(field.name)
-        const rendered = renderField(kind, field, fieldError)
-        // A rule between the required fields and the rest.
-        return index > 0 && !field.required && shown[index - 1].field.required ? (
-          <div key={field.name} className="margin-top-4 padding-top-1 border-top-1px border-base-lighter">
-            {rendered}
-          </div>
-        ) : (
-          rendered
-        )
-      })}
-      {groups?.map(group => (
-        <FieldGroup
-          key={`${object.id} ${group.key}`}
-          groupKey={group.key}
-          count={group.items.length}
-          filled={group.items.some(({ field }) => hasValue(object, field.name))}
-          error={group.items.map(({ field }) => getFieldError(field.name)).find(Boolean)}
-        >
-          {group.items.map(({ kind, field }) => renderField(kind, field, getFieldError(field.name), 'h4'))}
-        </FieldGroup>
-      ))}
+      {sections.map(renderSection)}
 
       {unknownProperties.length > 0 && (
         <OtherProperties key={object.id} properties={unknownProperties} dcatClass={object.dcatClass} />
@@ -277,6 +287,7 @@ const emptyList = (value: unknown) => Array.isArray(value) && value.length === 0
 
 interface FieldGroupProps {
   groupKey: FieldGroupKey
+  level: HeadingLevel
   count: number
   /** Whether any of its fields holds a value, which opens it. */
   filled: boolean
@@ -286,7 +297,7 @@ interface FieldGroupProps {
 }
 
 /** A long form's related optional fields under one toggle, folded while they are all empty. */
-function FieldGroup({ groupKey, count, filled, error, children }: FieldGroupProps) {
+function FieldGroup({ groupKey, level, count, filled, error, children }: FieldGroupProps) {
   const fold = useFold(true, { opened: filled, revealOn: error })
   const headingId = `group-${groupKey}-heading`
   return (
@@ -294,7 +305,7 @@ function FieldGroup({ groupKey, count, filled, error, children }: FieldGroupProp
       <Fold
         {...fold}
         id={`group-${groupKey}`}
-        level="h3"
+        level={level}
         headingClassName="margin-y-0"
         count={count}
         title={<span id={headingId}>{fieldGroupLabels[groupKey]}</span>}
@@ -333,12 +344,6 @@ function OtherProperties({ properties, dcatClass }: { properties: [string, unkno
       </Fold>
     </section>
   )
-}
-
-/** Required fields first, then within each the lead fields, then the schema's order (the sort is stable). */
-function byImportance(fields: readonly FormField[]): FormField[] {
-  const lead = (f: FormField) => (LEAD_FIELDS.includes(f.name) ? LEAD_FIELDS.indexOf(f.name) : LEAD_FIELDS.length)
-  return [...fields].sort((a, b) => Number(b.required) - Number(a.required) || lead(a) - lead(b))
 }
 
 /** Free-text properties that hold sentences or paragraphs, so they get a multi-line box even when empty. */

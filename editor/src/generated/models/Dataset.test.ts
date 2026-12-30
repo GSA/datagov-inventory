@@ -11,6 +11,13 @@ describe('DatasetModel', () => {
     expect(DatasetModel.fields.length).toBeGreaterThan(0)
   })
 
+  it('has a requirement level on every field, mandatory exactly where required', () => {
+    for (const field of DatasetModel.fields) {
+      expect(['mandatory', 'recommended', 'optional']).toContain(field.requirement)
+      expect(field.requirement === 'mandatory').toBe(field.required)
+    }
+  })
+
   it('has title field marked as required', () => {
     const titleField = DatasetModel.fields.find((f) => f.name === 'title')
 

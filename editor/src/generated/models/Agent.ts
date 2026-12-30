@@ -8,6 +8,7 @@ export const AgentModel: FormModel = {
       label: '@id',
       type: 'string',
       required: false,
+      requirement: 'optional',
       cardinality: 'single',
     },
 {
@@ -15,6 +16,7 @@ export const AgentModel: FormModel = {
       label: '@type',
       type: 'string',
       required: false,
+      requirement: 'optional',
       cardinality: 'single',
     },
 {
@@ -22,6 +24,7 @@ export const AgentModel: FormModel = {
       label: 'Category',
       type: 'object',
       required: false,
+      requirement: 'optional',
       cardinality: 'multiple',
       helpText: 'The type of the agent that makes the item available',
       allowedClasses: ['Concept'],
@@ -31,6 +34,7 @@ export const AgentModel: FormModel = {
       label: 'Name',
       type: 'string',
       required: true,
+      requirement: 'mandatory',
       cardinality: 'single',
       helpText: 'The name of the agent',
     }

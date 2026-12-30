@@ -8,6 +8,7 @@ export const RelationshipModel: FormModel = {
       label: '@id',
       type: 'string',
       required: false,
+      requirement: 'optional',
       cardinality: 'single',
     },
 {
@@ -15,6 +16,7 @@ export const RelationshipModel: FormModel = {
       label: '@type',
       type: 'string',
       required: false,
+      requirement: 'optional',
       cardinality: 'single',
     },
 {
@@ -22,6 +24,7 @@ export const RelationshipModel: FormModel = {
       label: 'Had role',
       type: 'string',
       required: true,
+      requirement: 'mandatory',
       cardinality: 'single',
       helpText: 'The function of an entity or agent with respect to a dataset',
     },
@@ -30,6 +33,7 @@ export const RelationshipModel: FormModel = {
       label: 'Relation',
       type: 'string',
       required: true,
+      requirement: 'mandatory',
       cardinality: 'single',
       helpText: 'The entity related to the dataset. This string should unambiguously identify the related resource using an appropriate identifier.',
     }

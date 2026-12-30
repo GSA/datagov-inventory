@@ -6,6 +6,10 @@ describe('DistributionModel', () => {
     expect(DistributionModel.className).toBe('Distribution')
   })
 
+  it('marks a property with no requirement level optional', () => {
+    expect(DistributionModel.fields.find((f) => f.name === '@id')?.requirement).toBe('optional')
+  })
+
   it('has fields array', () => {
     expect(Array.isArray(DistributionModel.fields)).toBe(true)
     expect(DistributionModel.fields.length).toBeGreaterThan(0)

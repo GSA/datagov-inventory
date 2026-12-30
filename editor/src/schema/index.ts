@@ -78,6 +78,7 @@ export interface FormField {
   label: string
   type: string
   required: boolean
+  requirement: 'mandatory' | 'recommended' | 'optional'
   cardinality: string
   helpText?: string
   allowedValues?: readonly { value: string; label: string }[]

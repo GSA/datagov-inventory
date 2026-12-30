@@ -70,7 +70,7 @@ test('shows each required star without an underline, still marked required', asy
   const form = page.getByRole('form', { name: 'Edit Air quality readings' })
   await expect(form.locator('p.usa-hint abbr[title="required"]')).toHaveCount(1)
   await expect(form.locator('label abbr[title="required"]').first()).toBeVisible()
-  await expect(form.locator('h3 abbr[title="required"]').first()).toBeVisible()
+  await expect(form.locator('h4 abbr[title="required"]').first()).toBeVisible()
 
   const stars = await form.locator('abbr[title="required"]').all()
   for (const star of stars) {
@@ -176,12 +176,12 @@ test('opens on the required fields, and long text keeps its box while typing', a
   await page.getByRole('treeitem', { name: 'Air quality readings Dataset' }).click()
   const form = page.getByRole('form', { name: 'Edit Air quality readings' })
 
-  // Required fields first, whatever their kind: the three text fields, then Contact point.
-  const labels = form.locator('label.usa-label, h3')
+  // Required fields first, whatever their kind: title and description, then the rest A to Z.
+  const labels = form.getByRole('region', { name: 'Required fields' }).locator('label[for^="field-"], h4')
   await expect(labels.nth(0)).toHaveText(/^Title/)
   await expect(labels.nth(1)).toHaveText(/^Description/)
-  await expect(labels.nth(2)).toHaveText(/^Identifier/)
-  await expect(labels.nth(3)).toHaveText(/^Contact point/)
+  await expect(labels.nth(2)).toHaveText(/^Contact point/)
+  await expect(labels.nth(3)).toHaveText(/^Identifier/)
 
   // Description is a multi-line box even when short; a short text field stays one line past 100 characters, with focus.
   await expect(form.locator('textarea#field-description')).toBeVisible()

@@ -66,7 +66,11 @@ function propertySchemas(className) {
   for (const branch of [schema, ...(schema.anyOf ?? []), ...(schema.oneOf ?? []), ...(schema.allOf ?? [])]) {
     for (const [name, propSchema] of Object.entries(branch.properties ?? {})) {
       if (found.has(name)) throw new Error(`${className}.${name} is defined in two branches`)
-      found.set(name, { propSchema, required: (branch.required ?? []).includes(name) })
+      found.set(name, {
+        propSchema,
+        required: (branch.required ?? []).includes(name),
+        requirementLevel: propSchema.requirementLevel,
+      })
     }
   }
   return found
@@ -79,7 +83,7 @@ function extractFormModel(className) {
   const fields = [...getClassProperties(className)].map(([name, classes]) => {
     const property = schemas.get(name)
     if (!property) throw new Error(`getClassProperties lists ${className}.${name}, but its schema has no such property`)
-    const { propSchema, required } = property
+    const { propSchema, required, requirementLevel } = property
     const { list, scalars } = describeValue(propSchema)
 
     // A value that may be an inline object (e.g. Location.bbox: a string or a GeoJSON object)
@@ -93,6 +97,7 @@ function extractFormModel(className) {
       label: toLabel(name),
       type: classes.length > 0 ? 'object' : (scalarType ?? (list ? 'array' : 'string')),
       required,
+      requirement: required ? 'mandatory' : requirementLevel === 'Recommended' ? 'recommended' : 'optional',
       cardinality: list ? 'multiple' : 'single',
     }
 
@@ -138,6 +143,7 @@ function generateField(field, indent) {
   lines.push(`${indent}  label: '${field.label}',`)
   lines.push(`${indent}  type: '${field.type}',`)
   lines.push(`${indent}  required: ${field.required},`)
+  lines.push(`${indent}  requirement: '${field.requirement}',`)
   lines.push(`${indent}  cardinality: '${field.cardinality}',`)
 
   if (field.helpText !== undefined) {
