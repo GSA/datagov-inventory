@@ -19,15 +19,16 @@ const vcapServices = JSON.stringify({
 
 function runProfile(env: Record<string, string>) {
   const home = mkdtempSync(join(tmpdir(), 'profile-'))
-  execFileSync('bash', [join(editorRoot, 'cf/.profile')], {
+  const output = execFileSync('bash', ['-c', 'source "$1" && echo startup-continued', '_', join(editorRoot, 'cf/.profile')], {
     env: { PATH: process.env.PATH ?? '', HOME: home, ...env },
+    encoding: 'utf8',
   })
-  return join(home, '.htpasswd')
+  return { htpasswd: join(home, '.htpasswd'), output }
 }
 
 describe('cf/.profile', () => {
   it('writes an apr1 htpasswd entry for the proxy credentials', () => {
-    const htpasswd = runProfile({ VCAP_SERVICES: vcapServices, BASIC_AUTH_ENABLED: 'true' })
+    const { htpasswd } = runProfile({ VCAP_SERVICES: vcapServices, BASIC_AUTH_ENABLED: 'true' })
     const [user, hash] = readFileSync(htpasswd, 'utf8').trim().split(':')
     const salt = hash.split('$')[2]
     expect(user).toBe('tester')
@@ -39,7 +40,7 @@ describe('cf/.profile', () => {
   })
 
   it('does not write the password in plain text', () => {
-    const htpasswd = runProfile({ VCAP_SERVICES: vcapServices, BASIC_AUTH_ENABLED: 'true' })
+    const { htpasswd } = runProfile({ VCAP_SERVICES: vcapServices, BASIC_AUTH_ENABLED: 'true' })
     expect(readFileSync(htpasswd, 'utf8')).not.toContain('correct horse')
   })
 
@@ -52,8 +53,13 @@ describe('cf/.profile', () => {
   })
 
   it('writes nothing when basic auth is disabled', () => {
-    const htpasswd = runProfile({ VCAP_SERVICES: '{}', BASIC_AUTH_ENABLED: 'false' })
+    const { htpasswd } = runProfile({ VCAP_SERVICES: '{}', BASIC_AUTH_ENABLED: 'false' })
     expect(existsSync(htpasswd)).toBe(false)
+  })
+
+  it.each(['false', 'true'])('lets the shell continue to the start command when BASIC_AUTH_ENABLED is %s', (enabled) => {
+    const { output } = runProfile({ VCAP_SERVICES: vcapServices, BASIC_AUTH_ENABLED: enabled })
+    expect(output).toContain('startup-continued')
   })
 })
 
