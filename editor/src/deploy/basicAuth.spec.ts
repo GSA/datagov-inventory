@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -19,7 +19,12 @@ const vcapServices = JSON.stringify({
 
 function runProfile(env: Record<string, string>) {
   const home = mkdtempSync(join(tmpdir(), 'profile-'))
-  const output = execFileSync('bash', ['-c', 'source "$1" && echo startup-continued', '_', join(editorRoot, 'cf/.profile')], {
+  const profileRunner = join(home, 'run-profile.sh')
+  writeFileSync(profileRunner, `#!/usr/bin/env bash
+source ${join(editorRoot, 'cf/.profile')}
+echo startup-continued
+`)
+  const output = execFileSync('bash', [profileRunner], {
     env: { PATH: process.env.PATH ?? '', HOME: home, ...env },
     encoding: 'utf8',
   })
