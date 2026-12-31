@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useValidationWorker } from './useValidationWorker'
 import { useValidationContext } from './ValidationContext'
 import { useCatalog } from '../session'
+import { missingRequiredFields } from './requiredFields'
 
 export function useValidation() {
   const { validateCatalog: validateCatalogWorker, isReady } = useValidationWorker()
@@ -72,6 +73,7 @@ export function useValidation() {
         objectsWithErrors: result.objectResults
           .filter((r) => !r.valid)
           .map((r) => ({ objectId: r.objectId, objectType: r.objectType, errors: r.errors.length })),
+        missingRequired: missingRequiredFields(result),
       })
 
       setValidationState(result.valid ? 'valid' : 'invalid')
