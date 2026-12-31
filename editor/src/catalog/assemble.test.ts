@@ -272,14 +272,8 @@ describe('assemble: round-trip validation', () => {
 
     expect(roundTripped.rootId).toBe(original.rootId)
     expect(roundTripped.objects.size).toBe(original.objects.size)
-
-    for (const [id, obj] of original.objects) {
-      const rtObj = roundTripped.objects.get(id)!
-      expect(rtObj.dcatClass).toBe(obj.dcatClass)
-      expect(rtObj.properties).toEqual(obj.properties)
-      expect(rtObj.links).toEqual(obj.links)
-      expect(rtObj.singleLinks).toEqual(obj.singleLinks)
-    }
+    expect(assemble(roundTripped).output).toEqual(result.output)
+    expect(json(assemble(roundTripped).output)).toBe(json(result.output))
   })
 })
 

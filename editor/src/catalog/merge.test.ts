@@ -57,7 +57,8 @@ describe('identical objects merged on import', () => {
       expect(validateDocument(output), JSON.stringify(validateDocument.errors)).toBe(true)
       const reloaded = decompose(JSON.stringify(output))
       expect(reloaded.merged).toBe(imported.merged)
-      expect([...reloaded.objects.keys()]).toEqual([...imported.objects.keys()])
+      expect(reloaded.objects.size).toBe(imported.objects.size)
+      expect(JSON.stringify(assemble(reloaded).output)).toBe(JSON.stringify(output))
     },
   )
 })

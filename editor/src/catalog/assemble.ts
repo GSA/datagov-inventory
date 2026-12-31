@@ -26,6 +26,27 @@ export interface AssembleResult {
   sharedObjects: string[]
 }
 
+const byExportOrder = (a: string, b: string) => {
+  const aIsKeyword = a.startsWith('@')
+  if (aIsKeyword !== b.startsWith('@')) return aIsKeyword ? -1 : 1
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
+function sortedRecord(record: Record<string, unknown>): Record<string, unknown> {
+  const sorted: Record<string, unknown> = Object.create(null)
+  for (const key of Object.keys(record).sort(byExportOrder)) sorted[key] = record[key]
+  return sorted
+}
+
+function sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortKeys)
+  if (typeof value !== 'object' || value === null) return value
+  const record = value as Record<string, unknown>
+  const sorted = sortedRecord(record)
+  for (const key of Object.keys(sorted)) sorted[key] = sortKeys(sorted[key])
+  return sorted
+}
+
 function detectSharedObjects(catalog: CatalogGraph): Set<string> {
   const refCounts = new Map<string, number>()
 
@@ -76,7 +97,7 @@ export function assemble(catalog: CatalogGraph): AssembleResult {
     const result: Record<string, unknown> = Object.create(null)
 
     for (const [key, value] of Object.entries(object.properties)) {
-      result[key] = value
+      result[key] = sortKeys(value)
     }
 
     const newPath = [...path, id]
@@ -92,7 +113,7 @@ export function assemble(catalog: CatalogGraph): AssembleResult {
       }
     }
 
-    return result
+    return sortedRecord(result)
   }
 
   const sharedObjects = detectSharedObjects(catalog)
