@@ -66,9 +66,9 @@ export function ValidationResults({
           onChange={() => onFilterChange('required')}
         />
       </Fieldset>
-      <p role="status" className="usa-sr-only">
+      <div role="status" className="usa-sr-only">
         {shown}
-      </p>
+      </div>
       {filter === 'all' ? (
         <ValidationSummary
           id={`${id}-errors`}

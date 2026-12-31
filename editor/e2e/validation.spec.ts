@@ -466,6 +466,9 @@ test.describe('Validation results filter', () => {
   const show = (page: Page) => page.getByRole('group', { name: 'Show' })
   const allErrors = (page: Page) => show(page).getByRole('radio', { name: /^All errors/ })
   const missingRequired = (page: Page) => show(page).getByRole('radio', { name: /^Missing required fields/ })
+  /** USWDS hides the input and draws the choice on its label, so a person clicks the label. */
+  const pick = (page: Page, choice: 'all' | 'required') =>
+    show(page).locator('label', { hasText: choice === 'all' ? /^All errors/ : /^Missing required fields/ }).click()
 
   async function clearDescription(page: Page) {
     const form = await openDataset(page)
@@ -488,7 +491,7 @@ test.describe('Validation results filter', () => {
     await expect(allErrors(page)).toBeChecked()
     await expect(page.getByRole('heading', { level: 2, name: 'Catalog validation results' })).toBeFocused()
 
-    await missingRequired(page).check()
+    await pick(page, 'required')
 
     const results = page.getByRole('region', { name: 'Fill in this required field' })
     await expect(results).toContainText(`${DATASET}: Description`)
@@ -506,8 +509,8 @@ test.describe('Validation results filter', () => {
     await page.getByRole('button', { name: 'Validate catalog' }).click()
     const before = await checkText(page).textContent()
 
-    await missingRequired(page).check()
-    await allErrors(page).check()
+    await pick(page, 'required')
+    await pick(page, 'all')
 
     await expect(page.getByRole('region', { name: /in the catalog$/ })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Validating…' })).toHaveCount(0)
@@ -517,7 +520,7 @@ test.describe('Validation results filter', () => {
   test('keeps the choice across a new check, and hiding and showing the results', async ({ page }) => {
     await clearDescription(page)
     await page.getByRole('button', { name: 'Validate catalog' }).click()
-    await missingRequired(page).check()
+    await pick(page, 'required')
 
     await page.getByRole('button', { name: 'Hide results' }).click()
     await expect(show(page)).toBeHidden()
@@ -532,7 +535,7 @@ test.describe('Validation results filter', () => {
     await enterInvalidIssuedDate(page)
     await page.getByRole('button', { name: 'Validate catalog' }).click()
 
-    await missingRequired(page).check()
+    await pick(page, 'required')
 
     await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeVisible()
     await expect(allErrors(page)).toHaveAccessibleName('All errors (1)')
@@ -550,11 +553,11 @@ test.describe('Validation results filter', () => {
   test('says the catalog has changed in both views', async ({ page }) => {
     await clearDescription(page)
     await page.getByRole('button', { name: 'Validate catalog' }).click()
-    await missingRequired(page).check()
+    await pick(page, 'required')
     await editDescription(page, 'Hourly readings, edited')
 
     await expect(page.getByRole('region', { name: 'The catalog has changed since this check' })).toBeVisible()
-    await allErrors(page).check()
+    await pick(page, 'all')
 
     await expect(page.getByRole('region', { name: 'The catalog has changed since this check' })).toBeVisible()
   })
@@ -588,7 +591,7 @@ test.describe('Validation results filter', () => {
     await page.evaluate(() => ((window as unknown as { failValidation: boolean }).failValidation = true))
     await page.getByRole('button', { name: 'Validate catalog' }).click()
 
-    await expect(page.getByRole('alert').filter({ hasText: 'Validation could not finish. Try again.' })).toBeVisible()
+    await expect(page.locator('.usa-alert--error', { hasText: 'Validation could not finish. Try again.' })).toBeVisible()
     await expect(show(page)).toHaveCount(0)
     await expect(page.locator('.catalog-check')).toHaveCount(0)
   })
@@ -599,8 +602,8 @@ test.describe('Validation results filter', () => {
       await clearDescription(page)
       await page.getByRole('button', { name: 'Validate catalog' }).click()
 
-      for (const choice of [allErrors, missingRequired]) {
-        await choice(page).check()
+      for (const choice of ['all', 'required'] as const) {
+        await pick(page, choice)
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
         await expectNoAxeViolations(page, '#validation-results')
       }
