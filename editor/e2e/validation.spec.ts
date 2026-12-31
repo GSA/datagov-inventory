@@ -522,3 +522,35 @@ test.describe('Missing required fields', () => {
     await expect(page.getByRole('region', { name: /in the catalog$/ })).toHaveCount(0)
   })
 })
+
+test.describe('Shared object errors', () => {
+  const catalog = {
+    '@type': 'Catalog',
+    dataset: [0, 1].map((i) => ({
+      '@type': 'Dataset',
+      title: `Dataset ${i}`,
+      description: 'A dataset',
+      identifier: `https://example.gov/datasets/${i}`,
+      contactPoint: { fn: 'Data Team', hasEmail: 'data@example.gov' },
+    })),
+  }
+
+  test('counts each error once in the form, the summary, the announcement and the export warning', async ({ page }) => {
+    await page.goto('/import')
+    await page.getByLabel('Paste JSON').fill(JSON.stringify(catalog))
+    await page.getByRole('button', { name: 'Load pasted JSON' }).click()
+    await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
+
+    await validateCatalog(page, 'Validation finished: 2 errors found.')
+    const results = page.locator('#validation-results')
+    await expect(results).toContainText('2 Contact errors')
+    await results.getByRole('button', { name: 'Data Team (2 errors, shared 2 times)' }).click()
+
+    const form = page.getByRole('form', { name: 'Edit Data Team' })
+    await expect(form.locator('.validation-badge--invalid')).toHaveText('✕2 errors')
+    await expect(form.getByRole('alert').filter({ hasText: 'Fix these 2 errors' }).getByRole('listitem')).toHaveCount(2)
+
+    await page.getByRole('button', { name: 'Export catalog' }).click()
+    await expect(page.getByRole('dialog')).toContainText('The catalog has 2 validation errors')
+  })
+})
