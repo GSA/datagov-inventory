@@ -80,6 +80,10 @@ export default function Help() {
         distribution and contact, and exporting warns you if the last check found any. It is not the official Data.gov
         validator, so Data.gov may still report problems when it harvests your catalog.
       </p>
+      <p className="usa-prose measure-4">
+        When the check finds errors, choose Show to see all errors or only the missing required fields. Both come from
+        the same check, so switching does not check again.
+      </p>
       <h3>Check with Data.gov</h3>
       <p className="usa-prose measure-4">
         This sends your catalog, as it would be exported, to the Data.gov validator at harvest.data.gov: the same

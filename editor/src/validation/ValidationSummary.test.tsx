@@ -10,7 +10,7 @@ const objectResults = [
   { objectId: 'b', label: 'CSV file', objectType: 'Distribution', errors: 1 },
 ]
 /** The heading a sighted user sees: the hidden one of the two stacked headings only holds the space. */
-const shownHeading = () => document.querySelector('h2 > :not(.stacked-labels__off)')
+const shownHeading = () => document.querySelector('h3 > :not(.stacked-labels__off)')
 
 describe('ValidationSummary', () => {
   it('lists what to fix by class, with a link to each object, and the advisory note', async () => {
