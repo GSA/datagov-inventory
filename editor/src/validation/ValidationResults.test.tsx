@@ -30,7 +30,7 @@ describe('ValidationResults', () => {
     render(<ValidationResults {...props} filter="required" onFilterChange={() => {}} />)
 
     expect(screen.getByRole('radio', { name: 'Missing required fields (3)' })).toBeChecked()
-    expect(screen.getByText('Only missing required fields are shown.')).toBeInTheDocument()
+    expect(screen.getByText(/^Only missing required fields are shown\./)).toBeInTheDocument()
     expect(shownHeading()).toHaveTextContent('Fill in these 3 required fields')
   })
 

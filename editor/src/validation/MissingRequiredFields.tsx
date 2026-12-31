@@ -34,7 +34,7 @@ export function MissingRequiredFields({ id, timestamp, stale, objects, onNavigat
     <section id={id} aria-labelledby={`${id}-heading`} className="margin-top-2">
       <Alert type={total === 0 ? 'success' : 'error'} className="margin-top-0">
         {/* Both headings hold the space, so the list doesn't move when the catalog changes. */}
-        <AlertHeading level="h2" id={`${id}-heading`} className="font-sans-md stacked-labels">
+        <AlertHeading level="h3" id={`${id}-heading`} className="font-sans-md stacked-labels">
           <span className={stale ? 'stacked-labels__off' : undefined}>{heading}</span>
           <span className={stale ? undefined : 'stacked-labels__off'}>The catalog has changed since this check</span>
         </AlertHeading>
@@ -51,7 +51,7 @@ export function MissingRequiredFields({ id, timestamp, stale, objects, onNavigat
             const fields = fieldCount(inClass)
             return {
               id: `${id}-${type}`,
-              headingLevel: 'h3',
+              headingLevel: 'h4',
               expanded: inClass.length <= FOLD_OVER,
               title: `${count(fields)} ${classLabel(type)} ${fields === 1 ? 'field' : 'fields'}`,
               content: (
