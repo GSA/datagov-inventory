@@ -18,6 +18,7 @@ const result = {
     {
       objectId: 'a',
       objectType: 'Dataset',
+      occurrences: 1,
       valid: false,
       timestamp: 7,
       schemaVersion: '3.0.0',

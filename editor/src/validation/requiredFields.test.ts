@@ -56,6 +56,6 @@ describe('missingRequiredFields', () => {
     )
     const contactId = catalog.objects.get('#/dataset/0')!.links.contactPoint[0]
 
-    expect(missingRequiredFields(validateCatalog(catalog))).toEqual([{ objectId: contactId, objectType: 'Kind', fields: ['Name'] }])
+    expect(missingRequiredFields(validateCatalog(catalog))).toEqual([{ objectId: contactId, objectType: 'Kind', fields: ['Full name'] }])
   })
 })
