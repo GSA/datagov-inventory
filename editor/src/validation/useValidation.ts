@@ -71,7 +71,7 @@ export function useValidation() {
         catalog: catalog!,
         objectsWithErrors: result.objectResults
           .filter((r) => !r.valid)
-          .map((r) => ({ objectId: r.objectId, objectType: r.objectType, errors: r.errors.length })),
+          .map((r) => ({ objectId: r.objectId, objectType: r.objectType, errors: r.errors.length, occurrences: r.occurrences })),
       })
 
       setValidationState(result.valid ? 'valid' : 'invalid')

@@ -488,9 +488,9 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
           catalogSummary={check}
           stale={checkIsStale}
           // Labels as they are now, of the objects that had errors at the check and still exist.
-          objectResults={check.objectsWithErrors.flatMap(({ objectId, objectType, errors }) => {
+          objectResults={check.objectsWithErrors.flatMap(({ objectId, objectType, errors, occurrences }) => {
             const object = objects.get(objectId)
-            return object ? [{ objectId, objectType, errors, label: labelOf(object) }] : []
+            return object ? [{ objectId, objectType, errors, occurrences, label: labelOf(object) }] : []
           })}
           onNavigateToObject={openObject}
         />

@@ -169,3 +169,44 @@ describe('validateCatalog', () => {
     expect(summed).toBe(result.totalErrors)
   })
 })
+
+describe('shared object errors', () => {
+  const catalogWith = (contactFor: (i: number) => Record<string, string>, datasets = 3) =>
+    decompose(
+      JSON.stringify({
+        '@type': 'Catalog',
+        dataset: Array.from({ length: datasets }, (_, i) => ({
+          '@type': 'Dataset',
+          title: `Dataset ${i}`,
+          description: 'A dataset',
+          identifier: `https://example.gov/datasets/${i}`,
+          contactPoint: contactFor(i),
+        })),
+      }),
+    )
+  const sharedBadContact = () => catalogWith(() => ({ fn: 'Data Team', hasEmail: 'data@example.gov' }))
+  const sharedContactOf = (catalog: CatalogGraph) =>
+    resultFor(catalog, catalog.objects.get('#/dataset/0')!.links.contactPoint[0])
+
+  it('gives a shared object each distinct error once however many places use it', () => {
+    expect(sharedContactOf(sharedBadContact()).errors.map((e) => e.type).sort()).toEqual(['anyOf', 'pattern'])
+  })
+
+  it('says how many places use an object', () => {
+    expect(sharedContactOf(sharedBadContact()).occurrences).toBe(3)
+    expect(resultFor(decompose(fixture('contact-email-not-mailto.json')), '#/dataset/0/contactPoint').occurrences).toBe(1)
+  })
+
+  it('counts a shared object error once in the total and the class subtotal', () => {
+    const result = validateCatalog(sharedBadContact())
+
+    expect(result.totalErrors).toBe(2)
+    expect(result.errorSummary).toEqual({ Kind: 2 })
+  })
+
+  it('keeps identical messages on different objects separate', () => {
+    const result = validateCatalog(catalogWith((i) => ({ fn: `Team ${i}`, hasEmail: 'data@example.gov' })))
+
+    expect(result.totalErrors).toBe(6)
+  })
+})

@@ -13,7 +13,7 @@ export interface CatalogSummary {
   catalogId: string
   catalog: CatalogGraph
   /** The objects with errors at the check, so its list matches its counts whatever is checked later. */
-  objectsWithErrors: Array<{ objectId: string; objectType: string; errors: number }>
+  objectsWithErrors: Array<{ objectId: string; objectType: string; errors: number; occurrences: number }>
 }
 
 interface ValidationContextValue {

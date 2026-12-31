@@ -40,4 +40,22 @@ describe('missingRequiredFields', () => {
       { objectId: '#/dataset/0', objectType: 'Dataset', fields: expect.arrayContaining(['Title', 'Description']) },
     ])
   })
+
+  it('lists a shared object once, with each missing field once', () => {
+    const catalog = decompose(
+      JSON.stringify({
+        '@type': 'Catalog',
+        dataset: [0, 1, 2].map((i) => ({
+          '@type': 'Dataset',
+          title: `Dataset ${i}`,
+          description: 'A dataset',
+          identifier: `https://example.gov/datasets/${i}`,
+          contactPoint: { hasEmail: 'mailto:data@example.gov' },
+        })),
+      }),
+    )
+    const contactId = catalog.objects.get('#/dataset/0')!.links.contactPoint[0]
+
+    expect(missingRequiredFields(validateCatalog(catalog))).toEqual([{ objectId: contactId, objectType: 'Kind', fields: ['Full name'] }])
+  })
 })

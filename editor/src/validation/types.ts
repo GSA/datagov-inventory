@@ -19,6 +19,8 @@ export interface ValidationResult {
 export interface ObjectValidationResult extends ValidationResult {
   objectId: string
   objectType: string
+  /** The places the object appears in the assembled catalog: more than one for a shared object. */
+  occurrences: number
 }
 
 export interface CatalogValidationResult {

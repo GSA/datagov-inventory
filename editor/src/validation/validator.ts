@@ -23,6 +23,10 @@ export function pointersOf(catalog: CatalogGraph): Map<string, string> {
   return owners
 }
 
+/** A shared object has the same error at each of its places; one error is the same when it says the same thing about the same path. */
+const errorKey = ({ type, instancePath, schemaPath, message }: ValidationError) =>
+  [type, instancePath, schemaPath, message].join('\0')
+
 /** The pointer of the deepest object holding `instancePath`. */
 function ownerOf(instancePath: string, owners: Map<string, string>): string {
   let pointer = instancePath
@@ -55,7 +59,9 @@ function withoutBranchErrors(errors: ErrorObject[]): ErrorObject[] {
 /** Validates the catalog as it would export, and gives each error to the object it is in, with a path relative to that object. */
 export function validateCatalog(catalog: CatalogGraph): CatalogValidationResult {
   const owners = pointersOf(catalog)
-  const errorsByObject = new Map<string, ValidationError[]>()
+  const errorsByObject = new Map<string, Map<string, ValidationError>>()
+  const occurrences = new Map<string, number>()
+  for (const id of owners.values()) occurrences.set(id, (occurrences.get(id) ?? 0) + 1)
 
   const document = assemble(catalog).output
   if (!validateDocument(document)) {
@@ -66,16 +72,20 @@ export function validateCatalog(catalog: CatalogGraph): CatalogValidationResult 
         { ...error, instancePath: error.instancePath.slice(pointer.length) },
         valueAt(document, error.instancePath),
       )
-      errorsByObject.set(objectId, [...(errorsByObject.get(objectId) ?? []), humanized])
+      const errors = errorsByObject.get(objectId) ?? new Map<string, ValidationError>()
+      const key = errorKey(humanized)
+      if (!errors.has(key)) errors.set(key, humanized)
+      errorsByObject.set(objectId, errors)
     }
   }
 
   const timestamp = Date.now()
   const objectResults: ObjectValidationResult[] = Array.from(catalog.objects.values(), (object) => {
-    const errors = errorsByObject.get(object.id) ?? []
+    const errors = [...(errorsByObject.get(object.id)?.values() ?? [])]
     return {
       objectId: object.id,
       objectType: object.dcatClass,
+      occurrences: occurrences.get(object.id) ?? 0,
       valid: errors.length === 0,
       errors,
       timestamp,
