@@ -15,7 +15,7 @@ interface ValidationSummaryProps {
   /** The catalog has changed since this check, so its counts may be out of date. */
   stale: boolean
   /** The objects with errors, each with its title or name and its number of errors. */
-  objectResults: Array<{ objectId: string; label: string; objectType: string; errors: number }>
+  objectResults: Array<{ objectId: string; label: string; objectType: string; errors: number; occurrences: number }>
   onNavigateToObject: (objectId: string) => void
 }
 
@@ -63,7 +63,8 @@ export function ValidationSummary({ id, catalogSummary, stale, objectResults, on
                       onClick={() => onNavigateToObject(obj.objectId)}
                       className="usa-button usa-button--unstyled text-left"
                     >
-                      <bdi>{obj.label}</bdi> ({count(obj.errors)} {obj.errors === 1 ? 'error' : 'errors'})
+                      <bdi>{obj.label}</bdi> ({count(obj.errors)} {obj.errors === 1 ? 'error' : 'errors'}
+                      {obj.occurrences > 1 && `, shared ${count(obj.occurrences)} times`})
                     </button>
                   </li>
                 ))}
