@@ -238,3 +238,18 @@ test.skip('loads fixture, edits value, exports, and verifies edited content', as
   expect(exported['x-edited']).toBe(true)
   expect(exported.dataset[0].title).toBe('Edited Dataset Title')
 })
+
+test('exports keys in a stable order whatever the file order', async ({ page }) => {
+  await page.getByLabel('Paste JSON').fill(JSON.stringify({
+    title: 'Scrambled',
+    dataset: [{ title: 'D', '@type': 'Dataset', description: 'x' }],
+    '@type': 'Catalog',
+  }))
+  await page.getByRole('button', { name: 'Load pasted JSON' }).click()
+  await page.waitForURL(/\/editor/)
+
+  const { exported } = await exportCatalog(page)
+
+  expect(Object.keys(exported)).toEqual(['@type', 'dataset', 'title'])
+  expect(Object.keys(exported.dataset[0])).toEqual(['@type', 'description', 'title'])
+})

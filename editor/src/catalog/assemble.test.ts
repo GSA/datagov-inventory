@@ -272,14 +272,8 @@ describe('assemble: round-trip validation', () => {
 
     expect(roundTripped.rootId).toBe(original.rootId)
     expect(roundTripped.objects.size).toBe(original.objects.size)
-
-    for (const [id, obj] of original.objects) {
-      const rtObj = roundTripped.objects.get(id)!
-      expect(rtObj.dcatClass).toBe(obj.dcatClass)
-      expect(rtObj.properties).toEqual(obj.properties)
-      expect(rtObj.links).toEqual(obj.links)
-      expect(rtObj.singleLinks).toEqual(obj.singleLinks)
-    }
+    expect(assemble(roundTripped).output).toEqual(result.output)
+    expect(json(assemble(roundTripped).output)).toBe(json(result.output))
   })
 })
 
@@ -360,5 +354,54 @@ describe('assemble: property-based ordering', () => {
       ),
       { seed: 123, numRuns: 50 }
     )
+  })
+})
+
+describe('assemble: key order', () => {
+  const exported = (value: unknown) => JSON.stringify(assemble(decompose(json(value))).output)
+
+  it('exports the same text whatever the input key order', () => {
+    const a = { '@type': 'Catalog', title: 'T', dataset: [dataset('D', { description: 'x', keyword: ['b', 'a'] })] }
+    const b = {
+      dataset: [{ keyword: ['b', 'a'], description: 'x', title: 'D', '@type': 'Dataset' }],
+      title: 'T',
+      '@type': 'Catalog',
+    }
+    expect(exported(a)).toBe(exported(b))
+  })
+
+  it('writes @ keys first, then the rest in ascending order, links among scalars', () => {
+    const output = assemble(
+      decompose(
+        json(
+          catalog([
+            dataset('D', {
+              keyword: ['k'],
+              description: 'x',
+              distribution: [{ '@type': 'Distribution', title: 'F' }],
+            }),
+          ]),
+        ),
+      ),
+    ).output as { dataset: Array<Record<string, unknown>> }
+
+    expect(Object.keys(output.dataset[0])).toEqual(['@type', 'description', 'distribution', 'keyword', 'title'])
+  })
+
+  it('sorts keys inside object values of properties', () => {
+    const text = exported(catalog([dataset('D', { x_extra: { b: 1, a: { d: 1, c: 2 } } })]))
+    expect(text).toContain('"x_extra":{"a":{"c":2,"d":1},"b":1}')
+  })
+
+  it('keeps array order', () => {
+    const output = assemble(decompose(json(catalog([dataset('D', { keyword: ['b', 'a', 'c'] })])))).output as {
+      dataset: Array<{ keyword: string[] }>
+    }
+    expect(output.dataset[0].keyword).toEqual(['b', 'a', 'c'])
+  })
+
+  it('is stable across export, import and export', () => {
+    const first = exported({ title: 'T', dataset: [{ title: 'D', '@type': 'Dataset' }], '@type': 'Catalog' })
+    expect(JSON.stringify(assemble(decompose(first)).output)).toBe(first)
   })
 })
