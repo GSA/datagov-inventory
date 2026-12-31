@@ -6,10 +6,10 @@ applications:
       - nginx_buildpack
     path: cf
     memory: 64M
-    services:
-      - logstack-space-drain
+    services: ((services))
+    env:
+      BASIC_AUTH_ENABLED: ((basic_auth_enabled))
     instances: ((instances))
-    health-check-type: http
-    health-check-http-endpoint: /
+    health-check-type: port
     routes:
       - route: ((route_external))

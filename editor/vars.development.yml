@@ -2,3 +2,7 @@
 app_name: inventory-editor
 instances: 1
 route_external: inventory-editor-dev-datagov.app.cloud.gov
+services:
+  - logstack-space-drain
+  - datagov-inventory-secrets
+basic_auth_enabled: "true"
