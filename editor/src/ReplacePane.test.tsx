@@ -30,7 +30,7 @@ const oldUrls = (total: number, key = 'downloadURL') =>
 
 function StaleIds({ ids }: { ids: string[] }) {
   const { getObjectState } = useValidationContext()
-  return <output aria-label="Stale objects">{ids.filter((id) => getObjectState(id) === 'stale').join(',')}</output>
+  return <span aria-label="Stale objects">{ids.filter((id) => getObjectState(id) === 'stale').join(',')}</span>
 }
 
 function renderPane(catalog: CatalogGraph) {
@@ -95,11 +95,12 @@ describe('ReplacePane', () => {
   it('shows the first 200 matches of a group and 200 more each time it is asked', async () => {
     const { user, find } = renderPane(catalogOf(oldUrls(450)))
     await find('old.agency.gov')
-    expect(screen.getAllByRole('listitem')).toHaveLength(200)
+    const rows = () => document.querySelectorAll('input[id^="match-"]')
+    expect(rows()).toHaveLength(200)
     await user.click(screen.getByRole('button', { name: 'Show 200 more' }))
-    expect(screen.getAllByRole('listitem')).toHaveLength(400)
+    expect(rows()).toHaveLength(400)
     await user.click(screen.getByRole('button', { name: 'Show 50 more' }))
-    expect(screen.getAllByRole('listitem')).toHaveLength(450)
+    expect(rows()).toHaveLength(450)
     expect(screen.queryByRole('button', { name: /more$/ })).not.toBeInTheDocument()
   })
 
