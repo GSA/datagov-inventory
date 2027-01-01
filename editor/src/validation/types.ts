@@ -7,6 +7,8 @@ export interface ValidationError {
   severity: 'error' | 'warning'
   instancePath: string
   schemaPath: string
+  /** Other objects the error is about, as they were labelled when the check ran, so the error can name them and link to them. */
+  related?: Array<{ objectId: string; label: string }>
 }
 
 export interface ValidationResult {
