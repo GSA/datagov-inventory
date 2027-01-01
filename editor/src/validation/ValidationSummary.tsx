@@ -31,7 +31,7 @@ export function ValidationSummary({ id, catalogSummary, stale, objectResults, on
     <section id={id} aria-labelledby={`${id}-heading`} className="margin-top-2">
       <Alert type="error" className="margin-top-0">
         {/* Both headings hold the space, so the list doesn't move when the catalog changes. */}
-        <AlertHeading level="h2" id={`${id}-heading`} className="font-sans-md stacked-labels">
+        <AlertHeading level="h3" id={`${id}-heading`} className="font-sans-md stacked-labels">
           <span className={stale ? 'stacked-labels__off' : undefined}>
             {totalErrors === 1 ? 'Fix this error in the catalog' : `Fix these ${count(totalErrors)} errors in the catalog`}
           </span>
@@ -51,7 +51,7 @@ export function ValidationSummary({ id, catalogSummary, stale, objectResults, on
           const objects = objectResults.filter((r) => r.objectType === type)
           return {
             id: `${id}-${type}`,
-            headingLevel: 'h3',
+            headingLevel: 'h4',
             expanded: objects.length <= FOLD_OVER,
             title: `${count(errors)} ${classLabel(type)} ${errors === 1 ? 'error' : 'errors'}`,
             content: (

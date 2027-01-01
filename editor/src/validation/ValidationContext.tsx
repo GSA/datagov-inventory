@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react'
 import type { ValidationResult, ValidationState } from './types'
 import type { CatalogGraph } from '../catalog/types'
+import type { MissingRequired } from './requiredFields'
 
 /** The last catalog check. */
 export interface CatalogSummary {
@@ -14,6 +15,8 @@ export interface CatalogSummary {
   catalog: CatalogGraph
   /** The objects with errors at the check, so its list matches its counts whatever is checked later. */
   objectsWithErrors: Array<{ objectId: string; objectType: string; errors: number }>
+  /** The required fields the checked objects lack, from the same run, so both result views share one check. */
+  missingRequired: MissingRequired[]
 }
 
 interface ValidationContextValue {

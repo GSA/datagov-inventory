@@ -461,63 +461,151 @@ test('the previous check is stale when another tab edits the catalog while this 
   }
 })
 
-test.describe('Missing required fields', () => {
-  test('lists a required field left empty, with a link to its object', async ({ page }) => {
+test.describe('Validation results filter', () => {
+  const show = (page: Page) => page.getByRole('group', { name: 'Show' })
+  const allErrors = (page: Page) => show(page).getByRole('radio', { name: /^All errors/ })
+  const missingRequired = (page: Page) => show(page).getByRole('radio', { name: /^Missing required fields/ })
+  /** USWDS hides the input and draws the choice on its label, so a person clicks the label. */
+  const pick = (page: Page, choice: 'all' | 'required') =>
+    show(page).locator('label', { hasText: choice === 'all' ? /^All errors/ : /^Missing required fields/ }).click()
+
+  async function clearDescription(page: Page) {
     const form = await openDataset(page)
     const description = form.getByRole('textbox', { name: /^Description/ })
     await description.fill('')
     await description.blur()
+  }
 
-    await page.getByRole('button', { name: 'Show missing required fields' }).click()
+  test('has no Show missing required fields button, and no filter before a check', async ({ page }) => {
+    await openDataset(page)
+
+    await expect(page.getByRole('button', { name: /missing required fields/ })).toHaveCount(0)
+    await expect(show(page)).toHaveCount(0)
+  })
+
+  test('starts on all errors, then lists a missing required field with a link to its object', async ({ page }) => {
+    await clearDescription(page)
+    await page.getByRole('button', { name: 'Validate catalog' }).click()
+
+    await expect(allErrors(page)).toBeChecked()
+    await expect(page.getByRole('heading', { level: 2, name: 'Catalog validation results' })).toBeFocused()
+
+    await pick(page, 'required')
 
     const results = page.getByRole('region', { name: 'Fill in this required field' })
     await expect(results).toContainText(`${DATASET}: Description`)
-    await expect(page.getByRole('status').filter({ hasText: 'required field is missing' })).toHaveText('1 required field is missing.')
-    await expectNoAxeViolations(page, '#required-fields')
+    await expect(missingRequired(page)).toBeFocused()
+    await expect(page.getByRole('status').filter({ hasText: 'missing required field shown' })).toHaveText('1 missing required field shown')
+    await expectNoAxeViolations(page, '#validation-results')
 
     await page.getByRole('treeitem', { name: 'Example Agency Catalog', exact: true }).click()
     await results.getByRole('button', { name: DATASET }).click()
     await expect(page.getByRole('form', { name: `Edit ${DATASET}` })).toBeVisible()
   })
 
-  test('says when no required field is missing', async ({ page }) => {
-    await openDataset(page)
+  test('switches views without checking again or changing the time', async ({ page }) => {
+    await clearDescription(page)
+    await page.getByRole('button', { name: 'Validate catalog' }).click()
+    const before = await checkText(page).textContent()
 
-    await page.getByRole('button', { name: 'Show missing required fields' }).click()
+    await pick(page, 'required')
+    await pick(page, 'all')
 
-    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeVisible()
+    await expect(page.getByRole('region', { name: /in the catalog$/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Validating…' })).toHaveCount(0)
+    await expect(checkText(page)).toHaveText(before!)
   })
 
-  test('hides the list again', async ({ page }) => {
-    await openDataset(page)
+  test('keeps the choice across a new check, and hiding and showing the results', async ({ page }) => {
+    await clearDescription(page)
+    await page.getByRole('button', { name: 'Validate catalog' }).click()
+    await pick(page, 'required')
 
-    await page.getByRole('button', { name: 'Show missing required fields' }).click()
-    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeVisible()
-    const hide = page.getByRole('button', { name: 'Hide missing required fields' })
-    await hide.click()
+    await page.getByRole('button', { name: 'Hide results' }).click()
+    await expect(show(page)).toBeHidden()
+    await page.getByRole('button', { name: 'Show results' }).click()
+    await expect(missingRequired(page)).toBeChecked()
 
-    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeHidden()
-    await expect(page.getByRole('button', { name: 'Show missing required fields' })).toHaveAttribute('aria-expanded', 'false')
+    await page.getByRole('button', { name: 'Validate catalog' }).click()
+    await expect(missingRequired(page)).toBeChecked()
   })
 
-  test('says when the catalog has changed since the check', async ({ page }) => {
-    const form = await openDataset(page)
-    await page.getByRole('button', { name: 'Show missing required fields' }).click()
-    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeVisible()
+  test('says no required field is missing, and keeps the error count', async ({ page }) => {
+    await enterInvalidIssuedDate(page)
+    await page.getByRole('button', { name: 'Validate catalog' }).click()
 
-    const title = form.getByRole('textbox', { name: /^Title/ })
-    await title.fill('Updated title')
-    await title.blur()
+    await pick(page, 'required')
+
+    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeVisible()
+    await expect(allErrors(page)).toHaveAccessibleName('All errors (1)')
+    await expect(page.getByRole('region', { name: /in the catalog$/ })).toHaveCount(0)
+  })
+
+  test('shows no filter when there are no errors', async ({ page }) => {
+    await openDataset(page)
+    await page.getByRole('button', { name: 'Validate catalog' }).click()
+
+    await expect(checkText(page)).toContainText('No errors found')
+    await expect(show(page)).toHaveCount(0)
+  })
+
+  test('says the catalog has changed in both views', async ({ page }) => {
+    await clearDescription(page)
+    await page.getByRole('button', { name: 'Validate catalog' }).click()
+    await pick(page, 'required')
+    await editDescription(page, 'Hourly readings, edited')
+
+    await expect(page.getByRole('region', { name: 'The catalog has changed since this check' })).toBeVisible()
+    await pick(page, 'all')
 
     await expect(page.getByRole('region', { name: 'The catalog has changed since this check' })).toBeVisible()
   })
 
-  test('does not show the full error list', async ({ page }) => {
-    await enterInvalidIssuedDate(page)
+  test('moves between the choices with the arrow keys', async ({ page }) => {
+    await clearDescription(page)
+    await page.getByRole('button', { name: 'Validate catalog' }).click()
+    await allErrors(page).focus()
 
-    await page.getByRole('button', { name: 'Show missing required fields' }).click()
+    await page.keyboard.press('ArrowDown')
 
-    await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeVisible()
-    await expect(page.getByRole('region', { name: /in the catalog$/ })).toHaveCount(0)
+    await expect(missingRequired(page)).toBeChecked()
+    await expect(missingRequired(page)).toBeFocused()
   })
+
+  test('reports a failed check, and hides the results of the one before', async ({ page }) => {
+    await page.addInitScript(() => {
+      const post = Worker.prototype.postMessage
+      Worker.prototype.postMessage = function (this: Worker, message: { id: string }, ...rest: never[]) {
+        if ((window as unknown as { failValidation?: boolean }).failValidation) {
+          this.dispatchEvent(new MessageEvent('message', { data: { id: message.id, type: 'error', payload: { message: 'failed' } } }))
+          return
+        }
+        post.call(this, message, ...rest)
+      } as typeof Worker.prototype.postMessage
+    })
+    await clearDescription(page)
+    await page.getByRole('button', { name: 'Validate catalog' }).click()
+    await expect(show(page)).toBeVisible()
+
+    await page.evaluate(() => ((window as unknown as { failValidation: boolean }).failValidation = true))
+    await page.getByRole('button', { name: 'Validate catalog' }).click()
+
+    await expect(page.locator('.usa-alert--error', { hasText: 'Validation could not finish. Try again.' })).toBeVisible()
+    await expect(show(page)).toHaveCount(0)
+    await expect(page.locator('.catalog-check')).toHaveCount(0)
+  })
+
+  for (const width of [375, 320]) {
+    test(`does not scroll sideways at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await clearDescription(page)
+      await page.getByRole('button', { name: 'Validate catalog' }).click()
+
+      for (const choice of ['all', 'required'] as const) {
+        await pick(page, choice)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+        await expectNoAxeViolations(page, '#validation-results')
+      }
+    })
+  }
 })

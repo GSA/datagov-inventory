@@ -55,7 +55,8 @@ const handleValidateCatalog = async () => {
 - `ValidationStatusBadge` - Shows validation state (idle/validating/valid/invalid/stale)
 - `CatalogCheckStatus` - The last catalog check in one line beside "Validate catalog": its result and time, or "Changed since last check" once the catalog changes
 - `ValidationSummary` - A catalog check's errors grouped by class, with a link to each object (shown only when there are errors)
-- `MissingRequiredFields` - The required fields a catalog is missing, by class, with a link to each object, from "Show missing required fields" (`useRequiredFieldsCheck`, its own check, apart from "Validate catalog")
+- `MissingRequiredFields` - The required fields a catalog is missing, by class, with a link to each object, from the same check as `ValidationSummary`
+- `ValidationResults` - A catalog check's results, with a "Show" choice between all errors (`ValidationSummary`) and the missing required fields (`MissingRequiredFields`); both read the one check, so switching never validates again
 
 ## Architecture
 
@@ -69,7 +70,6 @@ validation/
 ├── ValidationContext.tsx  # React Context for validation state
 ├── useValidation.ts      # Main validation hook
 ├── requiredFields.ts     # Each object's missing required fields from a check
-├── useRequiredFieldsCheck.ts # The missing required fields check of the open catalog
 ├── ValidationStatusBadge.tsx
 ├── CatalogCheckStatus.tsx
 ├── ValidationSummary.tsx
