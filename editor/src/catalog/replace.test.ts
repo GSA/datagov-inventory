@@ -20,6 +20,10 @@ describe('replaceInValue', () => {
     expect(replaceInValue('Old and OLD and old', 'old', 'new')).toBe('new and new and new')
   })
 
+  it('leaves the value as it is when there is nothing to find', () => {
+    expect(replaceInValue('old', '', 'new')).toBe('old')
+  })
+
   it('treats the text as plain characters, not a pattern', () => {
     expect(replaceInValue('a.b and axb', 'a.b', '$&')).toBe('$& and axb')
   })
