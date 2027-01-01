@@ -23,7 +23,9 @@ export function findDuplicateIdentifiers(catalog: CatalogGraph): Map<string, Dup
     if (object.dcatClass !== 'Dataset' || typeof identifier !== 'string') continue
     const trimmed = identifier.trim()
     if (trimmed === '') continue
-    groups.set(trimmed, [...(groups.get(trimmed) ?? []), object.id])
+    const group = groups.get(trimmed)
+    if (group) group.push(object.id)
+    else groups.set(trimmed, [object.id])
   }
 
   const duplicates = new Map<string, DuplicateIdentifier>()
@@ -31,6 +33,7 @@ export function findDuplicateIdentifiers(catalog: CatalogGraph): Map<string, Dup
     if (ids.length < 2) continue
     for (const id of ids) {
       const named = ids
+        .slice(0, MAX_NAMED + 1)
         .filter((other) => other !== id)
         .slice(0, MAX_NAMED)
         .map((objectId) => ({ objectId, label: labelOf(catalog.objects.get(objectId)!) }))

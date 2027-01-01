@@ -91,8 +91,8 @@ export default function Help() {
       <ul className="usa-list font-body-sm">
         <li>Validate catalog runs in this browser. Check with Data.gov sends your catalog to harvest.data.gov.</li>
         <li>
-          Validate catalog checks only the schema. Check with Data.gov is the official result, and can find problems
-          the schema alone does not, such as duplicate identifiers.
+          Validate catalog checks the schema and reports datasets that share an identifier. Check with Data.gov is the
+          official result, and can find problems this browser check does not.
         </li>
         <li>Validate catalog works offline. Check with Data.gov needs a connection and can take up to 30 seconds.</li>
       </ul>
