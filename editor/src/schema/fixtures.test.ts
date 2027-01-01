@@ -19,6 +19,12 @@ const expectedErrors: Record<string, { instancePath: string; keyword: string; sc
     scope: '/dataset/0/contactPoint',
   },
   'issued-not-a-date.json': { instancePath: '/dataset/0/issued', keyword: 'format' },
+  'identifier-issued-not-a-date.json': {
+    instancePath: '/dataset/0/otherIdentifier/0/issued',
+    keyword: 'format',
+    scope: '/dataset/0/otherIdentifier/0',
+  },
+  'period-of-time-no-dates.json': { instancePath: '/dataset/0/temporal/0', keyword: 'anyOf' },
   'modified-date-time-without-t.json': { instancePath: '/dataset/0/modified', keyword: 'format' },
   'unknown-accrual-periodicity.json': { instancePath: '/dataset/0/accrualPeriodicity', keyword: 'enum' },
   'distribution-download-url-not-an-iri.json': {

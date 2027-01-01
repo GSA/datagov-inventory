@@ -162,6 +162,19 @@ describe('Validation Messages', () => {
       expect(humanizeError(error, 'b'.repeat(60)).message).toBe(`"${'b'.repeat(60)}" is not in an accepted form`)
     })
 
+    it('should list the alternatives when an object needs one of several properties', async () => {
+      const { humanizeError } = await import('./messages')
+
+      const error = {
+        keyword: 'anyOf',
+        instancePath: '',
+        schemaPath: '#/anyOf',
+        params: { alternatives: ['startDate', 'endDate'] },
+      }
+
+      expect(humanizeError(error, {}).message).toBe('must have at least one of: Start date, End date')
+    })
+
     it('should not quote a value in a required field error', async () => {
       const { humanizeError } = await import('./messages')
 

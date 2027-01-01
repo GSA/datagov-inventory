@@ -1,0 +1,16 @@
+{
+  "@type": "Catalog",
+  "dataset": [
+    {
+      "@type": "Dataset",
+      "title": "Dataset with an empty period of time",
+      "description": "PeriodOfTime must have a startDate or an endDate.",
+      "contactPoint": {
+        "fn": "Data Team",
+        "hasEmail": "mailto:data@example.gov"
+      },
+      "identifier": "https://example.gov/datasets/empty-period",
+      "temporal": [{ "@type": "PeriodOfTime" }]
+    }
+  ]
+}
