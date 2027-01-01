@@ -550,7 +550,7 @@ test.describe('Duplicate identifiers', () => {
     )
     await expect(air.locator('.usa-error-message')).toHaveText('Identifier is also used by 1 other dataset: Water quality readings')
 
-    await air.getByRole('alert').getByRole('button', { name: 'Water quality readings' }).click()
+    await air.getByRole('alert').getByRole('link', { name: 'Water quality readings' }).click()
     const water = page.getByRole('form', { name: 'Edit Water quality readings' })
     await expect(water.getByRole('alert').filter({ hasText: 'Fix this error' })).toContainText(
       'Identifier is also used by 1 other dataset: Air quality readings',

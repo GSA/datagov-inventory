@@ -2,7 +2,8 @@ import type { ErrorObject } from 'ajv'
 import { assemble } from '../catalog/assemble'
 import type { CatalogGraph } from '../catalog/types'
 import { validateDocument } from '../generated/validateDocument'
-import { humanizeError } from './messages'
+import { findDuplicateIdentifiers } from './duplicateIdentifiers'
+import { duplicateIdentifierMessage, getFieldLabel, humanizeError } from './messages'
 import type { CatalogValidationResult, ObjectValidationResult, ValidationError } from './types'
 
 export const SCHEMA_VERSION = '3.0.0'
@@ -68,6 +69,19 @@ export function validateCatalog(catalog: CatalogGraph): CatalogValidationResult 
       )
       errorsByObject.set(objectId, [...(errorsByObject.get(objectId) ?? []), humanized])
     }
+  }
+
+  for (const [objectId, { named, others }] of findDuplicateIdentifiers(catalog)) {
+    const duplicate: ValidationError = {
+      field: getFieldLabel('identifier'),
+      message: duplicateIdentifierMessage(named.map(({ label }) => label), others),
+      type: 'duplicate',
+      severity: 'error',
+      instancePath: '/identifier',
+      schemaPath: '',
+      related: named,
+    }
+    errorsByObject.set(objectId, [...(errorsByObject.get(objectId) ?? []), duplicate])
   }
 
   const timestamp = Date.now()
