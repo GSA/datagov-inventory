@@ -140,7 +140,8 @@ test.describe('Check with Data.gov', () => {
     await expect(results(page)).not.toContainText('could not be reached')
     await expect(results(page)).not.toContainText('No errors found')
 
-    await expect(page.locator('.validation-badge--valid')).toBeVisible()
+    await page.getByRole('button', { name: 'Validate catalog' }).click()
+    await expect(page.locator('.catalog-check')).toContainText('No errors found')
     await page.getByRole('treeitem', { name: 'Air quality readings Dataset' }).click()
     await expect(page.getByRole('textbox', { name: /^Title/ })).toBeEditable()
     await expectNoAxeViolations(page)
@@ -194,15 +195,16 @@ test.describe('Check with Data.gov', () => {
     await expect(results(page)).toContainText('Changed since last check')
   })
 
-  test('preserves automatic in-browser object validation', async ({ page }) => {
+  test('leaves the in-browser Validate catalog check as it was', async ({ page }) => {
     await page.route(VALIDATOR, answer(200, TITLE_MISSING))
     await openSample(page)
 
-    await expect(page.locator('.validation-badge--valid')).toBeVisible()
+    await page.getByRole('button', { name: 'Validate catalog' }).click()
+    await expect(page.locator('.catalog-check')).toContainText('No errors found')
     await checkWithDataGov(page)
     await expect(results(page)).toContainText('Fix this error')
 
-    await expect(page.locator('.validation-badge--valid')).toBeVisible()
+    await expect(page.locator('.catalog-check')).toContainText('No errors found')
     await expect(page.getByRole('region', { name: 'Fix this error in the catalog' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Export catalog' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
