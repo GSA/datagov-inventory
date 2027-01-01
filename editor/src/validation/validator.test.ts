@@ -172,6 +172,23 @@ describe('validateCatalog', () => {
     ])
   })
 
+  it('says a period of time needs a start or an end date', () => {
+    const result = resultFor(decompose(fixture('period-of-time-no-dates.json')), '#/dataset/0/temporal/0')
+
+    expect(result.errors).toEqual([
+      expect.objectContaining({
+        type: 'anyOf',
+        field: 'Object',
+        message: 'must have at least one of: Start date, End date',
+        instancePath: '',
+      }),
+    ])
+  })
+
+  it('counts the period of time as invalid', () => {
+    expect(validateCatalog(decompose(fixture('period-of-time-no-dates.json'))).valid).toBe(false)
+  })
+
   it.each(invalid)('never reports a bare accepted-form error for %s', (_name, text) => {
     const messages = validateCatalog(decompose(text)).objectResults.flatMap((r) => r.errors.map((e) => e.message))
 
