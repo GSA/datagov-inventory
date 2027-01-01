@@ -59,9 +59,13 @@ export function humanizeError(error: ErrorObject, value?: unknown): ValidationEr
       message = `must match the expected format`
       break
     case 'anyOf':
-    case 'oneOf':
-      message = 'is not in an accepted form'
+    case 'oneOf': {
+      const alternatives: string[] | undefined = error.params.alternatives
+      message = alternatives
+        ? `must have at least one of: ${alternatives.map(getFieldLabel).join(', ')}`
+        : 'is not in an accepted form'
       break
+    }
     case 'format':
       message = `must be a valid ${error.params.format}`
       break
