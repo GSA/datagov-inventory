@@ -10,12 +10,29 @@ export interface ParentLink {
 
 /** Replaces an object's requested fields without mutating the input graph. A field cleared to "", or a list left with no items, is removed. */
 export function updateObject(graph: CatalogGraph, id: string, updates: Partial<CatalogObject>): CatalogGraph {
-  const object = graph.objects.get(id)
-  if (!object) throw new Error(`Object ${id} not found`)
-  // Saving the values already there (leaving a field without typing) returns the same graph: nothing changed.
+  return updateManyObjects(graph, new Map([[id, updates]]))
+}
+
+/**
+ * `updateObject` for many objects, copying the catalog's objects once: one call per object would copy all of them each
+ * time, which takes seconds for thousands of objects in a large catalog.
+ */
+export function updateManyObjects(graph: CatalogGraph, updates: ReadonlyMap<string, Partial<CatalogObject>>): CatalogGraph {
+  let objects: Map<string, CatalogObject> | undefined
+  for (const [id, change] of updates) {
+    const object = graph.objects.get(id)
+    if (!object) throw new Error(`Object ${id} not found`)
+    const changed = withUpdates(object, change)
+    if (changed !== object) (objects ??= new Map(graph.objects)).set(id, changed)
+  }
+  return objects ? { ...graph, objects } : graph
+}
+
+function withUpdates(object: CatalogObject, updates: Partial<CatalogObject>): CatalogObject {
+  // Saving the values already there (leaving a field without typing) returns the same object: nothing changed.
   const { properties = {}, ...rest } = updates
   if (Object.keys(rest).length === 0 && Object.entries(properties).every(([key, value]) => Object.is(object.properties[key], value))) {
-    return graph
+    return object
   }
   // Removed, not kept as "": the schema then reports a required field as missing, and "" fails a URL or date format.
   const merged = { ...object.properties, ...properties }
@@ -24,9 +41,7 @@ export function updateObject(graph: CatalogGraph, id: string, updates: Partial<C
     if (kept === '' || (Array.isArray(kept) && kept.length === 0)) delete merged[key]
     else merged[key] = kept
   }
-  const objects = new Map(graph.objects)
-  objects.set(id, { ...object, ...rest, properties: merged })
-  return { ...graph, objects }
+  return { ...object, ...rest, properties: merged }
 }
 
 export function findParentLinks(graph: CatalogGraph, targetId: string): ParentLink[] {

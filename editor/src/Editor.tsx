@@ -7,6 +7,7 @@ import { useCatalog, usePageTitle } from './session'
 import { findParentLinks } from './catalog/edit'
 import { CatalogNav } from './CatalogNav'
 import { ObjectForm } from './ObjectForm'
+import { ReplacePane } from './ReplacePane'
 import { classLabel, fieldLabel, saveStatusLabels } from './labels'
 import { ancestorIds, count, labelOf, parentsOf } from './tree'
 import { editorAddress, editorPath } from './objectRoute'
@@ -240,6 +241,9 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
   const { saveStatus, saveError } = useCatalog()
   const [exportStatus, setExportStatus] = useState<{ type: 'success' | 'error'; message: string }>()
   const [showExportWarning, setShowExportWarning] = useState(false)
+  // The object the pane was opened at: choosing another object in the tree shows that object's form instead.
+  const [replacingAt, setReplacingAt] = useState<string>()
+  const showReplace = replacingAt === id
   const { validateCatalog, catalogSummary, isReady } = useValidation()
   // The last check of this catalog. Any change since (an edit, link, create, copy or delete) makes a new graph,
   // so comparing the two is enough to tell it is out of date.
@@ -401,6 +405,16 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
                 ]
               : []),
             <Button
+              key="replace"
+              type="button"
+              onClick={() => setReplacingAt(showReplace ? undefined : id)}
+              aria-expanded={showReplace}
+              aria-controls={showReplace ? 'replace-heading' : undefined}
+              outline
+            >
+              Find and replace
+            </Button>,
+            <Button
               key="data-gov"
               type="button"
               onClick={handleCheckWithDataGov}
@@ -519,7 +533,9 @@ function CatalogView({ open, id }: { open: CatalogWorkspace; id: string }) {
           </nav>
         </div>
         <div className="tablet:grid-col-7 desktop:grid-col-8 margin-top-4 tablet:margin-top-0 tablet:padding-top-2">
-          {object ? (
+          {showReplace ? (
+            <ReplacePane catalog={open.catalog} onClose={() => setReplacingAt(undefined)} />
+          ) : object ? (
             <ObjectDetail key={object.id} object={object} open={open} parents={parents} />
           ) : (
             <>

@@ -27,7 +27,7 @@ import {
 } from '@tanstack/react-router'
 import { CatalogContext, RestoreResult, SaveStatus, useCatalog } from './session'
 import { AutosaveQueue } from './storage/AutosaveQueue'
-import type { CatalogObject, CatalogWorkspace } from './catalog/types'
+import type { CatalogGraph, CatalogObject, CatalogWorkspace } from './catalog/types'
 import { catalogGraphsEqual } from './catalog/equality'
 import { keepIndex } from './catalog/uses'
 import {
@@ -491,6 +491,12 @@ function AppContent() {
     installEdit({ ...open, catalog })
   }, [installEdit, open])
 
+  const updateObjects = useCallback((catalog: CatalogGraph) => {
+    if (!open || catalog === open.catalog) return
+    keepIndex(open.catalog.objects, catalog.objects)
+    installEdit({ ...open, catalog })
+  }, [installEdit, open])
+
   const handleRemoveLink = useCallback((parentId: string, property: string, childId: string) => {
     if (!open) return
 
@@ -543,6 +549,7 @@ function AppContent() {
       deleteCatalogs,
       deleteAllCatalogs,
       updateObject,
+      updateObjects,
       removeLink: handleRemoveLink,
       deleteObject: handleDeleteObject,
       linkObject: handleLinkObject,

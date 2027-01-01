@@ -476,3 +476,8 @@ a:focus:not(:focus-visible) {
 .type-create .usa-select {
   margin-top: 0.25rem;
 }
+
+/* A URL or identifier has no spaces to break at, so a long one would widen the pane. */
+.replace-value {
+  overflow-wrap: anywhere;
+}
