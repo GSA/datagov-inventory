@@ -46,6 +46,10 @@ const BUDGETS: Record<string, number> = {
   'check: click': 100,
   'export: click to file offered and painted': 1_000,
   'export: click': 100,
+  'find: click to matches painted': 1_000,
+  'find: click': 100,
+  'replace: confirm to "Saved in browser" painted': 1_000,
+  'replace: confirm click': 100,
 }
 const HEAP_BUDGET_MB = 150
 
@@ -335,6 +339,56 @@ async function measureAll(open: () => Promise<{ page: Page; cdp: CDPSession }>, 
     record('export: click to file offered and painted', await pending(page))
     record('export: click', await slowestInteraction(page))
     await download
+  }
+
+  // Find and replace: all 3 × `datasets` distributions' Download URLs match. Each run first searches for nothing, so the
+  // pane's status changes when the real search is painted, then swaps the domain one way and back.
+  const pane = 'section[aria-labelledby="replace-heading"]'
+  const search = async (text: string) => {
+    await page.fill('#replace-find', text)
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 200))))
+  }
+  await click(page, '.catalog-actions button', 'Find and replace')
+  await page.selectOption('#replace-field', 'downloadURL')
+  const matches = (datasets * 3).toLocaleString('en-US')
+  const swaps = [['example.gov', 'a.gov'], ['a.gov', 'example.gov']]
+  for (let i = 0; i < RUNS; i++) {
+    const [find, replacement] = swaps[i % 2]
+    await search('zzzz')
+    await click(page, `${pane} button[type="submit"]`)
+    await page.evaluate((pane) => (window as unknown as PerfWindow).untilPainted(() => document.querySelector(`${pane} [role="status"]`)?.textContent === 'No matches'), pane)
+    await search(find)
+    await page.fill('#replace-with', replacement)
+    await reset(page)
+    await page.evaluate(([pane, matches]) => {
+      const w = window as unknown as PerfWindow
+      w.pending = w.after('pointerdown', () => document.querySelector(`${pane} [role="status"]`)?.textContent === `${matches} matches in 1 field`, 'the matches')
+    }, [pane, matches])
+    await click(page, `${pane} button[type="submit"]`)
+    record('find: click to matches painted', await pending(page))
+    record('find: click', await slowestInteraction(page))
+
+    await click(page, `${pane} button`, 'Replace')
+    await page.evaluate((pane) => (window as unknown as PerfWindow).untilPainted(() => !!document.querySelector(`${pane} #replace-confirm-heading`)), pane)
+    await reset(page)
+    await page.evaluate(() => {
+      const w = window as unknown as PerfWindow
+      const status = document.querySelector('.save-status')!
+      let saving = false
+      w.pending = w.after(
+        'pointerdown',
+        () => {
+          if (status.textContent!.endsWith('Saving…')) saving = true
+          return saving && status.textContent!.endsWith('Saved in browser')
+        },
+        '"Saved in browser"',
+      )
+    })
+    await click(page, `${pane} button`, `Replace ${matches} values`)
+    record('replace: confirm to "Saved in browser" painted', await pending(page))
+    record('replace: confirm click', await slowestInteraction(page))
+    const replaced = await page.evaluate((pane) => document.querySelector(`${pane} [role="status"]`)?.textContent, pane)
+    if (replaced !== `Replaced ${matches} values in ${matches} objects.`) throw new Error(`Unexpected replace result: ${replaced}`)
   }
 
   const mb = (Buffer.byteLength(json) / 2 ** 20).toFixed(1)
