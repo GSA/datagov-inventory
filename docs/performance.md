@@ -31,6 +31,8 @@ misses one.
 | Autosave: leave a field to "Saved" | 1 s | 0.25 s | ✅ |
 | Check: Validate catalog to the result | 1 s | 0.07 s | ✅ |
 | Export: click to the file offered | 1 s | 0.06 s | ✅ |
+| Find: click to the matches painted | 1 s | 0.03 s | ✅ |
+| Replace: confirm to "Saved" (all 9,000 distributions) | 1 s | 0.67 s | ✅ |
 | JavaScript heap after load | 150 MB | 29 MB | ✅ |
 
 ## Method
@@ -86,6 +88,14 @@ CHANNEL=msedge PERF=1 npx playwright test catalog-performance -g 3,000 --workers
 | Check: click to the result | 29 ms | 33 ms | 67 ms | 121 ms |
 | Export: click | 16 ms | 16 ms | 24 ms | 40 ms |
 | Export: click to the file offered | 26 ms | 36 ms | 59 ms | 100 ms |
+| Find: click | 24 ms | 24 ms | 32 ms | 48 ms |
+| Find: click to the matches painted | 21 ms | 22 ms | 29 ms | 42 ms |
+| Replace: confirm click | 24 ms | 16 ms | 32 ms | 64 ms |
+| Replace: confirm to "Saved" | 69 ms | 213 ms | 666 ms | 1.33 s |
+
+Find and replace act on every distribution's Download URL (900, 3,000, 9,000 and 18,000 matches): the find shows the
+first 200 matches, and the replace changes all of them in one save. The replace at 6,000 datasets goes over the 1 s
+budget, which is enforced at 3,000.
 
 Event Timing reports only interactions over 16 ms, so 16 ms means 16 ms or less. A scroll frame of about 17 ms means
 no frame was dropped at 60 Hz. The filter keeps the input responsive and lets the tree catch up
