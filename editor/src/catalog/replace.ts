@@ -1,5 +1,5 @@
-import type { CatalogGraph } from './types'
-import { updateObject } from './edit'
+import type { CatalogGraph, CatalogObject } from './types'
+import { updateManyObjects } from './edit'
 import type { ValueMatch } from './find'
 
 /** `value` with every occurrence of `find` (ignoring case) replaced. Plain text, not a pattern. */
@@ -41,29 +41,24 @@ export function replaceValues(
     else byObject.set(match.objectId, [match])
   }
 
-  let catalog = graph
-  const changedIds: string[] = []
+  const updates = new Map<string, Partial<CatalogObject>>()
   for (const [objectId, objectMatches] of byObject) {
-    const { properties } = catalog.objects.get(objectId)!
-    const updates: Record<string, unknown> = {}
+    const { properties } = graph.objects.get(objectId)!
+    const changes: Record<string, unknown> = {}
     for (const { property, position } of objectMatches) {
-      const current = updates[property] ?? properties[property]
+      const current = changes[property] ?? properties[property]
       if (position === undefined) {
-        updates[property] = replaceInValue(current as string, find, replacement)
+        changes[property] = replaceInValue(current as string, find, replacement)
       } else {
         const items = [...(current as string[])]
         items[position] = replaceInValue(items[position], find, replacement)
-        updates[property] = items
+        changes[property] = items
       }
     }
-    for (const property of Object.keys(updates)) {
-      if (sameValue(updates[property], properties[property])) delete updates[property]
+    for (const property of Object.keys(changes)) {
+      if (sameValue(changes[property], properties[property])) delete changes[property]
     }
-    const next = updateObject(catalog, objectId, { properties: updates })
-    if (next !== catalog) {
-      catalog = next
-      changedIds.push(objectId)
-    }
+    if (Object.keys(changes).length > 0) updates.set(objectId, { properties: changes })
   }
-  return { catalog, changedIds }
+  return { catalog: updates.size === 0 ? graph : updateManyObjects(graph, updates), changedIds: [...updates.keys()] }
 }

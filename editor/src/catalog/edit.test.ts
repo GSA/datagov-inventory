@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { CatalogObject, CatalogGraph } from './types'
-import { removeLink, deleteObject, findParentLinks, updateObject, copyFor, createLinked, linkObject } from './edit'
+import { removeLink, deleteObject, findParentLinks, updateObject, updateManyObjects, copyFor, createLinked, linkObject } from './edit'
 import { usesOf } from './uses'
 
 const createObject = (
@@ -26,6 +26,42 @@ const uuids = (...values: string[]) => {
 }
 const UUID_1 = '00000000-0000-4000-8000-000000000001'
 const UUID_2 = '00000000-0000-4000-8000-000000000002'
+
+describe('updateManyObjects', () => {
+  it('updates each object without mutating the input graph, copying the objects once', () => {
+    const catalog = createCatalog([
+      createObject('a', 'Dataset', { title: 'A' }),
+      createObject('b', 'Dataset', { title: 'B', description: 'Kept' }),
+      createObject('c', 'Dataset', { title: 'C' }),
+    ])
+
+    const result = updateManyObjects(
+      catalog,
+      new Map([
+        ['a', { properties: { title: 'A2' } }],
+        ['b', { properties: { title: '' } }],
+      ]),
+    )
+
+    expect(result.objects.get('a')?.properties).toEqual({ title: 'A2' })
+    expect(result.objects.get('b')?.properties).toEqual({ description: 'Kept' })
+    expect(result.objects.get('c')).toBe(catalog.objects.get('c'))
+    expect(catalog.objects.get('a')?.properties.title).toBe('A')
+  })
+
+  it('returns the same graph when nothing changes', () => {
+    const catalog = createCatalog([createObject('a', 'Dataset', { title: 'A' })])
+
+    expect(updateManyObjects(catalog, new Map([['a', { properties: { title: 'A' } }]]))).toBe(catalog)
+    expect(updateManyObjects(catalog, new Map())).toBe(catalog)
+  })
+
+  it('rejects an object that is not in the catalog', () => {
+    const catalog = createCatalog([createObject('a', 'Dataset')])
+
+    expect(() => updateManyObjects(catalog, new Map([['missing', { properties: { title: 'X' } }]]))).toThrow('Object missing not found')
+  })
+})
 
 describe('updateObject', () => {
   it('updates properties without mutating the input graph', () => {
