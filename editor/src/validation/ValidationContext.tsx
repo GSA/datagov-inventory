@@ -26,6 +26,8 @@ interface ValidationContextValue {
   /** Stores many results in one update: calling `setObjectValidation` per object copies the map each time, O(n²). */
   setObjectValidationResults: (results: Array<ValidationResult & { objectId: string }>) => void
   markStale: (objectId: string) => void
+  /** Marks many objects stale in one update: calling `markStale` per object copies the set each time, O(n²). */
+  markStaleMany: (objectIds: readonly string[]) => void
   setCatalogSummary: (summary: CatalogSummary | null) => void
   getObjectState: (objectId: string) => ValidationState
   getObjectErrors: (objectId: string) => ValidationResult['errors']
@@ -74,6 +76,10 @@ export function ValidationProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const markStaleMany = useCallback((objectIds: readonly string[]) => {
+    setStaleObjects((prev) => new Set([...prev, ...objectIds]))
+  }, [])
+
   const getObjectState = useCallback(
     (objectId: string): ValidationState => {
       if (staleObjects.has(objectId)) {
@@ -116,6 +122,7 @@ export function ValidationProvider({ children }: { children: ReactNode }) {
         setObjectValidation,
         setObjectValidationResults,
         markStale,
+        markStaleMany,
         setCatalogSummary,
         getObjectState,
         getObjectErrors,

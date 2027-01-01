@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import type { CatalogObject, CatalogWorkspace } from './catalog/types'
+import type { CatalogGraph, CatalogObject, CatalogWorkspace } from './catalog/types'
 import { usesOf } from './catalog/uses'
 import { useValidationContext } from './validation/ValidationContext'
 import { count, isolate, labelOf } from './tree'
@@ -29,6 +29,8 @@ export interface CatalogContextValue {
   deleteAllCatalogs: () => Promise<void>
   /** Updates an existing object and queues the changed workspace for autosave. */
   updateObject: (id: string, updates: Partial<CatalogObject>) => void
+  /** Installs a graph with many changed objects as one edit, and queues one autosave. Links must be as they were. */
+  updateObjects: (catalog: CatalogGraph) => void
   /** Removes one object reference, retains the detached object, and queues autosave. */
   removeLink: (parentId: string, property: string, childId: string) => void
   /** Deletes an object as graph rules allow and queues autosave. */
