@@ -202,4 +202,24 @@ describe('Validation Messages', () => {
       expect(humanizeError(error).message).toBe('is not in an accepted form')
     })
   })
+
+  describe('duplicateIdentifierMessage', () => {
+    it('names one other dataset', async () => {
+      const { duplicateIdentifierMessage } = await import('./messages')
+
+      expect(duplicateIdentifierMessage(['B'], 1)).toBe('Identifier is also used by 1 other dataset: B')
+    })
+
+    it('names several other datasets', async () => {
+      const { duplicateIdentifierMessage } = await import('./messages')
+
+      expect(duplicateIdentifierMessage(['B', 'C'], 2)).toBe('Identifier is also used by 2 other datasets: B, C')
+    })
+
+    it('says how many more when the list is cut', async () => {
+      const { duplicateIdentifierMessage } = await import('./messages')
+
+      expect(duplicateIdentifierMessage(['B', 'C'], 5)).toBe('Identifier is also used by 5 other datasets: B, C and 3 more')
+    })
+  })
 })

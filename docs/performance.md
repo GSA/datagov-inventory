@@ -141,6 +141,22 @@ distribution takes 48 ms and 40 ms, and Back takes 24 ms. Selecting the catalog 
 | Click to the result painted | 81 ms | 275 ms |
 | Click: input to next paint | 48 ms | 168 ms |
 
+### Duplicate identifiers ([#6631](https://github.com/GSA/data.gov/issues/6631), 3,000 datasets)
+
+The check that reports datasets sharing an identifier runs in the same worker pass as the schema check. It reads each
+dataset once and groups them by trimmed identifier.
+
+| | Duplicate check alone | Whole `validateCatalog` |
+|---|---|---|
+| No duplicates | 1.3 ms | 42 ms |
+| 1,500 pairs | 4.9 ms | 41 ms |
+| One group of all 3,000 | 2.6 ms | 39 ms |
+
+Measured in Node with `largeCatalog(3000)`. In the browser, `PERF=1 npx playwright test catalog-performance -g 3,000
+--workers=1` measured Validate catalog click to the result at 68 ms (worst of 3 runs) with the check in place, so it
+stays within the 1 s budget. Each error names at most 10 other datasets, so a large group costs time and memory in
+proportion to its size, not its square.
+
 ## Findings
 
 1. **Responsive at 3,000 datasets on a fast laptop.** Every input paints within 100 ms except opening the catalog's

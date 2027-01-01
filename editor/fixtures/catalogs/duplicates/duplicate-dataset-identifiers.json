@@ -1,0 +1,37 @@
+{
+  "@type": "Catalog",
+  "title": "Example Agency Catalog",
+  "description": "Two datasets share the identifier abc-123, which the schema cannot catch.",
+  "dataset": [
+    {
+      "@type": "Dataset",
+      "title": "Air quality readings",
+      "description": "Hourly readings from monitoring stations.",
+      "contactPoint": {
+        "fn": "Data Team",
+        "hasEmail": "mailto:data@example.gov"
+      },
+      "identifier": "abc-123"
+    },
+    {
+      "@type": "Dataset",
+      "title": "Water quality readings",
+      "description": "Daily readings from river gauges.",
+      "contactPoint": {
+        "fn": "Data Team",
+        "hasEmail": "mailto:data@example.gov"
+      },
+      "identifier": "abc-123"
+    },
+    {
+      "@type": "Dataset",
+      "title": "Soil samples",
+      "description": "Yearly soil samples.",
+      "contactPoint": {
+        "fn": "Data Team",
+        "hasEmail": "mailto:data@example.gov"
+      },
+      "identifier": "soil-001"
+    }
+  ]
+}

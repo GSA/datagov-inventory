@@ -40,6 +40,11 @@ function quote(value: unknown): string | undefined {
   return `"${text.length > MAX_QUOTED_LENGTH ? `${text.slice(0, MAX_QUOTED_LENGTH - 1)}…` : text}"`
 }
 
+export function duplicateIdentifierMessage(names: string[], others: number): string {
+  const more = others > names.length ? ` and ${others - names.length} more` : ''
+  return `Identifier is also used by ${others} other ${others === 1 ? 'dataset' : 'datasets'}: ${names.join(', ')}${more}`
+}
+
 export function humanizeError(error: ErrorObject, value?: unknown): ValidationError {
   let field = formatFieldPath(error.instancePath)
   let message = error.message || 'Validation error'

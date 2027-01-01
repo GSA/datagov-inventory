@@ -241,6 +241,7 @@ export function ObjectForm({ object, model, parentId }: ObjectFormProps) {
               {validationErrors.map((error, idx) => (
                 <li key={idx}>
                   <strong>{error.field}:</strong> {error.message}
+                  {open && error.related && <RelatedObjects related={error.related} open={open} />}
                 </li>
               ))}
             </ul>
@@ -631,6 +632,28 @@ function BackTo({ object, open, parentId }: { object: CatalogObject; open: Catal
         </p>
       )}
     </>
+  )
+}
+
+/** Links to the other objects an error is about, as the check labelled them; one since deleted shows as plain text. */
+function RelatedObjects({ related, open }: { related: NonNullable<ValidationError['related']>; open: CatalogWorkspace }) {
+  return (
+    <ul className="usa-list usa-list--unstyled margin-top-05">
+      {related.map(({ objectId, label }) => {
+        const other = open.catalog.objects.get(objectId)
+        return (
+          <li key={objectId}>
+            {other ? (
+              <Link to="/editor/$" params={{ _splat: editorPath(open, other) }} className="usa-link">
+                <bdi>{label}</bdi>
+              </Link>
+            ) : (
+              <bdi>{label}</bdi>
+            )}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
