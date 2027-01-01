@@ -12,6 +12,7 @@ const load = (files: Record<string, string>) =>
   Object.entries(files).map(([path, text]) => [path.slice(path.lastIndexOf('/') + 1), text] as const)
 const valid = load(import.meta.glob<string>('../../fixtures/catalogs/valid/*.json', { eager: true, query: '?raw', import: 'default' }))
 const invalid = load(import.meta.glob<string>('../../fixtures/catalogs/invalid/*.json', { eager: true, query: '?raw', import: 'default' }))
+const duplicateFixtures = load(import.meta.glob<string>('../../fixtures/catalogs/duplicates/*.json', { eager: true, query: '?raw', import: 'default' }))
 const fixture = (name: string) => [...valid, ...invalid].find(([file]) => file === name)![1]
 
 const resultFor = (catalog: CatalogGraph, objectId: string) =>
@@ -167,5 +168,53 @@ describe('validateCatalog', () => {
 
     expect(result.valid).toBe(false)
     expect(summed).toBe(result.totalErrors)
+  })
+})
+
+describe('duplicate identifiers', () => {
+  const duplicates = () =>
+    decompose(duplicateFixtures.find(([file]) => file === 'duplicate-dataset-identifiers.json')![1])
+
+  it('gives an Identifier error to every dataset in the group, naming the other', () => {
+    const catalog = duplicates()
+    const result = validateCatalog(catalog)
+
+    expect(result.valid).toBe(false)
+    expect(result.errorSummary).toEqual({ Dataset: 2 })
+    expect(result.totalErrors).toBe(2)
+    expect(resultFor(catalog, '#/dataset/0').errors).toEqual([
+      expect.objectContaining({
+        field: 'Identifier',
+        type: 'duplicate',
+        severity: 'error',
+        instancePath: '/identifier',
+        message: 'Identifier is also used by 1 other dataset: Water quality readings',
+        related: [{ objectId: '#/dataset/1', label: 'Water quality readings' }],
+      }),
+    ])
+    expect(resultFor(catalog, '#/dataset/1').errors).toEqual([
+      expect.objectContaining({
+        message: 'Identifier is also used by 1 other dataset: Air quality readings',
+        related: [{ objectId: '#/dataset/0', label: 'Air quality readings' }],
+      }),
+    ])
+    expect(resultFor(catalog, '#/dataset/2').valid).toBe(true)
+  })
+
+  it('clears both errors when one identifier is made unique', () => {
+    const catalog = duplicates()
+    const second = catalog.objects.get('#/dataset/1')!
+    const edited = updateObject(catalog, second.id, { properties: { ...second.properties, identifier: 'abc-456' } })
+
+    expect(validateCatalog(edited).valid).toBe(true)
+  })
+
+  it('adds the duplicate error to the schema errors of the same dataset', () => {
+    const catalog = duplicates()
+    const first = catalog.objects.get('#/dataset/0')!
+    const edited = updateObject(catalog, first.id, { properties: { ...first.properties, issued: 'not a date' } })
+
+    expect(resultFor(edited, first.id).errors.map((error) => error.type)).toEqual(expect.arrayContaining(['duplicate']))
+    expect(resultFor(edited, first.id).errors.length).toBeGreaterThan(1)
   })
 })

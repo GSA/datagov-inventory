@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
 import { test, expect, expectNoAxeViolations, expectCatalogSaved, openGroup, savedCatalogsBackLink } from './fixtures'
 import { largeCatalog } from '../fixtures/largeCatalog'
 
@@ -520,5 +521,55 @@ test.describe('Missing required fields', () => {
 
     await expect(page.getByRole('region', { name: 'No required fields missing' })).toBeVisible()
     await expect(page.getByRole('region', { name: /in the catalog$/ })).toHaveCount(0)
+  })
+})
+
+test.describe('Duplicate identifiers', () => {
+  const duplicateCatalog = fileURLToPath(
+    new URL('../fixtures/catalogs/duplicates/duplicate-dataset-identifiers.json', import.meta.url),
+  )
+
+  async function openDuplicateCatalog(page: Page) {
+    await page.goto('/import')
+    await page.getByLabel('Choose a DCAT-US 3.0 JSON file').setInputFiles(duplicateCatalog)
+    await expect(page).toHaveURL(/\/editor\/[A-Za-z0-9_-]{22}$/)
+  }
+
+  test('lists both datasets, each naming and linking the other, and clears when one is changed', async ({ page }) => {
+    await openDuplicateCatalog(page)
+    await validateCatalog(page, 'Validation finished: 2 errors found.')
+
+    const summary = page.getByRole('region', { name: 'Fix these 2 errors in the catalog' })
+    await expect(summary.getByRole('button', { name: /^Air quality readings/ })).toBeVisible()
+    await expect(summary.getByRole('button', { name: /^Water quality readings/ })).toBeVisible()
+
+    await summary.getByRole('button', { name: /^Air quality readings/ }).click()
+    const air = page.getByRole('form', { name: 'Edit Air quality readings' })
+    await expect(air.getByRole('alert').filter({ hasText: 'Fix this error' })).toContainText(
+      'Identifier: Identifier is also used by 1 other dataset: Water quality readings',
+    )
+    await expect(air.locator('.usa-error-message')).toHaveText('Identifier is also used by 1 other dataset: Water quality readings')
+
+    await air.getByRole('alert').getByRole('link', { name: 'Water quality readings' }).click()
+    const water = page.getByRole('form', { name: 'Edit Water quality readings' })
+    await expect(water.getByRole('alert').filter({ hasText: 'Fix this error' })).toContainText(
+      'Identifier is also used by 1 other dataset: Air quality readings',
+    )
+
+    const identifier = water.getByRole('textbox', { name: /^Identifier/ })
+    await identifier.fill('abc-456')
+    await identifier.blur()
+    await validateCatalog(page, 'Validation finished: no errors found.')
+    await expect(page.getByRole('region', { name: /in the catalog$/ })).toHaveCount(0)
+  })
+
+  test('counts the duplicate errors in the export warning', async ({ page }) => {
+    await openDuplicateCatalog(page)
+    await validateCatalog(page, 'Validation finished: 2 errors found.')
+    await page.getByRole('button', { name: 'Export catalog' }).click()
+
+    const dialog = page.getByRole('dialog', { name: 'Validation Errors Detected' })
+    await expect(dialog).toContainText('The catalog has 2 validation errors')
+    await expect(dialog).toContainText('2 Dataset errors')
   })
 })
